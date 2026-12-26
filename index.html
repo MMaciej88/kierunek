@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-+FHogFb9RkFIg8SIKKsKAJkn6RTOs5PW+76y+3yaUm4=' 'sha256-Qm/7ZcnCnNuvC0ifLLkx5gYBcRMa61+mck9IhsT+tEg='; style-src 'sha256-JV1biW9l+RuduWCjIcHNSDC8ySYUuf/SFkgww6bunJQ='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-+FHogFb9RkFIg8SIKKsKAJkn6RTOs5PW+76y+3yaUm4=' 'sha256-Rl3F7W/6oQ78O9lLTvJ7xXOD0LOXNwU7clILz5whZ+Y='; style-src 'sha256-UQ3c71XMVyiG+TbDTHLyfNFXOGV1RiqsRB3O9HOOIV8='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -76,6 +76,11 @@ input[type="range"] { width: 100%; height: 2.9rem; margin: 0; accent-color: var(
 #mapa .krag { fill: none; stroke: var(--linia); stroke-width: .8; stroke-dasharray: 3 3; }
 #mapa .miasta { fill: none; stroke: var(--cichy); stroke-width: 1.8; stroke-linecap: round; opacity: .7; }
 #mapa .promien { stroke: var(--akcent); stroke-width: 2; }
+#mapa { overflow: visible; }
+#mapa .drobne { font-size: 9.5px; fill: var(--cichy); }
+#uchwyt { touch-action: none; cursor: grab; }
+#uchwyt .chwyt { fill: var(--akcent); stroke: var(--tlo); stroke-width: 2; }
+#uchwyt path { fill: none; stroke: var(--tlo); stroke-width: 2; stroke-linecap: round; }
 #mapa text { paint-order: stroke; stroke: var(--tlo); stroke-width: 3px; stroke-linejoin: round; }
 svg .obszar { fill: var(--akcent); opacity: .22; }
 #wizjer { position: relative; overflow: hidden; height: 36vh; margin: .5rem 0; border-radius: .6rem; background: #000; }
@@ -170,6 +175,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
       <g id="mapaTlo" clip-path="url(#wTarczy)"></g>
       <g id="mapaObszar" clip-path="url(#wTarczy)"></g>
       <g id="mapaPodpisy"></g>
+      <g id="uchwyt" hidden><circle r="28" fill="transparent"/><circle r="12" class="chwyt"/><path d="M-3 -4V4M3 -4V4"/></g>
     </svg>
     <p id="opisMapy" class="cichy"></p>
   </section>
@@ -219,7 +225,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 999142</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 abe2d4</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -1200,7 +1206,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   const wybor = { tryb: "stozek", stozek: 5, linia: 50 };
   const PROGI_KM = [0, 50, 100, 250, 500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000];
   const zasieg = { od: 0, do: PROGI_KM.length - 1 }; // numery progów
-  let zamrozone = null;  // { baza, przesuniecie, trybPrzed, dokladnosc }
+  let zamrozone = null;  // { baza, przesuniecie, srodekSuwaka, trybPrzed, dokladnosc }
   let historia = [];     // ostatnie kierunki, żeby zamrozić ten sprzed stuknięcia
 
   const kompas = O.nowyKompas(wczytajBlad()), stabilizator = O.nowyStabilizator();
@@ -1485,7 +1491,10 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     if (zamrozone) {
       const p = zamrozone.przesuniecie;
       ustaw("przesuniecie", `${p < -0.005 ? "−" : p > 0.005 ? "+" : ""}${zl(2, Math.abs(p))}° od wycelowanego`);
-      if (document.activeElement !== el("suwak") || Math.abs(Number(el("suwak").value) - p) > 0.06) el("suwak").value = p;
+      // Po dalekim obrocie suwak ±10° działa wokół nowego kierunku.
+      if (Math.abs(O.roznica(p, zamrozone.srodekSuwaka)) > 10.001) zamrozone.srodekSuwaka = p;
+      const s = O.roznica(p, zamrozone.srodekSuwaka);
+      if (document.activeElement !== el("suwak") || Math.abs(Number(el("suwak").value) - s) > 0.06) el("suwak").value = s;
     }
     if (!pelny) {
       rysujMape(kierunek, [], null);
@@ -1561,7 +1570,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       // Stuknięcie porusza telefonem, więc bierzemy kierunek sprzed chwili.
       const t = performance.now(), przed = historia.filter(h => t - h.czas > 200 && t - h.czas < 600);
       const baza = O.sredniKierunek((przed.length ? przed : historia).map(h => h.kierunek));
-      zamrozone = { baza, przesuniecie: 0, trybPrzed: wybor.tryb, dokladnosc };
+      zamrozone = { baza, przesuniecie: 0, srodekSuwaka: 0, trybPrzed: wybor.tryb, dokladnosc };
       el("obraz").pause(); // obraz na żywo pod zamrożonym kierunkiem wprowadzałby w błąd
       wybor.tryb = "linia";
       el("suwak").value = 0;
@@ -1645,7 +1654,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   }
 
   /* ---- Mapa: tło rysujemy przy zmianie miejsca lub zasięgu, kierunek na bieżąco ---- */
-  const MAPA_R = 160, LADY_OD_KM = 500, PODPISOW_NA_MAPIE = 4;
+  const MAPA_R = 160, LADY_OD_KM = 500;
   let podpisTla = "", podpisMapy = "";
   function rysujMape(kierunek, lista, glowne) {
     el("sekcjaMapy").hidden = !miasta;
@@ -1670,7 +1679,8 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       czesci.push(svg("path", { d: miastaWZasiegu().map(m => `M${pkt(O.zAzymutu(m.azymut, m.km))}h0`).join(""), class: "miasta" }));
       czesci.push(svg("circle", { cx: 180, cy: 180, r: MAPA_R - 0.5, class: "tarcza" }));
       el("mapaTlo").replaceChildren(...czesci);
-      ustaw("opisMapy", `Ty w środku, brzeg to ${pelna ? "druga strona Ziemi" : km(doKm)}. Dalekie kształty są rozciągnięte.`
+      ustaw("opisMapy", `Ty w środku, brzeg to ${pelna ? "druga strona Ziemi" : km(doKm)}. Złap kółko na brzegu i obróć linię; kierunek się wtedy zamrozi.`
+        + (doKm > 5000 ? " Dalekie kształty są rozciągnięte." : "") + " Podpisane są miasta, których nazwy się mieszczą."
         + (od ? ` Miasta bliżej niż ${km(od)} są pominięte.` : "")
         + (doKm < LADY_OD_KM ? ` Lądów nie rysuję przy zasięgu poniżej ${LADY_OD_KM} km, bo zarysy są zbyt zgrubne.` : ""));
     }
@@ -1679,43 +1689,104 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     if (nowy === podpisMapy) return;
     podpisMapy = nowy;
     const obszar = [], napisy = [], zajete = [];
-    const napis = (x, y, tekst, klasa) => {
-      const pol = tekst.length * 3.3 + 2, tx = Math.max(pol, Math.min(360 - pol, x)), r = [tx - pol, y - 10, tx + pol, y + 3];
-      if (zajete.some(z => r[0] < z[2] && r[2] > z[0] && r[1] < z[3] && r[3] > z[1])) return false;
-      zajete.push(r);
-      napisy.push(svg("text", { x: tx, y, "text-anchor": "middle", class: klasa }, tekst));
-      return true;
+    const jestGlowne = m => glowne && m.nr === glowne.nr;
+    const wPasie = new Set(lista.map(m => m.nr)), wszystkie = miastaWZasiegu();
+    const wazne = [...(glowne ? [glowne] : []), ...lista.filter(m => !jestGlowne(m)).sort((a, b) => b.mln - a.mln)];
+    const reszta = wszystkie.filter(m => !wPasie.has(m.nr) && !jestGlowne(m)).sort((a, b) => b.mln - a.mln);
+
+    // Czego podpisy nie mogą zasłaniać: linii, uchwytu i kropek.
+    const przeszkody = [], kropka = (x, y, r) => przeszkody.push([x - r, y - r, x + r, y + r]);
+    if (kierunek !== null) {
+      for (let i = 0; i <= 40; i++) kropka(...zAz(kierunek, doKm * i / 40), 2);
+      kropka(...zAz(kierunek, doKm), 12);
+    }
+    for (const m of wszystkie.length <= 150 ? wszystkie : wazne) kropka(...zAz(m.azymut, m.km), jestGlowne(m) ? 5 : 2.5);
+    const zachodzi = (r, inne) => inne.some(z => r[0] < z[2] && r[2] > z[0] && r[1] < z[3] && r[3] > z[1]);
+    /** Wstawia podpis w pierwszym wolnym miejscu z listy przesunięć; bez wolnego miejsca go pomija. */
+    const napis = (x, y, tekst, klasa, przesuniecia = [[0, 0]], omijaj = true) => {
+      const pol = tekst.length * (klasa === "drobne" ? 2.9 : 3.3) + 1;
+      for (const [dx, dy] of przesuniecia) {
+        const tx = x + dx * pol + Math.sign(dx) * 7, ty = y + dy, r = [tx - pol, ty - 8, tx + pol, ty + 2];
+        if (r[0] < 0 || r[2] > 360 || r[1] < 0 || r[3] > 360 || zachodzi(r, zajete) || (omijaj && zachodzi(r, przeszkody))) continue;
+        zajete.push(r);
+        napisy.push(svg("text", { x: tx, y: ty, "text-anchor": "middle", class: klasa }, tekst));
+        return true;
+      }
+      return false;
     };
     for (const [az, t] of [[0, "Pn"], [90, "W"], [180, "Pd"], [270, "Z"]]) {
       const [x, y] = [180 + 170 * Math.sin(az * Math.PI / 180), 180 - 170 * Math.cos(az * Math.PI / 180)];
-      napis(x, y + 4, t, "skala");
+      napis(x, y + 4, t, "skala", [[0, 0]], false);
     }
     if (kierunek !== null) {
       const [x2, y2] = zAz(kierunek, doKm);
       obszar.push(svg("path", { d: "M" + O.obszarNaMapie(kierunek, wybor.tryb, wybor[wybor.tryb]).map(pkt).join("L") + "Z", class: "obszar" }));
       obszar.push(svg("line", { x1: 180, y1: 180, x2, y2, class: "promien" }));
+      el("uchwyt").setAttribute("transform", `translate(${x2.toFixed(1)} ${y2.toFixed(1)})`);
     }
-    const jestGlowne = m => glowne && m.nr === glowne.nr;
-    const wazne = [...(glowne ? [glowne] : []), ...lista.filter(m => !jestGlowne(m)).sort((a, b) => b.mln - a.mln)];
+    // Atrybut, nie właściwość: elementy SVG nie mają .hidden.
+    el("uchwyt").toggleAttribute("hidden", kierunek === null);
     for (const m of [...wazne].reverse()) {
       const [cx, cy] = zAz(m.azymut, m.km);
       obszar.push(svg("circle", { cx, cy, r: jestGlowne(m) ? 5 : 2.5, class: "kropka " + (jestGlowne(m) ? "wybrane" : "") }));
     }
     obszar.push(svg("circle", { cx: 180, cy: 180, r: 4, class: "kropka" }));
-    let ile = 0;
+    // Najpierw miasto główne, potem te w pasie, okręgi i reszta; w każdej grupie od największych.
+    const boki = [[1, 4], [-1, 4]], gora = [[0, -8], [0, 15]], skosy = [[1, -5], [-1, -5], [1, 12], [-1, 12]];
+    const wokol = kierunek !== null && Math.abs(Math.cos(kierunek * Math.PI / 180)) > 0.5 ? [...boki, ...gora, ...skosy] : [...gora, ...boki, ...skosy];
     for (const m of wazne) {
-      if (ile >= PODPISOW_NA_MAPIE) break;
-      // Podpis z boku linii, nie na niej: przy pionowej po prawej lub lewej, przy poziomej nad lub pod.
-      const [x, y] = zAz(m.azymut, m.km), bok = m.nazwa.length * 3.3 + 10;
-      const pionowa = Math.abs(Math.cos(kierunek * Math.PI / 180)) > 0.5;
-      const miejsca = pionowa ? [[bok, 4], [-bok, 4]] : [[0, -10], [0, 19]];
-      if (miejsca.some(([dx, dy]) => napis(x + dx, y + dy, m.nazwa, jestGlowne(m) ? "wybrane" : ""))) ile++;
+      const [x, y] = zAz(m.azymut, m.km), g = jestGlowne(m);
+      if (!napis(x, y, m.nazwa, g ? "wybrane" : "", wokol) && g) napis(x, y, m.nazwa, "wybrane", wokol, false);
     }
-    // Podpisy okręgów po stronie przeciwnej do kierunku, żeby nie wchodziły na miasta.
     const azPodpisow = kierunek !== null && Math.abs(O.roznica(kierunek, 225)) < 90 ? 45 : 225;
-    for (const r of okregi) { const [x, y] = zAz(azPodpisow, r); napis(x, y + 4, km(r), "skala"); }
+    for (const r of okregi) { const [x, y] = zAz(azPodpisow, r); napis(x, y + 4, km(r), "skala", [[0, 0]], false); }
+    let zostalo = doKm <= 1000 ? 40 : 10; // na mapie świata więcej nazw zasłoniłoby lądy
+    for (const m of reszta) {
+      if (!zostalo) break;
+      if (napis(...zAz(m.azymut, m.km), m.nazwa, "drobne", wokol)) zostalo--;
+    }
     el("mapaObszar").replaceChildren(...obszar);
     el("mapaPodpisy").replaceChildren(...napisy);
+  }
+
+  /* ---- Obracanie linii palcem za uchwyt na brzegu mapy ---- */
+  let obrot = null; // { palec, odstep, x, y, klatka }
+  const katPalca = o => {
+    const r = el("mapa").getBoundingClientRect();
+    return Math.atan2(o.x - (r.left + r.width / 2), r.top + r.height / 2 - o.y) * 180 / Math.PI;
+  };
+  /** Zmiany nad mapą (np. pojawienie się suwaka) nie mogą jej wysunąć spod palca. */
+  function bezPrzesuwaniaMapy(f) {
+    const przed = el("mapa").getBoundingClientRect().top;
+    f();
+    const o = el("mapa").getBoundingClientRect().top - przed;
+    if (Math.abs(o) >= 1) scrollBy(0, o);
+  }
+  function chwyc(e) {
+    if (obrot || (!zamrozone && el("zamroz").disabled)) return;
+    if (!zamrozone) bezPrzesuwaniaMapy(przelaczZamrozenie);
+    if (!zamrozone) return;
+    obrot = { palec: e.pointerId, x: e.clientX, y: e.clientY, klatka: 0 };
+    // Odstęp palca od linii zostaje stały, więc chwycenie jej nie przestawia.
+    obrot.odstep = katPalca(obrot) - zamrozone.baza - zamrozone.przesuniecie;
+    el("uchwyt").setPointerCapture(e.pointerId);
+  }
+  function obroc() {
+    if (!obrot) return;
+    obrot.klatka = 0;
+    if (zamrozone) bezPrzesuwaniaMapy(() => przesun(katPalca(obrot) - obrot.odstep - zamrozone.baza));
+  }
+  function ruszPalcem(e) {
+    if (!obrot || e.pointerId !== obrot.palec) return;
+    obrot.x = e.clientX; obrot.y = e.clientY;
+    if (!obrot.klatka) obrot.klatka = requestAnimationFrame(obroc);
+  }
+  function pusc(e) {
+    if (!obrot || e.pointerId !== obrot.palec) return;
+    cancelAnimationFrame(obrot.klatka);
+    obroc();
+    obrot = null;
+    if (zamrozone) { zamrozone.srodekSuwaka = zamrozone.przesuniecie; rysuj(); }
   }
 
   function rysujListe(lista, glowne) {
@@ -1761,7 +1832,12 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     if (b) zmienKorekte(korekta + Number(b.dataset.o));
   });
   el("zamroz").addEventListener("click", przelaczZamrozenie);
-  el("suwak").addEventListener("input", e => przesun(Number(e.target.value)));
+  el("suwak").addEventListener("input", e => { if (zamrozone) przesun(zamrozone.srodekSuwaka + Number(e.target.value)); });
+  el("uchwyt").addEventListener("pointerdown", chwyc);
+  el("uchwyt").addEventListener("pointermove", ruszPalcem);
+  for (const z of ["pointerup", "pointercancel"]) el("uchwyt").addEventListener(z, pusc);
+  // Reszta mapy przewija stronę jak zwykle; sam uchwyt nie może.
+  el("uchwyt").addEventListener("touchstart", e => e.preventDefault(), { passive: false });
   el("kroki").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (b && zamrozone) przesun(zamrozone.przesuniecie + Number(b.dataset.o));

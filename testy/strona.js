@@ -186,7 +186,26 @@ const TESTY = {
     sprawdz("Mapa: linia nadąża za obrotem", Math.abs(roznica(await kat(), await p.stopnie())) <= 0.6, `${(await kat()).toFixed(1)}° i ${await p.stopnie()}°`);
     const zle = await p.evaluate(() => [...document.querySelectorAll("#mapa path, #mapa circle, #mapa text")].filter(e => /NaN|undefined|Infinity/.test(e.outerHTML)).length);
     sprawdz("Mapa: brak zepsutych kształtów", zle === 0, `${zle}`);
-    await p.click("#zamroz"); const przed = await kat(); await p.click('#kroki [data-o="1"]');
+    // Uchwyt na żywo: zamraża, linia idzie za palcem, mapa nie ucieka spod niego.
+    const uchwyt = () => p.evaluate(() => { const r = document.querySelector("#uchwyt .chwyt").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    const srodek = () => p.evaluate(() => { const r = document.querySelector("#mapa").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await p.locator("#opisMapy").scrollIntoViewIfNeeded();
+    const [s0, u0, k0] = [await srodek(), await uchwyt(), await kat()], promien = Math.hypot(u0[0] - s0[0], u0[1] - s0[1]);
+    await p.mouse.move(...u0); await p.mouse.down();
+    const s1 = await srodek();
+    sprawdz("Uchwyt: zamraża bez przesuwania mapy i linii", (await p.tekst("zamroz")) === "Wróć do celowania" && Math.abs(s1[1] - s0[1]) <= 1.5 && Math.abs(roznica(await kat(), k0)) <= 1.6, `mapa ${(s1[1] - s0[1]).toFixed(1)} px`);
+    const k1 = await kat();
+    for (let i = 1; i <= 12; i++) { const a = (k0 + i * 10) * Math.PI / 180; await p.mouse.move(s1[0] + promien * Math.sin(a), s1[1] - promien * Math.cos(a)); await p.waitForTimeout(20); }
+    await p.mouse.up();
+    sprawdz("Uchwyt: obrót palcem o 120° obraca linię o 120°", Math.abs(roznica(await kat(), k1) - 120) <= 1, `${roznica(await kat(), k1).toFixed(1)}°`);
+    const k2 = await kat(); await p.locator("#suwak").fill("2");
+    sprawdz("Suwak po obrocie działa wokół nowego kierunku", Math.abs(roznica(await kat(), k2) - 2) < 0.1, `${roznica(await kat(), k2).toFixed(2)}°`);
+    const podpisy = () => p.locator("#mapaPodpisy text:not(.skala)").count();
+    await p.locator("#do").fill("3");
+    sprawdz("Mapa: po przybliżeniu do 250 km co najmniej 20 nazw", await podpisy() >= 20, `${await podpisy()}`);
+    if (process.env.ZRZUT_MAPY) await p.locator("#sekcjaMapy").screenshot({ path: process.env.ZRZUT_MAPY });
+    await p.locator("#do").fill("13");
+    const przed = await kat(); await p.click('#kroki [data-o="1"]');
     sprawdz("Mapa: krok 1° obraca linię", Math.abs(roznica(await kat(), przed) - 1) < 0.02);
     await p.locator("#do").fill("1"); // 50 km: zwykle bez miast na linii
     await p.click('#kroki [data-o="1"]');
