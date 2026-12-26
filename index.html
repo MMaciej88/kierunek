@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-+FHogFb9RkFIg8SIKKsKAJkn6RTOs5PW+76y+3yaUm4=' 'sha256-wejubpW1qY49sV50uk6l0DaKbL/u3nUPakadSzbQ6TY='; style-src 'sha256-0a8T3AGEwa29GMPEG4oC/3hV8k6QywDXur9unWjdyo0='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-OlAueo9z6Y6kNZ5Ka7BaM7b+sHLCb3jqaV28aswV3qk=' 'sha256-EtAATR2PBsaCN/x5JbMxE4icsAwx+inbH7/5btotpYA='; style-src 'sha256-O7AtKv86J/k2qEYLmENWaRKsUusS+sANc2vXRxi88b8='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -92,6 +92,15 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 #celownik { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; pointer-events: none; }
 #celownik path { fill: none; stroke: #000; stroke-width: 4; opacity: .55; }
 #celownik .srodek { stroke: #fff; stroke-width: 1.5; opacity: 1; }
+#naObrazie { position: absolute; inset: 0; height: 100%; margin: 0; pointer-events: none; }
+#naObrazie .horyzont { stroke: #fff; stroke-width: 1; stroke-dasharray: 5 5; opacity: .6; }
+#naObrazie .nozka { stroke: #fff; stroke-width: 1; opacity: .75; }
+#naObrazie .punkt { fill: #fff; stroke: #000; }
+#naObrazie .tabliczka { fill: #000; opacity: .62; }
+#naObrazie text { font-size: 12px; font-weight: 600; fill: #fff; text-anchor: middle; }
+#naObrazie .cel { stroke: #ff9a4d; stroke-width: 2.5; }
+#naObrazie .glowne .tabliczka, #naObrazie .poza .tabliczka { fill: #ff9a4d; opacity: 1; }
+#naObrazie .glowne text, #naObrazie .poza text { fill: #0c161d; }
 #stopnieKamery {
   position: absolute; left: 50%; bottom: .5rem; transform: translateX(-50%); padding: .1rem .7rem; border-radius: .6rem; white-space: nowrap;
   background: rgb(0 0 0 / .6); color: #fff; font-size: 1.4rem; font-weight: 700;
@@ -133,6 +142,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
       <path d="M0 60H50M70 60H120M60 0V50M60 70V120M59 60H61"/>
       <path class="srodek" d="M0 60H50M70 60H120M60 0V50M60 70V120M59 60H61"/>
     </svg>
+    <svg id="naObrazie" aria-hidden="true"></svg>
     <div id="stopnieKamery"></div>
   </section>
   <p id="wskazowka"></p>
@@ -171,6 +181,8 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
       <button id="nastepne">Miasto w prawo ›</button>
     </div>
   </section>
+
+  <p id="opisObrazu" class="cichy" hidden></p>
 
   <section id="sekcjaMapy" hidden>
     <svg id="mapa" viewBox="0 0 360 360" role="img" aria-label="Mapa z Tobą w środku i północą u góry. Kierunek jest linią prostą. Miasta w tę stronę są też na liście niżej.">
@@ -230,7 +242,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 f43b51</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 cf2c6b</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -293,7 +305,8 @@ const Obliczenia = (() => {
       wzniesienieKamery: Math.asin(Math.max(-1, Math.min(1, gora))) / RAD,
       azymutGory: norm360(Math.atan2(-sa * cb, ca * cb) / RAD),
       wzniesienieGory: Math.asin(Math.max(-1, Math.min(1, sb))) / RAD,
-      ekranWGore: cb * cg
+      ekranWGore: cb * cg,
+      obrotEkranu: Math.atan2(cb * sg, sb) / RAD // 0 = pion, plus = przekręcony w prawo (patrząc na ekran)
     };
   }
 
@@ -868,7 +881,66 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     return wynik;
   }
 
-  /* ---- Testy ---- */
+  /**
+   * Kierunek dla celownika: stoi, dopóki ręka tylko drży, ale nigdy nie odstaje od podanego
+   * o więcej niż LUZ. Stabilizator może odstawać o 1,5°, co przy 3× byłoby widać na obrazie.
+   */
+  function nowyCelownik() {
+    const LUZ = 0.5;
+    let k = null;
+    return {
+      dodaj(kierunek) {
+        const d = k === null ? 0 : roznica(kierunek, k);
+        k = k === null ? kierunek : norm360(k + Math.sign(d) * Math.max(0, Math.abs(d) - LUZ));
+        return k;
+      },
+      zeruj: () => { k = null; }
+    };
+  }
+
+  /* ---- Obraz z kamery ----
+   * u: kierunek i wzniesienie kamery oraz obrot ekranu (stopnie); f: ogniskowa w punktach ekranu.
+   * Punkty na obrazie liczymy od jego środka: x w prawo, y w górę. */
+
+  // Safari nie podaje kąta widzenia. To szacunek dla krótszego boku obrazu, czyli szerokości w pionie.
+  const KAT_KAMERY = 40;
+
+  /** Ogniskowa w punktach ekranu dla obrazu wypełniającego ramkę (object-fit: cover). */
+  function ogniskowa(obrazSzer, obrazWys, ramkaSzer, ramkaWys, zblizenie) {
+    const skala = Math.max(ramkaSzer / obrazSzer, ramkaWys / obrazWys);
+    return zblizenie * skala * Math.min(obrazSzer, obrazWys) / 2 / Math.tan(KAT_KAMERY / 2 * RAD);
+  }
+
+  /** Miejsce na obrazie punktu na horyzoncie w podanym azymucie; null, gdy jest za plecami. */
+  function naHoryzoncie(az, u, f) {
+    const d = roznica(az, u.kierunek) * RAD, e = u.wzniesienie * RAD, r = u.obrot * RAD;
+    const przod = Math.cos(d) * Math.cos(e), prawo = Math.sin(d), gora = -Math.cos(d) * Math.sin(e);
+    if (przod < 0.01) return null;
+    return { x: f * (prawo * Math.cos(r) - gora * Math.sin(r)) / przod, y: f * (gora * Math.cos(r) + prawo * Math.sin(r)) / przod };
+  }
+
+  /** Gdzie na wysokości y przebiega pion stojący w podanym azymucie; null, gdy jest za plecami. */
+  function xPionu(az, y, u, f) {
+    const d = roznica(az, u.kierunek) * RAD, e = u.wzniesienie * RAD, r = u.obrot * RAD;
+    const nx = Math.cos(d) * Math.cos(r) - Math.sin(d) * Math.sin(e) * Math.sin(r);
+    const ny = Math.sin(d) * Math.sin(e) * Math.cos(r) + Math.cos(d) * Math.sin(r);
+    return Math.cos(d) < 0.01 || nx < 0.01 ? null : (Math.sin(d) * Math.cos(e) * f - ny * y) / nx;
+  }
+
+  /**
+   * Miasta do podpisania na obrazie, od najdalszego: główne i największe, najwyżej `ile`.
+   * `poprzednie` to numery już podpisanych: zostają do samego brzegu, a nowe wchodzą dopiero
+   * kawałek od niego, żeby drżenie ręki nie włączało i nie wyłączało nazw.
+   */
+  function miastaNaObrazie(miasta, u, f, szerokosc, ile, nrGlownego, poprzednie) {
+    const wKadrze = miasta.filter(m => {
+      const x = xPionu(m.azymut, 0, u, f);
+      return x !== null && Math.abs(x) <= szerokosc / 2 - (poprzednie.has(m.nr) ? 0 : 12);
+    });
+    const wybrane = [...wKadrze].sort((a, b) => (b.nr === nrGlownego) - (a.nr === nrGlownego) || b.mln - a.mln).slice(0, ile);
+    return { wybrane: wybrane.sort((a, b) => b.km - a.km), wKadrze: wKadrze.length };
+  }
+
   /* ---- Mapa: odwzorowanie azymutalne równoodległościowe ---- */
 
   // Zarysy lądów: Natural Earth 1:110 000 000 (domena publiczna), z pakietu world-atlas.
@@ -1154,6 +1226,45 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     const wBok = obszarNaMapie(0, "linia", 50).filter(([x, y]) => Math.abs(x) < 1000 && Math.abs(y - POL_OBWODU_KM / 2) < 1).map(([x]) => Math.abs(x));
     blisko("Pas 50 km w ćwiartce Ziemi jest na mapie szerszy o π/2", wBok.length ? Math.max(...wBok) : NaN, 78.5, 0.5, " km");
 
+    // Obraz z kamery: porównanie z rzutem policzonym wprost z obrotu telefonu Z(alpha) X(beta) Y(gamma).
+    let bladRzutu = 0, bladPionu = 0, porownane = 0;
+    for (const [al, be, ga] of [[0, 90, 0], [30, 91, 1], [200, 80, 3], [310, 105, -4], [120, 75, 12], [77, 60, -20], [250, 20, 80]]) {
+      const p = polozenieTelefonu(al, be, ga), u = { kierunek: p.azymutKamery, wzniesienie: p.wzniesienieKamery, obrot: p.obrotEkranu };
+      const [a, b, g] = [al * RAD, be * RAD, ga * RAD];
+      // Punkt świata (wschód, północ, góra) w osiach telefonu: cofamy kolejno alpha, beta i gamma.
+      const rzut = (wsch, pn, gr) => {
+        const x1 = wsch * Math.cos(a) + pn * Math.sin(a), y1 = pn * Math.cos(a) - wsch * Math.sin(a);
+        const y2 = y1 * Math.cos(b) + gr * Math.sin(b), z2 = gr * Math.cos(b) - y1 * Math.sin(b);
+        const x3 = x1 * Math.cos(g) - z2 * Math.sin(g), z3 = z2 * Math.cos(g) + x1 * Math.sin(g);
+        return { x: 460 * x3 / -z3, y: 460 * y2 / -z3 };
+      };
+      for (const obok of [-15, -3, 0, 8, 19]) {
+        const az = u.kierunek + obok, w0 = Math.sin(az * RAD), p0 = Math.cos(az * RAD);
+        const ma = rzut(w0, p0, 0), jest = naHoryzoncie(az, u, 460), wyzej = rzut(w0, p0, 0.1);
+        bladRzutu = Math.max(bladRzutu, Math.hypot(ma.x - jest.x, ma.y - jest.y));
+        if (Math.abs(u.obrot) < 45) { bladPionu = Math.max(bladPionu, Math.abs(xPionu(az, wyzej.y, u, 460) - wyzej.x)); porownane++; }
+      }
+    }
+    blisko("Obraz: miejsce miasta na horyzoncie, największy błąd", bladRzutu, 0, 0.1, "px");
+    blisko("Obraz: pion nad miastem, największy błąd", porownane ? bladPionu : NaN, 0, 0.1, "px");
+    const f0 = ogniskowa(1080, 1920, 335, 290, 1), prosto = { kierunek: 350, wzniesienie: 0, obrot: 0 };
+    blisko("Obraz: 20° w prawo to prawy brzeg, także przez północ", xPionu(10, 0, prosto, f0), 167.5, 0.1, "px");
+    blisko("Obraz: 3× rozsuwa trzy razy", xPionu(355, 0, prosto, ogniskowa(1080, 1920, 335, 290, 3)) / xPionu(355, 0, prosto, f0), 3, 0.001, "razy");
+    blisko("Obraz: kamera 10° w górę, horyzont niżej", naHoryzoncie(350, { ...prosto, wzniesienie: 10 }, f0).y, -81.1, 0.1, "px");
+    w.push({ opis: "Obraz: kierunek z tyłu nie ma miejsca na obrazie", ok: naHoryzoncie(170, prosto, f0) === null && xPionu(170, 0, prosto, f0) === null, szczegoly: "180°" });
+    // Główne celowo małe, żeby bez wyróżnienia przegrało z większymi.
+    const wsz = miastaZMiejsca(WAW), kadr = { kierunek: 236, wzniesienie: 3, obrot: 1 };
+    const male = wsz.filter(x => Math.abs(roznica(x.azymut, 236)) < 5).sort((a, b) => a.mln - b.mln)[0];
+    const ob = miastaNaObrazie(wsz, kadr, f0, 335, 8, male.nr, new Set());
+    w.push({ opis: "Obraz: 8 miast z kadru, z głównym, od najdalszego", ok: ob.wybrane.length === 8 && ob.wKadrze > 8 && ma2(ob.wybrane), szczegoly: ob.wybrane.map(x => x.nazwa).join(", ") });
+    function ma2(l) {
+      return l.some(x => x.nr === male.nr) && l.every((x, i) => (!i || l[i - 1].km >= x.km) && Math.abs(roznica(x.azymut, 236)) < 20.5);
+    }
+    // Drżenie ±0,4° mieści się w luzie, a po obrocie celownik odstaje najwyżej o pół stopnia.
+    const ck = nowyCelownik(), stany = new Set(); ck.dodaj(0);
+    for (let i = 0; i < 100; i++) stany.add(ck.dodaj(norm360(0.4 * Math.sin(i))));
+    w.push({ opis: "Celownik: drżenie nie rusza kierunku, obrót tak", ok: stany.size === 1 && Math.abs(roznica(ck.dodaj(5), 4.5)) < 0.001, szczegoly: `${stany.size} wartość` });
+
     const sl = slonce(WAW, new Date(Date.UTC(2026, 11, 26, 12)));
     blisko("Słońce: Warszawa 26.12.2026, 12:00 UTC, azymut", sl.azymut, 199.55, 0.1, "°");
     blisko("Słońce: wysokość", sl.wysokosc, 12.24, 0.1, "°");
@@ -1189,7 +1300,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     return w;
   }
 
-  return { ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, deklinacja, rokDziesietny,
+  return { KAT_KAMERY, ogniskowa, naHoryzoncie, xPionu, miastaNaObrazie, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, deklinacja, rokDziesietny,
     miastaZMiejsca, miastaTutaj, wybierzMiasta, polSzerokosciKm, nastepneMiasto, sredniKierunek, nowyStabilizator, testy };
 })();
 </script>
@@ -1211,10 +1322,11 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   const wybor = { tryb: "stozek", stozek: 5, linia: 50 };
   const PROGI_KM = [0, 50, 100, 250, 500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000];
   const zasieg = { od: 0, do: PROGI_KM.length - 1 }; // numery progów
-  let zamrozone = null;  // { baza, przesuniecie, srodekSuwaka, trybPrzed, dokladnosc }
+  // obraz: ustawienie kamery w chwili zatrzymania obrazu, null gdy obraz jest na żywo albo go nie ma
+  let zamrozone = null;  // { baza, przesuniecie, srodekSuwaka, trybPrzed, dokladnosc, obraz }
   let historia = [];     // ostatnie kierunki, żeby zamrozić ten sprzed stuknięcia
 
-  const kompas = O.nowyKompas(wczytajBlad()), stabilizator = O.nowyStabilizator();
+  const kompas = O.nowyKompas(wczytajBlad()), stabilizator = O.nowyStabilizator(), celownik = O.nowyCelownik();
   let stol = null, stanStolu = null, surowe = null;
   let stan = null, dokladnosc = -1, miasta = null, miejsce = null, deklinacja = null;
   let korekta = wczytajKorekte(), obserwacja = null, zegarCzujnikow = 0, zegarEkranu = 0;
@@ -1336,6 +1448,10 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     clearTimeout(zegarKamery);
     if (strumien) for (const t of strumien.getTracks()) t.stop();
     strumien = null;
+    if (zamrozone) zamrozone.obraz = null;
+    cancelAnimationFrame(klatkaObrazu);
+    el("naObrazie").replaceChildren();
+    el("opisObrazu").hidden = true;
     el("obraz").srcObject = null;
     el("wizjer").hidden = el("zblizenie").hidden = true;
     el("ekranKompas").classList.remove("zKamera");
@@ -1371,8 +1487,11 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     ustaw("kamera", "Wyłącz kamerę");
     ustaw("stanKamery", "");
     zegarKamery = setTimeout(() => { if (!el("obraz").videoWidth) wylaczKamere("Kamera jest włączona, ale nie daje obrazu. Spróbuj ponownie."); }, 5000);
-    if (!zamrozone) odtwarzaj();
+    odtwarzaj(); // po zamrożeniu też: nowy obraz jest na żywo, a kreska pokazuje na nim zamrożony kierunek
+    cancelAnimationFrame(klatkaObrazu);
+    podpisObrazu = ""; wysokosci = new Map();
     rysuj();
+    rysujNaObrazie();
   }
   const odtwarzaj = () => el("obraz").play().catch(() => { /* brak obrazu zgłosi zegar kamery */ });
 
@@ -1450,6 +1569,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       : stan.znaBlad ? "Połóż telefon płasko na sekundę. Kalibracja ze stołu jest zapamiętana, nie trzeba jej powtarzać."
       : "Połóż telefon płasko, ekranem do góry, na sekundę.";
     if (Math.abs(stan.wzniesienie) > 50) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
+    if (strumien && Math.abs(ustawienieKamery().obrot) > MAKS_OBROT) return "Trzymaj telefon pionowo, wtedy pokażę miasta na obrazie.";
     if (dokladnosc > 20 && !stan.dokladny) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
     if (stan.dokladny && stan.odKalibracjiMs > 600000) return "Od kalibracji minęło ponad 10 minut. Powtórz ją, jeśli wskazania się rozjechały.";
     if (!stan.dokladny && stan.odKalibracjiMs > 120000) return "Od kalibracji minęły ponad 2 minuty. Połóż telefon płasko na sekundę, żeby ją odświeżyć.";
@@ -1475,11 +1595,18 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     if (!odczytany) historia = [];
     else historia = [...historia.filter(h => teraz - h.czas < 1000), { czas: teraz, kierunek: strumien ? odczytany.surowy : zywy }];
 
-    const kierunek = zamrozone ? O.norm360(zamrozone.baza + zamrozone.przesuniecie) : zywy;
+    let naWprost = zywy;
+    if (strumien && odczytany) naWprost = celownik.dodaj(O.sredniKierunek(historia.filter(h => teraz - h.czas < 500).map(h => h.kierunek)));
+    else celownik.zeruj();
+    const kierunek = zamrozone ? O.norm360(zamrozone.baza + zamrozone.przesuniecie) : naWprost;
+    pokazane = { kierunek, nrGlownego: null };
+    opiszObraz();
     rysujTelefon(zywy, kierunek);
     const jest = kierunek !== null, pelny = jest && miasta !== null;
     const dokl = zamrozone ? zamrozone.dokladnosc : dokladnosc;
-    ustaw("wskazowka", zamrozone ? (strumien ? "Zamrożone razem z obrazem. " : "Zamrożone. ") + "Możesz opuścić telefon i przesuwać kierunek." : wskazowka());
+    ustaw("wskazowka", !zamrozone ? wskazowka()
+      : strumien && !zamrozone.obraz ? "Kierunek zamrożony, a obraz na żywo. Pomarańczowa kreska pokazuje zamrożony kierunek."
+      : (strumien ? "Zamrożone razem z obrazem. " : "Zamrożone. ") + "Możesz opuścić telefon i przesuwać kierunek.");
     ustaw("dokladnosc", dokl >= 0 ? `dokładność kompasu ±${Math.round(dokl)}°` : "");
     ustaw("polnoc", deklinacja === null
       ? "Bez lokalizacji kierunek jest liczony od północy magnetycznej."
@@ -1515,6 +1642,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       rysujMape(kierunek, [], null);
       return rysujMiasta([], null, teraz);
     }
+    pokazane.nrGlownego = m.nr;
     ustaw("miasto", m.nazwa);
     ustaw("odleglosc", km(m.km));
     ustaw("kraj", kraj(m.kraj));
@@ -1576,7 +1704,9 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       // Stuknięcie porusza telefonem, więc bierzemy kierunek sprzed chwili.
       const t = performance.now(), przed = historia.filter(h => t - h.czas > 200 && t - h.czas < 600);
       const baza = O.sredniKierunek((przed.length ? przed : historia).map(h => h.kierunek));
-      zamrozone = { baza, przesuniecie: 0, srodekSuwaka: 0, trybPrzed: wybor.tryb, dokladnosc };
+      zamrozone = { baza, przesuniecie: 0, srodekSuwaka: 0, trybPrzed: wybor.tryb, dokladnosc, obraz: null };
+      // Podpisy muszą pasować do zatrzymanej klatki, a ta jest z teraz, nie sprzed stuknięcia.
+      if (strumien) zamrozone.obraz = ustawienieKamery();
       el("obraz").pause(); // obraz na żywo pod zamrożonym kierunkiem wprowadzałby w błąd
       wybor.tryb = "linia";
       el("suwak").value = 0;
@@ -1657,6 +1787,105 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     }
     if (kropki.length && jestGlowne(kolejnosc[0])) kropki.push(kropki.shift()); // główne na wierzchu
     el("wykres").replaceChildren(...czesci, ...kropki, ...napisy);
+  }
+
+  /* ---- Miasta na obrazie z kamery ---- */
+  const MAKS_NAZW = 8, WIERSZ = 19, MAKS_OBROT = 45, MAKS_WZNIESIENIE = 50;
+  let klatkaObrazu = 0, podpisObrazu = "", poprzedniaKlatka = 0;
+  let wysokosci = new Map(); // numer miasta -> wysokość podpisu, żeby przesuwał się płynnie
+  let pokazane = { kierunek: null, nrGlownego: null }, wKadrze = null;
+
+  /** Dokąd patrzy kamera w tej chwili, bez stabilizacji, bo nazwy mają iść razem z obrazem. */
+  function ustawienieKamery() {
+    if (!stan || !stan.gotowy || !surowe) return null;
+    const obrotStrony = screen.orientation ? screen.orientation.angle : window.orientation || 0;
+    return {
+      kierunek: O.norm360(stan.kierunekMagnetyczny + (deklinacja ?? 0) + korekta), wzniesienie: stan.wzniesienie,
+      obrot: O.roznica(O.polozenieTelefonu(surowe.alpha, surowe.beta, surowe.gamma).obrotEkranu + obrotStrony, 0)
+    };
+  }
+
+  const pioro = document.createElement("canvas").getContext("2d"), szerokosciNapisow = new Map();
+  function szerokoscNapisu(tekst) {
+    if (!szerokosciNapisow.has(tekst)) {
+      pioro.font = "600 12px -apple-system, system-ui, sans-serif";
+      szerokosciNapisow.set(tekst, pioro.measureText(tekst).width);
+    }
+    return szerokosciNapisow.get(tekst);
+  }
+
+  /** Wysokości wierszy od góry. Omijamy środek krzyżyka i stopnie na dole obrazu. */
+  function wiersze(wys) {
+    const w = [], srodek = wys / 2;
+    for (let y = srodek - 24; y >= 11; y -= WIERSZ) w.unshift(y);
+    for (let y = srodek + 24; y <= wys - 50; y += WIERSZ) w.push(y);
+    while (w.length > MAKS_NAZW) w.length % 2 ? w.pop() : w.shift();
+    return w;
+  }
+
+  function rysujNaObrazie() {
+    klatkaObrazu = requestAnimationFrame(rysujNaObrazie);
+    const teraz = performance.now(), krok = 1 - Math.exp(-(teraz - poprzedniaKlatka) / 80);
+    poprzedniaKlatka = teraz;
+    const obraz = el("obraz"), szer = el("wizjer").clientWidth, wys = el("wizjer").clientHeight;
+    const u = (zamrozone && zamrozone.obraz) || ustawienieKamery();
+    if (!u || !miasta || !obraz.videoWidth || Math.abs(u.wzniesienie) > MAKS_WZNIESIENIE || Math.abs(u.obrot) > MAKS_OBROT) {
+      wKadrze = null; wysokosci = new Map();
+      if (podpisObrazu) { podpisObrazu = ""; el("naObrazie").replaceChildren(); }
+      return;
+    }
+    const f = O.ogniskowa(obraz.videoWidth, obraz.videoHeight, szer, wys, el("wizjer").classList.contains("blisko") ? 3 : 1);
+    const rzedy = wiersze(wys), X = x => szer / 2 + x, Y = y => wys / 2 - y;
+    wKadrze = O.miastaNaObrazie(miastaWZasiegu(), u, f, szer, rzedy.length, pokazane.nrGlownego, wysokosci);
+    const lista = wKadrze.wybrane, noweWysokosci = new Map();
+    lista.forEach((m, i) => {
+      // Od najdalszego u góry. Gdy miast jest mniej niż wierszy, rozkładamy je równo.
+      const cel = rzedy[lista.length === 1 ? 0 : Math.round(i * (rzedy.length - 1) / (lista.length - 1))];
+      const jest = wysokosci.get(m.nr) ?? cel;
+      noweWysokosci.set(m.nr, Math.abs(cel - jest) < 0.5 ? cel : jest + (cel - jest) * krok);
+    });
+    wysokosci = noweWysokosci;
+
+    const podpis = [u.kierunek.toFixed(2), u.wzniesienie.toFixed(1), u.obrot.toFixed(1), f.toFixed(1), szer, wys, !!zamrozone,
+      zamrozone && pokazane.kierunek.toFixed(2), pokazane.nrGlownego, ...[...wysokosci].map(([nr, y]) => nr + ":" + y.toFixed(1))].join();
+    if (podpis === podpisObrazu) return;
+    podpisObrazu = podpis;
+
+    const tlo = [], tabliczki = [];
+    const tabliczka = (x, y, tekst, klasa, nr) => {
+      const pol = szerokoscNapisu(tekst) / 2 + 5, tx = Math.max(pol + 2, Math.min(szer - pol - 2, x));
+      const g = svg("g", { class: klasa, ...(nr === undefined ? {} : { "data-nr": nr }) });
+      g.append(svg("rect", { x: (tx - pol).toFixed(1), y: (y - 8.5).toFixed(1), width: (2 * pol).toFixed(1), height: 17, rx: 4, class: "tabliczka" }),
+        svg("text", { x: tx.toFixed(1), y: (y + 4.2).toFixed(1) }, tekst));
+      tabliczki.push(g);
+    };
+    // Horyzont jest prostą, więc wystarczą dwa jego punkty.
+    const [h1, h2] = [-60, 60].map(d => O.naHoryzoncie(u.kierunek + d, u, f));
+    tlo.push(svg("line", { x1: X(h1.x), y1: Y(h1.y), x2: X(h2.x), y2: Y(h2.y), class: "horyzont" }));
+    for (const m of [...lista].sort((a, b) => (a.nr === pokazane.nrGlownego) - (b.nr === pokazane.nrGlownego))) {
+      const y = wysokosci.get(m.nr), x = X(O.xPionu(m.azymut, Y(y), u, f)), p = O.naHoryzoncie(m.azymut, u, f);
+      tlo.push(svg("line", { x1: X(p.x), y1: Y(p.y), x2: x, y2: y, class: "nozka" }), svg("circle", { cx: X(p.x), cy: Y(p.y), r: 3, class: "punkt" }));
+      tabliczka(x, y, `${m.nazwa} ${km(m.km)}`, m.nr === pokazane.nrGlownego ? "glowne" : "", m.nr);
+    }
+    if (zamrozone) {
+      const naSrodku = O.xPionu(pokazane.kierunek, 0, u, f), d = O.roznica(pokazane.kierunek, u.kierunek);
+      if (naSrodku !== null && Math.abs(naSrodku) <= szer / 2) {
+        // Przerwa pośrodku, żeby kreska nie zasłoniła celu pod krzyżykiem.
+        for (const [a, b] of [[0, wys / 2 - 12], [wys / 2 + 12, wys]]) {
+          tlo.push(svg("line", { x1: X(O.xPionu(pokazane.kierunek, Y(a), u, f)), y1: a, x2: X(O.xPionu(pokazane.kierunek, Y(b), u, f)), y2: b, class: "cel" }));
+        }
+      } else tabliczka(d < 0 ? 0 : szer, wys / 2, d < 0 ? `← ${Math.round(-d)}°` : `${Math.round(d)}° →`, "poza");
+    }
+    el("naObrazie").replaceChildren(...tlo, ...tabliczki);
+  }
+
+  function opiszObraz() {
+    el("opisObrazu").hidden = !strumien || !wKadrze;
+    if (!strumien || !wKadrze) return;
+    const n = wKadrze.wybrane.length;
+    ustaw("opisObrazu", (!wKadrze.wKadrze ? "W kadrze nie ma miast z wybranego zasięgu."
+      : `Podpisane miasta: ${n} z ${wKadrze.wKadrze} w kadrze${n < wKadrze.wKadrze ? ", największe i to spod krzyżyka" : ""}. Bliższe niżej, dalsze wyżej.`)
+      + ` Przerywana linia to horyzont. Kąt widzenia kamery (${O.KAT_KAMERY}°) to szacunek, więc nazwy przy brzegach mogą być przesunięte o parę stopni.`);
   }
 
   /* ---- Mapa: tło rysujemy przy zmianie miejsca lub zasięgu, kierunek na bieżąco ---- */

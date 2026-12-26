@@ -173,6 +173,84 @@ const TESTY = {
     await odmowa.click("#start"); await odmowa.ruch(0, 0, 1700); await odmowa.click("#kamera");
     sprawdz("Komunikat: odmowa kamery, kierunek działa", (await odmowa.tekst("stanKamery")).includes("Nie ma zgody") && (await odmowa.tekst("stopnie")) !== "—");
   },
+  async miastaNaObrazie(b) {
+    const p = await strona(b, { zgody: ["geolocation", "camera"] });
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md);
+      md.getUserMedia = w => { delete w.video.facingMode; return gum(w); };
+    });
+    const nazwy = () => p.evaluate(() => {
+      const w = document.querySelector("#wizjer").getBoundingClientRect();
+      return [...document.querySelectorAll("#naObrazie [data-nr]")].map(g => {
+        const r = g.querySelector("rect").getBoundingClientRect(), t = g.querySelector("text").textContent;
+        return { nr: g.dataset.nr, tekst: t, glowne: g.classList.contains("glowne"), km: Number(/([\d\s]+) km$/.exec(t)[1].replace(/\s/g, "")),
+          x: r.x + r.width / 2 - w.x - w.width / 2, y: r.y + r.height / 2 - w.y, l: r.x - w.x, p: r.right - w.x, g: r.y - w.y, d: r.bottom - w.y, szer: w.width, wys: w.height };
+      }).sort((a, b) => a.y - b.y);
+    });
+    // Punkty na horyzoncie: tylko one nie są przesuwane, żeby zmieścić napis.
+    const punkty = () => p.evaluate(() => [...document.querySelectorAll("#naObrazie .punkt")].map(c => Number(c.getAttribute("cx"))).sort((a, b) => a - b));
+    await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, ...wPionie);
+    await p.click("#kamera");
+    await p.ruch(180, 90, 2500, { drzenie: 0.3 });
+    const n = await nazwy();
+    sprawdz("Obraz: 6-8 nazw, jedna wyróżniona i ta sama co pod obrazem", n.length >= 6 && n.length <= 8 && n.filter(x => x.glowne).length === 1 && n.find(x => x.glowne).tekst.startsWith(await p.tekst("miasto")), n.map(x => x.tekst).join(", "));
+    sprawdz("Obraz: dalsze wyżej", n.every((x, i) => !i || n[i - 1].km >= x.km));
+    sprawdz("Obraz: nazwy mieszczą się, nie zachodzą i nie zasłaniają środka", n.every((x, i) => x.l >= 0 && x.p <= x.szer && x.g >= 0 && x.d <= x.wys - 36 && (!i || n[i - 1].d <= x.g + 0.1) && (x.d < x.wys / 2 - 8 || x.g > x.wys / 2 + 8)));
+    sprawdz("Obraz: opis mówi, ile miast pominięto", /Podpisane miasta: \d+ z \d+ w kadrze, największe/.test(await p.tekst("opisObrazu")), (await p.tekst("opisObrazu")).split(".")[0]);
+
+    // Drżenie ręki, 5 s: podpisy nie mogą znikać i wracać ani zmieniać wyróżnienia.
+    await p.evaluate(() => {
+      window.zestawy = []; window.glowne = [];
+      new MutationObserver(() => {
+        const g = [...document.querySelectorAll("#naObrazie [data-nr]")], z = g.map(x => x.dataset.nr).sort().join(), m = g.filter(x => x.classList.contains("glowne")).map(x => x.dataset.nr).join();
+        if (window.zestawy.at(-1) !== z) window.zestawy.push(z);
+        if (window.glowne.at(-1) !== m) window.glowne.push(m);
+      }).observe(document.querySelector("#naObrazie"), { childList: true });
+    });
+    await p.ruch(180, 90, 5000, { drzenie: 0.6 });
+    const [zest, gl] = await p.evaluate(() => [window.zestawy.length, window.glowne.length]);
+    sprawdz("Obraz: drżenie ręki 0,6° nie miga nazwami", zest <= 3 && gl <= 2, `${zest} zestawów, ${gl} wyróżnień w 5 s`);
+
+    await p.ruch(180, 90, 800); await p.click("#zamroz"); await p.waitForTimeout(500);
+    if (process.env.ZRZUT_OBRAZU) await p.screenshot({ path: process.env.ZRZUT_OBRAZU + "1.png" });
+    const x1 = await punkty(), cele = () => p.locator("#naObrazie .cel").count();
+    sprawdz("Obraz: po zamrożeniu jest kreska celu", await cele() === 2);
+    await p.ruch(200, 60, 700);
+    sprawdz("Obraz: po zamrożeniu nazwy stoją mimo ruchu telefonu", JSON.stringify(await punkty()) === JSON.stringify(x1), `${x1.length} punktów`);
+    // Ta sama kreska co 1°, więc wiadomo, ile punktów ekranu ma stopień.
+    const xCelu = () => p.evaluate(() => { const l = document.querySelector("#naObrazie .cel"); return Number(l.getAttribute("x2")); });
+    const c0 = await xCelu(); await p.click('#kroki [data-o="1"]'); await p.waitForTimeout(100);
+    const stopien = await xCelu() - c0;
+    await p.click("#zblizenie"); await p.waitForTimeout(500);
+    const d0 = await xCelu(); await p.click('#kroki [data-o="1"]'); await p.waitForTimeout(100);
+    const stopien3 = await xCelu() - d0;
+    sprawdz("Obraz: kreska przesuwa się w prawo, przy 3× trzy razy dalej", stopien > 3 && Math.abs(stopien3 / stopien - 3) < 0.05, `${stopien.toFixed(1)} i ${stopien3.toFixed(1)} px na stopień`);
+    if (process.env.ZRZUT_OBRAZU) await p.screenshot({ path: process.env.ZRZUT_OBRAZU + "2.png" });
+    await p.click("#zblizenie");
+    for (let i = 0; i < 40; i++) await p.click('#kroki [data-o="-1"]');
+    await p.waitForTimeout(200);
+    const poza = await p.locator("#naObrazie .poza").allTextContents();
+    sprawdz("Obraz: kreska poza kadrem zamienia się w strzałkę", await cele() === 0 && poza.length === 1 && /^← 3[789]°$/.test(poza[0]), poza.join());
+    if (process.env.ZRZUT_OBRAZU) await p.screenshot({ path: process.env.ZRZUT_OBRAZU + "3.png" });
+
+    // Kamera włączona dopiero po zamrożeniu pokazuje obraz na żywo i nazwy na żywo.
+    await p.click("#kamera"); await p.click("#kamera"); await p.waitForTimeout(700);
+    await p.ruch(180, 90, 900); const [y1, t1] = [await punkty(), await p.tekst("wskazowka")];
+    sprawdz("Obraz: kamera włączona po zamrożeniu jest na żywo i to pisze", t1.includes("obraz na żywo") && !(await p.evaluate(() => document.querySelector("#obraz").paused)) && y1.length > 0);
+    await p.click("#zamroz");
+
+    // Obrót o 2° w prawo przesuwa wspólne nazwy w lewo o dwa stopnie.
+    const poNr = async () => new Map((await nazwy()).map(x => [x.nr, x]));
+    await p.click("#zblizenie"); await p.ruch(180, 90, 1200); const a = await poNr(); await p.ruch(182, 90, 1200); const c = await poNr();
+    const wspolne = [...a].filter(([nr, x]) => c.has(nr) && [x, c.get(nr)].every(v => v.l > 3 && v.p < v.szer - 3)).map(([nr, x]) => c.get(nr).x - x.x);
+    sprawdz("Obraz: obrót o 2° w prawo przesuwa nazwy w lewo o 2°", wspolne.length > 0 && wspolne.every(d => Math.abs(d + 2 * stopien3) < stopien3 * 0.35), `${wspolne.map(d => d.toFixed(0)).join(", ")} px`);
+    await p.click("#zblizenie");
+    await p.ruch(180, 30, 600);
+    sprawdz("Obraz: telefon pochylony do ziemi, nazw nie ma, jest wskazówka", (await nazwy()).length === 0 && (await p.tekst("wskazowka")).includes("Podnieś telefon"));
+    await p.ruch(180, 90, 900); await p.locator("#do").fill("1"); await p.waitForTimeout(300);
+    sprawdz("Obraz: bez miast w zasięgu mówi o tym", (await nazwy()).length > 0 || (await p.tekst("opisObrazu")).startsWith("W kadrze nie ma miast"), (await p.tekst("opisObrazu")).split(".")[0]);
+    sprawdz("Obraz: brak zepsutych kształtów i błędów", !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#naObrazie").outerHTML)) && !p.problemy.length, p.problemy.join("; "));
+  },
   async mapa(b) {
     const p = await strona(b);
     sprawdz("Na żywo nie ma drugiej linii", await p.locator("#telefon[hidden]").count() === 1);

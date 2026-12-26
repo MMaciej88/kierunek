@@ -108,14 +108,17 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   na brzegu do obracania linii palcem (zamraża kierunek), potwierdzone. Po zamrożeniu cienka niebieska linia pokazuje
   kierunek telefonu (`rysujTelefon`), potwierdzona. Lądy z Natural Earth 1:110 mln
   w `LADY`; rysowane od zasięgu 500 km, bo bliżej są zbyt zgrubne.
-- Etap 2, krok 3 (następny, plan pokazany, jeszcze niezaakceptowany, kodu brak): miasta
-  na obrazie z kamery. Znaczniki na linii horyzontu z nazwą i odległością, 6-8 naraz,
-  bliższe niżej, dalsze wyżej; miasto z krzyżyka wyróżnione; zasięg jak na mapie; 3×
-  rozsuwa znaczniki. Po zamrożeniu stoją z obrazem, a obracana linia to pionowa kreska
-  lub strzałka poza kadrem. Najpierw obliczenia z testami, potem rysowanie.
-  Safari nie podaje kąta widzenia kamery: przyjąć ok. 40° na szerokość (szacunek) i poprosić
-  o pomiar (lampa przy lewej, potem prawej krawędzi, zamrozić, różnica stopni).
-  Błąd kompasu przesunie wszystkie nazwy naraz. Krok 4, osobno: filtr wielkości miast.
+- Etap 2, krok 3: miasta na obrazie z kamery (`rysujNaObrazie`, obliczenia `xPionu`,
+  `naHoryzoncie`, `miastaNaObrazie`). Opublikowany, niesprawdzony na iPhonie. Do 8 nazw,
+  każda w swoim wierszu, bliższe niżej; punkty stoją na linii horyzontu z czujników.
+  Nazwy idą za surowym kierunkiem w każdej klatce, z przechyłem i wzniesieniem telefonu.
+  Główne miasto przy kamerze liczy `nowyCelownik` (odstaje najwyżej 0,5°), nie stabilizator.
+  Po zamrożeniu nazwy trzymają się zatrzymanej klatki (`zamrozone.obraz`), a pomarańczowa
+  kreska to zamrożony kierunek sprzed stuknięcia, więc może stać tuż obok krzyżyka.
+- Kąt widzenia kamery `KAT_KAMERY` = 40° to szacunek, Safari go nie podaje. Czekamy na pomiar
+  użytkownika: lampa przy lewej, potem prawej krawędzi obrazu bez 3×, zamrozić, różnica stopni.
+  Błąd kompasu przesuwa wszystkie nazwy naraz.
+- Krok 4, osobno i dopiero po teście kroku 3 na iPhonie: filtr wielkości miast.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem
   w środku, potem miasta na obrazie i filtry. Test na iPhonie po każdym kroku.
 - Kalibracja na znany punkt odłożona. Lista miast odrzucona (nie widać środka
