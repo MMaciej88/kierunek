@@ -90,4 +90,6 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny
   stabilizuje go `nowyStabilizator` (stoi, aż ruch przekroczy 1,5°).
 - Zasięg od-do (suwaki z progami) ogranicza główny wynik, listę, wykres
   i "następne miasto"; oś wykresu skaluje się do zasięgu.
+- Drugi zestaw, `MIASTA_LOKALNE` (ok. 300 mniejszych miast z Polski i okolic),
+  działa tylko przy zasięgu do 1000 km, żeby nie zasłaniał dalekich.
 - Zamrożenie bierze kierunek sprzed 0,2-0,6 s, bo stuknięcie porusza telefonem.

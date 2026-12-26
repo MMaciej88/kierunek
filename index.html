@@ -133,6 +133,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
       <label>Od <span id="odTekst"></span><input id="od" type="range" min="0" step="1"></label>
       <label>Do <span id="doTekst"></span><input id="do" type="range" min="0" step="1"></label>
     </div>
+    <p class="cichy">Mniejsze miasta z Polski i okolic widać przy zasięgu do 1000 km.</p>
     <svg id="wykres" viewBox="0 0 360 150" role="img" aria-label="Trasa po powierzchni Ziemi od Ciebie do 20 000 km, z miastami po drodze"></svg>
   </section>
 
@@ -644,16 +645,85 @@ Heroica Matamoros|MX|25.88|-97.50|0.5; Tonghua|CN|41.72|125.93|0.5; Mianzhu, Dey
 Kikwit|CD|-5.04|18.82|0.5; Florianópolis|BR|-27.60|-48.55|0.5; Newcastle|AU|-32.93|151.78|0.5; Zhangye|CN|38.93|100.45|0.5; Kirow|RU|58.60|49.66|0.5
 Kashgar|CN|39.47|75.99|0.5; Najrān|SA|17.49|44.13|0.5; Zhoukou|CN|33.63|114.63|0.5; Lipsk|DE|51.34|12.37|0.5; Pingliang|CN|35.54|106.69|0.5
 Āsansol|IN|23.68|86.98|0.5; Arak|IR|34.09|49.70|0.5; Homel|BY|52.43|30.98|0.5; Aktobe|KZ|50.28|57.21|0.5; Kota Kinabalu|MY|5.97|116.07|0.5
-Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
+Jalalpur Pirwala|PK|29.51|71.22|0.5`;
+  // Mniejsze miasta: Polska od 20 tys., pas do 250 km od niej od 50 tys., tuż przy granicy od 20 tys.
+  const MIASTA_LOKALNE = `
+Bydgoszcz|PL|53.123|18.008|0.33; Gdynia|PL|54.519|18.532|0.26; Częstochowa|PL|50.796|19.124|0.25; Sosnowiec|PL|50.287|19.104|0.23; Radom|PL|51.403|21.147|0.23
+Gliwice|PL|50.298|18.677|0.20; Rzeszów|PL|50.041|21.999|0.20; Toruń|PL|53.014|18.598|0.20; Kielce|PL|50.870|20.628|0.19; Zabrze|PL|50.325|18.786|0.19
+Bytom|PL|50.348|18.933|0.19; Bielsko-Biała|PL|49.822|19.047|0.18; Olsztyn|PL|53.784|20.493|0.17; Ruda Śląska|PL|50.258|18.856|0.15; Rybnik|PL|50.097|18.542|0.14
+Tychy|PL|50.137|18.966|0.13; Opole|PL|50.671|17.926|0.13; Elbląg|PL|54.152|19.409|0.13; Płock|PL|52.547|19.706|0.13; Wałbrzych|PL|50.771|16.284|0.13
+Włocławek|PL|52.648|19.068|0.12; Zielona Góra|PL|51.935|15.506|0.12; Tarnów|PL|50.014|20.987|0.12; Dąbrowa Górnicza|PL|50.334|19.205|0.12; Gorzów Wielkopolski|PL|52.734|15.225|0.11
+Chorzów|PL|50.306|18.974|0.11; Kalisz|PL|51.761|18.091|0.11; Koszalin|PL|54.194|16.172|0.11; Legnica|PL|51.210|16.162|0.11; Słupsk|PL|54.464|17.029|0.10
+Jaworzno|PL|50.205|19.275|0.10; Jastrzębie-Zdrój|PL|49.955|18.575|0.10; Grudziądz|PL|53.484|18.754|0.09; Nowy Sącz|PL|49.622|20.697|0.08; Konin|PL|52.223|18.251|0.08
+Piotrków Trybunalski|PL|51.405|19.703|0.08; Inowrocław|PL|52.799|18.264|0.08; Lubin|PL|51.401|16.201|0.08; Jelenia Góra|PL|50.900|15.729|0.08; Siedlce|PL|52.168|22.290|0.08
+Piła|PL|53.151|16.738|0.08; Ostrowiec Świętokrzyski|PL|50.929|21.385|0.07; Siemianowice Śląskie|PL|50.327|19.029|0.07; Ostrów Wielkopolski|PL|51.655|17.807|0.07; Mysłowice|PL|50.207|19.167|0.07
+Stargard|PL|53.337|15.050|0.07; Pabianice|PL|51.664|19.355|0.07; Gniezno|PL|52.535|17.583|0.07; Suwałki|PL|54.112|22.931|0.07; Tomaszów Mazowiecki|PL|51.531|20.009|0.07
+Przemyśl|PL|49.785|22.767|0.07; Stalowa Wola|PL|50.583|22.053|0.07; Zamość|PL|50.723|23.252|0.07; Kędzierzyn-Koźle|PL|50.350|18.226|0.07; Głogów|PL|51.664|16.084|0.07
+Leszno|PL|51.840|16.575|0.06; Żory|PL|50.045|18.701|0.06; Bełchatów|PL|51.369|19.357|0.06; Łomża|PL|53.178|22.059|0.06; Tarnowskie Góry|PL|50.445|18.861|0.06
+Świdnica|PL|50.844|16.489|0.06; Chełm|PL|51.143|23.472|0.06; Tczew|PL|54.092|18.778|0.06; Piekary Śląskie|PL|50.380|18.927|0.06; Mielec|PL|50.287|21.424|0.06
+Racibórz|PL|50.092|18.219|0.06; Będzin|PL|50.326|19.126|0.06; Zgierz|PL|51.856|19.406|0.06; Biała Podlaska|PL|52.032|23.117|0.06; Ełk|PL|53.828|22.365|0.06
+Świętochłowice|PL|50.296|18.917|0.06; Pruszków|PL|52.171|20.812|0.06; Ostrołęka|PL|53.086|21.576|0.05; Starachowice|PL|51.037|21.071|0.05; Zawiercie|PL|50.488|19.417|0.05
+Legionowo|PL|52.401|20.927|0.05; Tarnobrzeg|PL|50.573|21.679|0.05; Puławy|PL|51.417|21.969|0.05; Wodzisław Śląski|PL|50.004|18.472|0.05; Skarżysko-Kamienna|PL|51.113|20.872|0.05
+Skierniewice|PL|51.955|20.158|0.05; Kutno|PL|52.231|19.364|0.05; Krosno|PL|49.689|21.771|0.05; Dębica|PL|50.051|21.411|0.05; Nysa|PL|50.474|17.334|0.05
+Starogard Gdański|PL|53.964|18.526|0.05; Wejherowo|PL|54.606|18.236|0.05; Ciechanów|PL|52.881|20.620|0.05; Rumia|PL|54.571|18.388|0.04; Radomsko|PL|51.067|19.445|0.04
+Zduńska Wola|PL|51.599|18.940|0.04; Sieradz|PL|51.596|18.730|0.04; Kołobrzeg|PL|54.176|15.583|0.04; Otwock|PL|52.106|21.261|0.04; Żyrardów|PL|52.049|20.446|0.04
+Świnoujście|PL|53.911|14.247|0.04; Bolesławiec|PL|51.264|15.570|0.04; Nowa Sól|PL|51.803|15.717|0.04; Świdnik|PL|51.219|22.696|0.04; Chrzanów|PL|50.135|19.402|0.04
+Knurów|PL|50.220|18.651|0.04; Sanok|PL|49.556|22.206|0.04; Mikołów|PL|50.171|18.904|0.04; Chojnice|PL|53.696|17.557|0.04; Żary|PL|51.642|15.137|0.04
+Szczecinek|PL|53.708|16.699|0.04; Sochaczew|PL|52.229|20.238|0.04; Brzeg|PL|50.861|17.467|0.04; Jasło|PL|49.745|21.473|0.04; Olkusz|PL|50.281|19.565|0.04
+Kwidzyn|PL|53.725|18.931|0.04; Mińsk Mazowiecki|PL|52.179|21.573|0.04; Oleśnica|PL|51.213|17.390|0.04; Malbork|PL|54.036|19.027|0.04; Wołomin|PL|52.340|21.242|0.04
+Piaseczno|PL|52.081|21.024|0.04; Kraśnik|PL|50.924|22.227|0.04; Cieszyn|PL|49.751|18.632|0.04; Jarosław|PL|50.016|22.678|0.04; Lębork|PL|54.539|17.750|0.04
+Sopot|PL|54.442|18.560|0.04; Czechowice-Dziedzice|PL|49.913|19.005|0.03; Police|PL|53.552|14.572|0.03; Czeladź|PL|50.315|19.078|0.03; Oświęcim|PL|50.034|19.210|0.03
+Dzierżoniów|PL|50.728|16.651|0.03; Nowy Targ|PL|49.478|20.032|0.03; Ostróda|PL|53.697|19.965|0.03; Myszków|PL|50.575|19.325|0.03; Zgorzelec|PL|51.149|15.008|0.03
+Oława|PL|50.947|17.293|0.03; Iława|PL|53.596|19.568|0.03; Żywiec|PL|49.685|19.192|0.03; Łuków|PL|51.929|22.380|0.03; Śrem|PL|52.089|17.015|0.03
+Giżycko|PL|54.038|21.764|0.03; Łowicz|PL|52.107|19.945|0.03; Augustów|PL|53.843|22.980|0.03; Turek|PL|52.015|18.501|0.03; Mława|PL|53.113|20.384|0.03
+Bielawa|PL|50.691|16.623|0.03; Krotoszyn|PL|51.699|17.437|0.03; Bochnia|PL|49.969|20.430|0.03; Swarzędz|PL|52.413|17.085|0.03; Czerwionka-Leszczyny|PL|50.150|18.678|0.03
+Września|PL|52.325|17.565|0.03; Gorlice|PL|49.656|21.160|0.03; Nowy Dwór Mazowiecki|PL|52.430|20.717|0.03; Kętrzyn|PL|54.077|21.375|0.03; Brodnica|PL|53.260|19.397|0.03
+Zakopane|PL|49.299|19.949|0.03; Biłgoraj|PL|50.541|22.722|0.03; Grodzisk Mazowiecki|PL|52.104|20.634|0.03; Wyszków|PL|52.593|21.458|0.03; Bielsk Podlaski|PL|52.765|23.186|0.03
+Luboń|PL|52.347|16.893|0.03; Szczytno|PL|53.563|20.987|0.03; Kluczbork|PL|50.973|18.218|0.03; Wałcz|PL|53.278|16.471|0.03; Świecie|PL|53.410|18.447|0.03
+Żagań|PL|51.618|15.315|0.03; Kłodzko|PL|50.435|16.661|0.03; Wągrowiec|PL|52.808|17.200|0.03; Jarocin|PL|51.973|17.503|0.03; Pszczyna|PL|49.980|18.954|0.03
+Sandomierz|PL|50.683|21.749|0.03; Nowa Ruda|PL|50.580|16.502|0.02; Białogard|PL|54.007|15.988|0.02; Kościan|PL|52.088|16.649|0.02; Jawor|PL|51.051|16.193|0.02
+Lubliniec|PL|50.669|18.684|0.02; Skawina|PL|49.975|19.829|0.02; Pruszcz Gdański|PL|54.262|18.636|0.02; Koło|PL|52.200|18.639|0.02; Bartoszyce|PL|54.254|20.808|0.02
+Ząbki|PL|52.293|21.105|0.02; Prudnik|PL|50.321|17.575|0.02; Kościerzyna|PL|54.122|17.981|0.02; Piastów|PL|52.184|20.840|0.02; Świebodzice|PL|50.860|16.320|0.02
+Marki|PL|52.321|21.105|0.02; Zambrów|PL|52.986|22.243|0.02; Lubartów|PL|51.460|22.610|0.02; Grajewo|PL|53.647|22.455|0.02; Ostrów Mazowiecka|PL|52.802|21.895|0.02
+Opoczno|PL|51.376|20.278|0.02; Goleniów|PL|53.564|14.829|0.02; Lubań|PL|51.120|15.288|0.02; Płońsk|PL|52.623|20.376|0.02; Hajnówka|PL|52.743|23.581|0.02
+Łaziska Górne|PL|50.150|18.842|0.02; Mrągowo|PL|53.864|21.305|0.02; Andrychów|PL|49.855|19.338|0.02; Rydułtowy|PL|50.059|18.417|0.02; Świebodzin|PL|52.248|15.534|0.02
+Środa Wielkopolska|PL|52.228|17.276|0.02; Kamienna Góra|PL|50.783|16.030|0.02; Łęczna|PL|51.301|22.881|0.02; Wieluń|PL|51.221|18.570|0.02; Polkowice|PL|51.504|16.073|0.02
+Rawicz|PL|51.609|16.859|0.02; Gryfino|PL|53.252|14.488|0.02; Działdowo|PL|53.240|20.170|0.02; Gostyń|PL|51.882|17.012|0.02; Końskie|PL|51.192|20.406|0.02
+Ozorków|PL|51.963|19.291|0.02; Chełmno|PL|53.349|18.425|0.02; Aleksandrów Łódzki|PL|51.820|19.304|0.02; Tomaszów Lubelski|PL|50.448|23.416|0.02; Strzelce Opolskie|PL|50.511|18.301|0.02
+Królewiec|RU|54.706|20.511|0.48; Brno|CZ|49.195|16.608|0.38; Grodno|BY|53.676|23.829|0.36; Brześć|BY|52.109|23.717|0.35; Kowno|LT|54.902|23.909|0.29
+Ostrawa|CZ|49.835|18.282|0.28; Chemnitz|DE|50.836|12.929|0.25; Magdeburg|DE|52.131|11.632|0.24; Równe|UA|50.620|26.237|0.24; Iwano-Frankiwsk|UA|48.923|24.712|0.24
+Halle|DE|51.482|11.979|0.24; Tarnopol|UA|49.554|25.591|0.23; Koszyce|SK|48.714|21.258|0.23; Łuck|UA|50.758|25.350|0.22; Lubeka|DE|53.869|10.687|0.21
+Debreczyn|HU|47.532|21.624|0.20; Rostock|DE|54.089|12.140|0.20; Poczdam|DE|52.399|13.066|0.18; Kłajpeda|LT|55.707|21.139|0.17; Baranowicze|BY|53.133|26.008|0.17
+Pilzno (Czechy)|CZ|49.747|13.378|0.17; Miszkolc|HU|48.103|20.778|0.15; Győr|HU|47.683|17.635|0.13; Pińsk|BY|52.122|26.067|0.12; Nyíregyháza|HU|47.955|21.717|0.12
+Użhorod|UA|48.624|22.295|0.12; Jena|DE|50.929|11.590|0.10; Gera|DE|50.880|12.082|0.10; Lida|BY|53.883|25.300|0.10; Liberec|CZ|50.767|15.056|0.10
+Ołomuniec|CZ|49.596|17.252|0.10; Szawle|LT|55.933|23.317|0.10; Zwickau|DE|50.727|12.488|0.10; Schwerin|DE|53.629|11.413|0.10; Czeskie Budziejowice|CZ|48.974|14.474|0.09
+Hradec Králové|CZ|50.209|15.833|0.09; Uście nad Łabą|CZ|50.661|14.032|0.09; Pardubice|CZ|50.041|15.777|0.09; Nitra|SK|48.308|18.085|0.09; Poniewież|LT|55.732|24.360|0.09
+Mukaczewo|UA|48.442|22.718|0.09; Chociebuż|DE|51.758|14.329|0.08; Preszów|SK|48.999|21.235|0.08; Hawierzów|CZ|49.780|18.437|0.08; Żylina|SK|49.223|18.739|0.08
+Bańska Bystrzyca|SK|48.739|19.149|0.07; Drohobycz|UA|49.352|23.511|0.07; Zlín|CZ|49.226|17.671|0.07; Szolnok|HU|47.181|20.198|0.07; Kladno|CZ|50.147|14.103|0.07
+Neubrandenburg|DE|53.557|13.261|0.07; Dessau|DE|51.839|12.246|0.07; Kowel|UA|51.215|24.701|0.07; Plauen|DE|50.497|12.138|0.07; Tatabánya|HU|47.592|18.381|0.07
+Kałusz|UA|49.024|24.372|0.07; Szeptycki (Czerwonogród)|UA|50.394|24.239|0.06; Most|CZ|50.503|13.636|0.06; Trnawa|SK|48.378|17.586|0.06; Stryj|UA|49.261|23.848|0.06
+Kołomyja|UA|48.525|25.037|0.06; Opawa|CZ|49.939|17.903|0.06; Brandenburg|DE|52.417|12.550|0.06; Stralsund|DE|54.309|13.082|0.06; Trenczyn|SK|48.895|18.044|0.06
+Görlitz|DE|51.155|14.989|0.06; Frankfurt nad Odrą|DE|52.347|14.551|0.06; Eger|HU|47.903|20.373|0.05; Frydek-Mistek|CZ|49.683|18.350|0.05; Greifswald|DE|54.089|13.402|0.05
+Kobryń|BY|52.212|24.356|0.05; Martin|SK|49.067|18.924|0.05; Cieplice (Czechy)|CZ|50.640|13.825|0.05; Igława|CZ|49.396|15.591|0.05; Poprad|SK|49.061|20.298|0.05
+Karwina|CZ|49.854|18.542|0.05; Jablonec nad Nisou|CZ|50.724|15.171|0.05; Budziszyn|DE|51.180|14.435|0.04; Trzyniec|CZ|49.678|18.671|0.04; Mariampol|LT|54.558|23.350|0.03
+Nowa Wieś Spiska|SK|48.945|20.562|0.03; Sambor|UA|49.516|23.201|0.03; Schwedt|DE|53.060|14.282|0.03; Trutnov|CZ|50.561|15.913|0.03; Nowojaworiwsk|UA|49.930|23.574|0.03
+Bardiów|SK|49.292|21.273|0.03; Liptowski Mikułasz|SK|49.081|19.622|0.03; Šumperk|CZ|49.965|16.971|0.03; Orłowa|CZ|49.845|18.430|0.03; Valašské Meziříčí|CZ|49.472|17.971|0.03
+Rużomberk|SK|49.075|19.308|0.03; Nový Jičín|CZ|49.594|18.010|0.03; Czeski Cieszyn|CZ|49.746|18.626|0.03; Żytawa|DE|50.898|14.808|0.03; Kopřivnice|CZ|49.599|18.145|0.02
+Forst|DE|51.735|14.640|0.02; Czadca|SK|49.435|18.789|0.02; Karniów|CZ|50.090|17.704|0.02; Guben|DE|51.950|14.706|0.02; Náchod|CZ|50.417|16.163|0.02
+Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
+  const wczytaj = (tekst, lokalne) => tekst.trim().split(/[;\n]/).map(w => {
     const [nazwa, kraj, lat, lon, mln] = w.trim().split("|");
-    return { nr, nazwa, kraj, lat: +lat, lon: +lon, mln: +mln };
+    return { nazwa, kraj, lat: +lat, lon: +lon, mln: +mln, lokalne };
   });
+  const WSZYSTKIE = [...wczytaj(MIASTA, false), ...wczytaj(MIASTA_LOKALNE, true)].map((m, nr) => ({ ...m, nr }));
 
-  const ZA_BLISKO_KM = 25; // będąc w mieście, kierunek do jego środka nic nie mówi
+  // Będąc w mieście, kierunek do jego środka nic nie mówi. Próg zależy od wielkości miasta.
+  const zaBlisko = m => m.km < (m.mln >= 1 ? 20 : m.mln >= 0.3 ? 12 : 5);
+  const LOKALNE_DO_KM = 1000; // przy większym zasięgu małe miasta zasłaniałyby dalekie
 
   function miastaZMiejsca(miejsce) {
-    return MIASTA.map(m => ({ ...m, km: odlegloscKm(miejsce, m), azymut: azymut(miejsce, m) }))
-      .filter(m => m.km >= ZA_BLISKO_KM);
+    return WSZYSTKIE.map(m => ({ ...m, km: odlegloscKm(miejsce, m), azymut: azymut(miejsce, m) }))
+      .filter(m => !zaBlisko(m));
   }
 
   /**
@@ -690,7 +760,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
 
   /** Miasta w odległości od-do km. Ostatni próg (20 000) oznacza brak ograniczenia. */
   function wZasiegu(miasta, od, doKm) {
-    return miasta.filter(m => m.km >= od && (m.km <= doKm || doKm >= 20000));
+    return miasta.filter(m => m.km >= od && (m.km <= doKm || doKm >= 20000) && (!m.lokalne || doKm <= LOKALNE_DO_KM));
   }
 
   /**
@@ -786,6 +856,8 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     w.push({ opis: "Rio nie jest na linii w przeciwną stronę", ok: !ma(wybierzMiasta(m, 56.18, "linia", 300).wZakresie, "Rio de Janeiro"), szczegoly: "kierunek 56,18°" });
     const bliskie = wZasiegu(m, 0, 1000), dalekie = wZasiegu(m, 10000, 20000);
     w.push({ opis: "Zasięg: do 1000 km bez Rio, od 10 000 km bez Berlina", ok: ma(bliskie, "Berlin") && !ma(bliskie, "Rio de Janeiro") && ma(dalekie, "Rio de Janeiro") && !ma(dalekie, "Berlin"), szczegoly: `${bliskie.length} i ${dalekie.length} miast` });
+    w.push({ opis: "Małe miasta tylko przy zasięgu do 1000 km", ok: ma(bliskie, "Radom") && !ma(wZasiegu(m, 0, 1500), "Radom"), szczegoly: "Radom" });
+    w.push({ opis: "Lista miast bez powtórzeń i błędnych danych", ok: new Set(WSZYSTKIE.map(x => x.nazwa + x.kraj + x.lat)).size === WSZYSTKIE.length && WSZYSTKIE.every(x => Math.abs(x.lat) < 90 && Math.abs(x.lon) <= 180 && x.mln >= 0 && /^[A-Z]{2}$/.test(x.kraj)), szczegoly: `${WSZYSTKIE.length} miast` });
     blisko("Stożek ±5° w odległości 1000 km", polSzerokosciKm("stozek", 5, 1000), 86.8, 1, "km");
     let k3 = 0; const odwiedzone = new Set();
     for (let i = 0; i < m.length; i++) { const n = nastepneMiasto(m, k3, 1); odwiedzone.add(n.nr); k3 = n.azymut; }
@@ -798,7 +870,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     w.push({ opis: "Drżenie ręki nie zmienia wyniku", ok: spokojne.size === 1, szczegoly: `${spokojne.size} różnych wartości w 6 s` });
     blisko("Po obrocie o 30° wynik nadąża", po, 30, 1.5, "°");
     blisko("Średnia z 359° i 3°", sredniKierunek([359, 3]), 1, 0.01, "°");
-    w.push({ opis: "W Warszawie nie pokazuje Warszawy", ok: !m.some(x => x.nazwa === "Warszawa"), szczegoly: `${m.length} z ${MIASTA.length} miast` });
+    w.push({ opis: "W Warszawie nie pokazuje Warszawy", ok: !m.some(x => x.nazwa === "Warszawa"), szczegoly: `${m.length} z ${WSZYSTKIE.length} miast` });
     return w;
   }
 
@@ -822,7 +894,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     linia: { szerokosci: [25, 50, 100, 300], opis: x => `${x} km`, tytul: x => `Do ${x} km od linii` }
   };
   const wybor = { tryb: "stozek", stozek: 5, linia: 50 };
-  const PROGI_KM = [0, 100, 250, 500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000];
+  const PROGI_KM = [0, 50, 100, 250, 500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000];
   const zasieg = { od: 0, do: PROGI_KM.length - 1 }; // numery progów
   let zamrozone = null;  // { baza, przesuniecie, trybPrzed, dokladnosc }
   let historia = [];     // ostatnie kierunki, żeby zamrozić ten sprzed stuknięcia
@@ -1179,7 +1251,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
       dol.unshift(`${x(d).toFixed(1)},${(Y + hp).toFixed(1)}`);
     }
     const czesci = [svg("polygon", { points: [...gora, ...dol].join(" "), class: "obszar" }), svg("line", { x1: X0, y1: Y, x2: X1, y2: Y, class: "os" })];
-    const krok = [25, 50, 100, 250, 500, 1000, 2500, 5000].find(k => (doKm - od) / k <= 5) || 5000;
+    const krok = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000].find(k => (doKm - od) / k <= 5) || 5000;
     for (let t = Math.ceil(od / krok) * krok; t <= doKm; t += krok) {
       const xt = x(t), ostatni = t + krok > doKm;
       czesci.push(svg("line", { x1: xt, y1: Y - 4, x2: xt, y2: Y + 4, class: "os" }));
