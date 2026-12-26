@@ -12,12 +12,13 @@ const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const WARSZAWA = { latitude: 52.23, longitude: 21.01 };
 const DEKLINACJA = 7.1;      // Warszawa, przełom 2026 i 2027
 const ZYRO_DO_POLNOCY = 40;  // przypadkowy układ żyroskopu
+const BEZ_NIEBA = "2027-01-07T23:00Z"; // w Warszawie Słońce i Księżyc są pod horyzontem, więc nie mieszają się do testów miast
 let bledy = 0;
 const sprawdz = (opis, ok, szczegoly = "") => { if (!ok) bledy++; console.log(`${ok ? "✓" : "✗ BŁĄD"} ${opis}${szczegoly ? ` (${szczegoly})` : ""}`); };
 const roznica = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
 const liczba = t => Number(t.replace(",", ".").replace("°", "").replace("−", "-"));
 
-async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash = "" } = {}) {
+async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash = "", czas = BEZ_NIEBA } = {}) {
   const c = await b.newContext({ viewport: { width: 375, height: 667 }, permissions: zgody, geolocation: WARSZAWA, locale: "pl-PL" });
   const p = await c.newPage();
   p.zadania = []; p.problemy = [];
@@ -25,7 +26,10 @@ async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash =
   p.on("request", r => p.zadania.push(r.url()));
   p.on("pageerror", e => p.problemy.push(e.message));
   p.on("console", m => { if (m.type() === "error") p.problemy.push(m.text()); });
-  await p.addInitScript(([czujniki, zyro]) => {
+  await p.addInitScript(([czujniki, zyro, czas]) => {
+    window.czas = Date.parse(czas); // stoi, chyba że test go przestawi
+    const Prawdziwa = Date;
+    window.Date = class extends Prawdziwa { constructor(...a) { a.length ? super(...a) : super(window.czas); } static now() { return window.czas; } };
     window.DeviceOrientationEvent.requestPermission = async () => czujniki;
     // obrot: prawdziwy obrót telefonu, pochylenie: 0 = płasko, 90 = pion, drzenie w stopniach
     window.ruch = async (obrot, pochylenie, ms, { drzenie = 0, kompas = true } = {}) => {
@@ -42,7 +46,7 @@ async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash =
         await new Promise(r => setTimeout(r, 16));
       }
     };
-  }, [czujniki, ZYRO_DO_POLNOCY]);
+  }, [czujniki, ZYRO_DO_POLNOCY, czas]);
   await p.goto(ADRES + hash);
   p.ruch = (...a) => p.evaluate(a => window.ruch(...a), a);
   p.tekst = id => p.locator("#" + id).innerText();
@@ -279,6 +283,54 @@ const TESTY = {
     await p.ruch(180, 90, 900); await p.locator("#do").fill("1"); await p.waitForTimeout(300);
     sprawdz("Obraz: bez miast w zasięgu mówi o tym", (await nazwy()).length > 0 || (await p.tekst("opisObrazu")).startsWith("W kadrze nie ma miast"), (await p.tekst("opisObrazu")).split(".")[0]);
     sprawdz("Obraz: brak zepsutych kształtów i błędów", !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#naObrazie").outerHTML)) && !p.problemy.length, p.problemy.join("; "));
+  },
+  async niebo(b) {
+    const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-26T22:00Z" }); // Księżyc 111,4°, 35,5° nad horyzontem
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md);
+      md.getUserMedia = w => { delete w.video.facingMode; return gum(w); };
+    });
+    const kolko = id => p.evaluate(id => {
+      const k = document.querySelector(`#naObrazie .${id} .kolko`), w = document.querySelector("#wizjer");
+      return k && { x: Number(k.getAttribute("cx")) - w.clientWidth / 2, y: w.clientHeight / 2 - Number(k.getAttribute("cy")) };
+    }, id);
+    const miast = () => p.locator("#naObrazie [data-nr]").count(), poziom = 111.4 - ZYRO_DO_POLNOCY - DEKLINACJA;
+    await p.click("#start"); await p.ruch(poziom, 0, 1700);
+    await p.click("#kalStol");
+    for (const o of [0, 90, 180, 270]) await p.ruch(poziom + o, 0, 2300);
+    await p.ruch(poziom, 90, 500);
+    sprawdz("Niebo: bez kamery nie ma opisu", !(await p.locator("#opisNieba").isVisible()));
+    await p.click("#kamera"); await p.ruch(poziom, 90, 1200, { drzenie: 0.3 });
+    const o1 = await p.tekst("opisNieba");
+    sprawdz("Niebo: mówi, gdzie szukać Księżyca i że Słońce jest pod horyzontem", o1.includes("Słońce: teraz pod horyzontem.") && /Księżyc: 3[56]° nad horyzontem, na wprost, wyżej, świeci 88% tarczy\./.test(o1) && !o1.includes("nigdy prosto w Słońce"), o1);
+    sprawdz("Niebo: poza kadrem nie ma kółka, są miasta", !(await kolko("ksiezyc")) && await miast() > 0);
+    await p.ruch(poziom, 125, 1200, { drzenie: 0.2 });
+    const k1 = await kolko("ksiezyc"), o2 = await p.tekst("opisNieba");
+    sprawdz("Niebo: po wycelowaniu Księżyc jest przy krzyżyku (do 3°)", k1 && Math.hypot(k1.x, k1.y) < 30 && o2.includes("w kadrze"), JSON.stringify(k1));
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "1.png" });
+    await p.ruch(poziom + 5, 125, 900); const k2 = await kolko("ksiezyc");
+    sprawdz("Niebo: obrót w prawo przesuwa Księżyc w lewo", k2 && k1.x - k2.x > 15 && k1.x - k2.x < 45, JSON.stringify(k2));
+    await p.ruch(poziom, 149, 900);
+    sprawdz("Niebo: powyżej 50° nie ma miast, jest wskazówka", await miast() === 0 && (await p.tekst("wskazowka")).includes("wysoko w niebo"), await p.tekst("wskazowka"));
+    // Zatrzymany obraz zatrzymuje też niebo; po odmrożeniu Księżyc jest godzinę dalej.
+    await p.ruch(poziom, 125, 1200); await p.click("#zamroz"); await p.waitForTimeout(300); const z1 = await kolko("ksiezyc");
+    await p.evaluate(() => { window.czas += 3600e3; }); await p.ruch(poziom + 40, 90, 500); const z2 = await kolko("ksiezyc");
+    sprawdz("Niebo: po zamrożeniu kółko stoi mimo ruchu i upływu czasu", z1 && JSON.stringify(z1) === JSON.stringify(z2));
+    await p.click("#zamroz"); await p.ruch(poziom, 125, 900); const z3 = await kolko("ksiezyc");
+    sprawdz("Niebo: po godzinie Księżyc jest wyżej i bardziej w prawo", z3 && z3.x - z1.x > 40 && z3.y - z1.y > 40, JSON.stringify(z3));
+
+    // Słońce nisko: 199,6°, 12,3° nad horyzontem, więc na tle nazw miast.
+    await p.evaluate(() => { window.czas = Date.parse("2026-12-26T12:00Z"); });
+    const doSlonca = 199.6 - ZYRO_DO_POLNOCY - DEKLINACJA;
+    await p.ruch(doSlonca, 95, 1500); const s1 = await kolko("slonce"), o3 = await p.tekst("opisNieba");
+    sprawdz("Niebo: nisko stojące Słońce widać razem z miastami, z ostrzeżeniem", s1 && Math.abs(s1.x) < 30 && s1.y > 30 && s1.y < 110 && await miast() > 3 && o3.includes("nigdy prosto w Słońce") && o3.includes("Księżyc: teraz pod horyzontem."), `${JSON.stringify(s1)} ${o3}`);
+    const przykryte = await p.evaluate(() => {
+      const r = e => e.getBoundingClientRect(), s = [...document.querySelectorAll("#naObrazie .slonce .kolko, #naObrazie .slonce rect")].map(r);
+      return [...document.querySelectorAll("#naObrazie [data-nr]")].filter(g => { const a = r(g.querySelector("rect")); return s.some(b => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1); }).map(g => g.classList.contains("przygaszone"));
+    });
+    sprawdz("Niebo: nazwy pod kółkiem i podpisem przygasają", przykryte.every(Boolean), `${przykryte.length}`);
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "2.png" });
+    sprawdz("Niebo: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#naObrazie").outerHTML)) && !p.problemy.length, p.problemy.join("; "));
   },
   async mapa(b) {
     const p = await strona(b);

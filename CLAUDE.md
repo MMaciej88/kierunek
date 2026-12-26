@@ -28,7 +28,7 @@ kierunku i widzę, jakie miasta tam leżą i jak daleko są.
 1. Kompas i miasta.
 2. Kamera i filtry. (Tryb "przez Ziemię" odrzucony przez użytkownika: liczy się
    tylko odległość po powierzchni, z wizualizacją.)
-3. Słońce, Księżyc, planety, ISS.
+3. Słońce, Księżyc, planety, gwiazdy i konstelacje, ISS.
 4. Globus na TV przez WebRTC.
 5. Samoloty.
 
@@ -96,7 +96,16 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 
 ## Stan prac
 
-Etapy 1 i 2 zakończone, opublikowane i ocenione na iPhonie jako ok. Następny: etap 3.
+Etapy 1 i 2 zakończone, opublikowane i ocenione na iPhonie jako ok. Trwa etap 3, test na iPhonie po każdym kroku:
+
+1. Słońce i Księżyc na obrazie z kamery: zrobione, czeka na test na iPhonie.
+2. Lista „Na niebie”: kierunek, wysokość, wschód i zachód.
+3. „Znajdź Słońce lub Księżyc”: użytkownik wrzuca ciało w kadr, strona sama znajduje jego środek (z poprawką na fazę),
+   zaznacza, a użytkownik potwierdza albo stuka „Szukaj dalej”; bez ręcznego wskazywania. Na początku w środkowej części
+   kadru. Ma też sama zmierzyć kąt kamery. „Celuję w Słońce” zostaje dla osób bez kamery.
+4. Planety widoczne gołym okiem. 5. Ok. 300 jasnych gwiazd, też widok nieba bez kamery. 6. Konstelacje (sprawdzić licencje).
+7. ISS teraz. 8. Widoczne przeloty ISS. Skąd dane, użytkownik jeszcze nie wybrał: `docs/historia.md`.
+
 Szczegóły i uzasadnienia decyzji: `docs/historia.md` (przeczytaj, zanim zmienisz daną część).
 
 Jak to działa (nazwy funkcji w `index.html`):
@@ -111,6 +120,8 @@ Jak to działa (nazwy funkcji w `index.html`):
   (`zamrozone.wybrane`) i nie zmienia trybu.
 - Obraz: `rysujNaObrazie`, `ulozPodpisy`. Każde miasto ma stały wiersz dla całego koła (nazwy nie skaczą
   przy obrocie), bliższe zwykle niżej, cel ok. 6 nazw. Puste miejsca wypełniają małe miasta (`dopelnienie`).
+- Niebo: `naNiebie` (azymut, wysokość z załamaniem światła), `naObrazie`, `rysujCialo`, `opiszNiebo`. Kółko działa też
+  powyżej 50°, gdzie miast nie ma. Zatrzymany obraz zatrzymuje też niebo. W testach czas stoi (`window.czas`).
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
 - Miasta: `MIASTA` (świat od 200 tys.) i `MIASTA_LOKALNE` (Polska od 10 tys. i okolice; poniżej 200 tys.
   tylko przy zasięgu do 1000 km), razem ok. 2800. Filtr: `filtr`, `pasuje`, litery cech w szóstym polu.

@@ -1,4 +1,4 @@
-# Historia prac: etapy 1 i 2
+# Historia prac
 
 Pełne notatki do 26.12.2026: co potwierdzono na iPhonie i skąd wzięły się decyzje.
 Skrót potrzebny na co dzień jest w `CLAUDE.md`. Tu zaglądaj, gdy zmieniasz daną część.
@@ -96,6 +96,15 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 - Drugi zestaw, `MIASTA_LOKALNE` (ok. 500 mniejszych miast z Polski i okolic),
   działa tylko przy zasięgu do 1000 km, żeby nie zasłaniał dalekich.
 - Zamrożenie bierze kierunek sprzed 0,2-0,6 s, bo stuknięcie porusza telefonem.
+
+## Etap 3
+
+- Krok 1: Słońce i Księżyc na obrazie. Obliczenia porównane z biblioteką `astronomy-engine` (npm, poza repozytorium):
+  lata 2026-2046, pięć miejsc, błąd Słońca do 0,01°, Księżyca do 0,07°. Niesprawdzone na iPhonie: czy kierunek zachowuje się
+  dobrze przy telefonie mocno zadartym i czy kółko trafia w prawdziwe ciało. Nazwy miast pod kółkiem i jego podpisem przygasają.
+- ISS, dane o orbicie (sprawdzone 26.12.2026): CelesTrak działa i pozwala na odczyt ze strony; wheretheiss.at działa, dane
+  starsze o dobę; tle.ivanstanojevic.me podaje prognozę z przyszłą datą, nie używać. Sposoby: A) GitHub raz dziennie zapisuje
+  dane w repozytorium (polecany), B) telefon pobiera z CelesTrak, C) wklejanie ręczne. A i B wymagają wyjątku w CSP.
 
 ## Etap 1: wymagania
 
