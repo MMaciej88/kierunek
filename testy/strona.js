@@ -173,6 +173,27 @@ const TESTY = {
     await odmowa.click("#start"); await odmowa.ruch(0, 0, 1700); await odmowa.click("#kamera");
     sprawdz("Komunikat: odmowa kamery, kierunek działa", (await odmowa.tekst("stanKamery")).includes("Nie ma zgody") && (await odmowa.tekst("stopnie")) !== "—");
   },
+  async mapa(b) {
+    const p = await strona(b);
+    const kat = () => p.evaluate(() => {
+      const l = document.querySelector("#mapa .promien"), w = a => Number(l.getAttribute(a));
+      return (Math.atan2(w("x2") - 180, 180 - w("y2")) * 180 / Math.PI + 360) % 360;
+    });
+    await p.click("#start"); await p.ruch(150, 0, 1700); await p.ruch(150, ...wPionie);
+    sprawdz("Mapa: linia pod kątem kierunku", Math.abs(roznica(await kat(), await p.stopnie())) <= 0.6, `${(await kat()).toFixed(1)}° i ${await p.stopnie()}°`);
+    sprawdz("Mapa: są lądy", await p.locator("#mapa .lad").count() === 1);
+    await p.ruch(240, 90, 1500);
+    sprawdz("Mapa: linia nadąża za obrotem", Math.abs(roznica(await kat(), await p.stopnie())) <= 0.6, `${(await kat()).toFixed(1)}° i ${await p.stopnie()}°`);
+    const zle = await p.evaluate(() => [...document.querySelectorAll("#mapa path, #mapa circle, #mapa text")].filter(e => /NaN|undefined|Infinity/.test(e.outerHTML)).length);
+    sprawdz("Mapa: brak zepsutych kształtów", zle === 0, `${zle}`);
+    await p.click("#zamroz"); const przed = await kat(); await p.click('#kroki [data-o="1"]');
+    sprawdz("Mapa: krok 1° obraca linię", Math.abs(roznica(await kat(), przed) - 1) < 0.02);
+    await p.locator("#do").fill("1"); // 50 km: zwykle bez miast na linii
+    await p.click('#kroki [data-o="1"]');
+    sprawdz("Mapa: linia obraca się też bez miast w zasięgu", Math.abs(roznica(await kat(), przed) - 2) < 0.02);
+    sprawdz("Mapa: przy małym zasięgu mówi, że nie ma lądów", await p.locator("#mapa .lad").count() === 0 && (await p.tekst("opisMapy")).includes("Lądów nie rysuję"));
+    sprawdz("Mapa: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
+  },
   async odmowy(b) {
     const [ruch, miejsce, kompas, brak] = await Promise.all([
       strona(b, { czujniki: "denied" }), strona(b, { zgody: [] }), strona(b), strona(b)]);

@@ -103,6 +103,9 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   równoległa do czujników. Pasek Safari zasłania dół ekranu od ok. 585 punktów.
 - Przy włączonej kamerze zamrożenie uśrednia surowy kierunek, nie stabilizowany,
   bo stabilizator może stać do 1,5° obok celu. Obraz zatrzymuje się razem z nim.
+- Etap 2, krok 2: mapa azymutalna (`rysujMape`, `ladyWokol`), północ u góry, brzeg to
+  koniec zasięgu. Opublikowana, na iPhonie niesprawdzona. Lądy z Natural Earth 1:110 mln
+  w `LADY`; rysowane od zasięgu 500 km, bo bliżej są zbyt zgrubne.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem
   w środku, potem miasta na obrazie i filtry. Test na iPhonie po każdym kroku.
 - Kalibracja na znany punkt odłożona. Lista miast odrzucona (nie widać środka
@@ -142,7 +145,7 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 ## Pomysły (kolejność proponowana, do decyzji użytkownika)
 
 1. Kalibracja na znany punkt (współrzędne); decyzja po pomiarze ze Słońcem.
-2. Mapa azymutalna z użytkownikiem w środku: każdy kierunek jest prostą.
+2. Mapa: stuknięcie w miasto, powiększanie palcami.
 3. Filtr wielkości miasta.
 4. Nagranie czujników do pliku (bez lokalizacji), wysyłane tylko przez użytkownika.
 5. Ikona i praca bez internetu; wymaga dodatkowych plików.
