@@ -88,4 +88,6 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny
   Sprawdzone tylko na udawanych danych, czekają na test na iPhonie.
 - Przy ok. 1000 miast surowy kierunek zmieniał wynik od drżenia ręki. Na żywo
   stabilizuje go `nowyStabilizator` (stoi, aż ruch przekroczy 1,5°).
+- Zasięg od-do (suwaki z progami) ogranicza główny wynik, listę, wykres
+  i "następne miasto"; oś wykresu skaluje się do zasięgu.
 - Zamrożenie bierze kierunek sprzed 0,2-0,6 s, bo stuknięcie porusza telefonem.

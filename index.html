@@ -67,6 +67,7 @@ summary { padding: .9rem 0; margin-top: 1rem; }
 #zamroz { margin: .5rem 0 1rem; }
 #zamroz:disabled { background: var(--pole); color: var(--cichy); }
 button[aria-pressed="true"] { background: var(--tekst); color: var(--tlo); }
+.zasieg { gap: 1.25rem; margin: 0; }
 input[type="range"] { width: 100%; height: 2.9rem; margin: 0; accent-color: var(--akcent); }
 svg .obszar { fill: var(--akcent); opacity: .22; }
 #testy li { list-style: none; padding: .4rem 0; border-bottom: 1px solid var(--linia); }
@@ -128,6 +129,10 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
       <button data-tryb="stozek">Stożek</button><button data-tryb="linia">Linia</button>
     </div>
     <div class="przyciski" id="szerokosci"></div>
+    <div class="szerokie zasieg">
+      <label>Od <span id="odTekst"></span><input id="od" type="range" min="0" step="1"></label>
+      <label>Do <span id="doTekst"></span><input id="do" type="range" min="0" step="1"></label>
+    </div>
     <svg id="wykres" viewBox="0 0 360 150" role="img" aria-label="Trasa po powierzchni Ziemi od Ciebie do 20 000 km, z miastami po drodze"></svg>
   </section>
 
@@ -683,6 +688,11 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     return norm360(Math.atan2(y, x) / RAD);
   }
 
+  /** Miasta w odległości od-do km. Ostatni próg (20 000) oznacza brak ograniczenia. */
+  function wZasiegu(miasta, od, doKm) {
+    return miasta.filter(m => m.km >= od && (m.km <= doKm || doKm >= 20000));
+  }
+
   /**
    * Miasta w pobliżu kierunku, od najbliższego.
    * "stozek": szerokosc to stopnie w bok od kierunku. "linia": kilometry w bok od linii.
@@ -774,6 +784,8 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     w.push({ opis: "Z Warszawy w kierunku 236,18° Rio jest w stożku ±5° i w pasie 25 km", ok: ma(stozek.wZakresie, "Rio de Janeiro") && ma(waski.wZakresie, "Rio de Janeiro"), szczegoly: `stożek ${stozek.wZakresie.length}, pas ${waski.wZakresie.length} miast` });
     w.push({ opis: "Kraków: poza stożkiem ±5°, ale w pasie 300 km", ok: !ma(stozek.wZakresie, "Kraków") && ma(pas.wZakresie, "Kraków"), szczegoly: "38° obok, ok. 160 km od linii" });
     w.push({ opis: "Rio nie jest na linii w przeciwną stronę", ok: !ma(wybierzMiasta(m, 56.18, "linia", 300).wZakresie, "Rio de Janeiro"), szczegoly: "kierunek 56,18°" });
+    const bliskie = wZasiegu(m, 0, 1000), dalekie = wZasiegu(m, 10000, 20000);
+    w.push({ opis: "Zasięg: do 1000 km bez Rio, od 10 000 km bez Berlina", ok: ma(bliskie, "Berlin") && !ma(bliskie, "Rio de Janeiro") && ma(dalekie, "Rio de Janeiro") && !ma(dalekie, "Berlin"), szczegoly: `${bliskie.length} i ${dalekie.length} miast` });
     blisko("Stożek ±5° w odległości 1000 km", polSzerokosciKm("stozek", 5, 1000), 86.8, 1, "km");
     let k3 = 0; const odwiedzone = new Set();
     for (let i = 0; i < m.length; i++) { const n = nastepneMiasto(m, k3, 1); odwiedzone.add(n.nr); k3 = n.azymut; }
@@ -790,7 +802,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     return w;
   }
 
-  return { WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, deklinacja, rokDziesietny,
+  return { wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, deklinacja, rokDziesietny,
     miastaZMiejsca, wybierzMiasta, polSzerokosciKm, nastepneMiasto, sredniKierunek, nowyStabilizator, testy };
 })();
 </script>
@@ -810,6 +822,8 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     linia: { szerokosci: [25, 50, 100, 300], opis: x => `${x} km`, tytul: x => `Do ${x} km od linii` }
   };
   const wybor = { tryb: "stozek", stozek: 5, linia: 50 };
+  const PROGI_KM = [0, 100, 250, 500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000];
+  const zasieg = { od: 0, do: PROGI_KM.length - 1 }; // numery progów
   let zamrozone = null;  // { baza, przesuniecie, trybPrzed, dokladnosc }
   let historia = [];     // ostatnie kierunki, żeby zamrozić ten sprzed stuknięcia
 
@@ -1047,7 +1061,11 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
       if (poprzedniPodpis) { poprzedniPodpis = ""; rysujWykres([], null); }
       return;
     }
-    const w = O.wybierzMiasta(miasta, kierunek, wybor.tryb, wybor[wybor.tryb]), m = w.glowne;
+    const w = O.wybierzMiasta(miastaWZasiegu(), kierunek, wybor.tryb, wybor[wybor.tryb]), m = w.glowne;
+    if (!m) {
+      ustaw("miasto", "Brak miast"); ustaw("odleglosc", ""); ustaw("obok", "W tę stronę nie ma miast w wybranym zasięgu.");
+      return rysujMiasta([], null, teraz);
+    }
     ustaw("miasto", m.nazwa);
     ustaw("odleglosc", km(m.km));
     ustaw("obok", [kraj(m.kraj), polozenie(m) + (m.pasuje ? "" : wybor.tryb === "stozek" ? ", poza stożkiem" : ", poza pasem")].filter(Boolean).join(" · "));
@@ -1062,7 +1080,28 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     return Math.abs(m.wBokKm) < 1 ? "dokładnie na linii" : `${km(Math.abs(m.wBokKm))} ${strona(m.wBokKm)} od linii`;
   }
 
-  /* ---- Tryby i zamrożenie ---- */
+  /* ---- Tryby, zasięg i zamrożenie ---- */
+  const miastaWZasiegu = () => O.wZasiegu(miasta, PROGI_KM[zasieg.od], PROGI_KM[zasieg.do]);
+
+  /** ktory: "od" lub "do". Suwaki nie mogą się minąć, więc przesuwany popycha drugi. */
+  function zmienZasieg(ktory, nr) {
+    const ost = PROGI_KM.length - 1;
+    zasieg[ktory] = ktory === "od" ? Math.min(nr, ost - 1) : Math.max(nr, 1);
+    if (zasieg.od >= zasieg.do) ktory === "od" ? zasieg.do = zasieg.od + 1 : zasieg.od = zasieg.do - 1;
+    pokazZasieg();
+    rysuj();
+  }
+  function pokazZasieg() {
+    for (const k of ["od", "do"]) {
+      el(k).max = PROGI_KM.length - 1;
+      el(k).value = zasieg[k];
+      const t = `${PROGI_KM[zasieg[k]].toLocaleString("pl-PL", { useGrouping: true })} km`;
+      ustaw(k + "Tekst", t);
+      el(k).setAttribute("aria-valuetext", t);
+    }
+    poprzedniPodpis = "";
+  }
+
   function pokazTryb() {
     for (const b of el("tryby").children) b.setAttribute("aria-pressed", b.dataset.tryb === wybor.tryb);
     const t = TRYBY[wybor.tryb];
@@ -1101,7 +1140,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
   }
   function doMiasta(strona) {
     if (!zamrozone) return;
-    const m = O.nastepneMiasto(miasta, O.norm360(zamrozone.baza + zamrozone.przesuniecie), strona);
+    const m = O.nastepneMiasto(miastaWZasiegu(), O.norm360(zamrozone.baza + zamrozone.przesuniecie), strona);
     if (m) przesun(m.azymut - zamrozone.baza);
   }
 
@@ -1114,7 +1153,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
 
   let poprzedniPodpis = "", rysowanoO = 0;
   function rysujMiasta(lista, glowne, teraz) {
-    const podpis = [wybor.tryb, wybor[wybor.tryb], glowne.nr, ...lista.map(m => m.nr + ":" + polozenie(m))].join();
+    const podpis = [wybor.tryb, wybor[wybor.tryb], glowne && glowne.nr, zasieg.od, zasieg.do, ...lista.map(m => m.nr + ":" + polozenie(m))].join();
     if (podpis === poprzedniPodpis || (poprzedniPodpis && !zamrozone && teraz - rysowanoO < LISTA_MS)) return;
     poprzedniPodpis = podpis; rysowanoO = teraz;
     rysujWykres(lista, glowne);
@@ -1122,28 +1161,38 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
   }
 
   function rysujWykres(lista, glowne) {
-    // Boki są w tej samej skali co odległość: w górę = w lewo od kierunku.
-    const X0 = 14, X1 = 346, Y = 72, skala = (X1 - X0) / O.POL_OBWODU_KM;
-    const x = v => X0 + skala * v;
+    // Oś obejmuje wybrany zasięg. Bok w skali odległości, a gdyby się nie mieścił, ściśnięty.
+    // W górę = w lewo od kierunku.
+    const X0 = 14, X1 = 346, Y = 72, MAKS_H = 18;
+    const od = PROGI_KM[zasieg.od], doKm = zasieg.do === PROGI_KM.length - 1 ? O.POL_OBWODU_KM : PROGI_KM[zasieg.do];
+    const skala = (X1 - X0) / (doKm - od);
+    const x = v => Math.max(X0, Math.min(X1, X0 + skala * (v - od)));
+    const probki = Array.from({ length: 41 }, (_, i) => {
+      const d = od + (doKm - od) * i / 40;
+      return { d, h: O.polSzerokosciKm(wybor.tryb, wybor[wybor.tryb], d) };
+    });
+    const skalaBoku = Math.min(skala, MAKS_H / Math.max(...probki.map(p => p.h)));
     const gora = [], dol = [];
-    for (let i = 0; i <= 40; i++) {
-      const d = O.POL_OBWODU_KM * i / 40, h = Math.max(wybor.tryb === "linia" ? 1.2 : 0, skala * O.polSzerokosciKm(wybor.tryb, wybor[wybor.tryb], d));
-      gora.push(`${x(d).toFixed(1)},${(Y - h).toFixed(1)}`);
-      dol.unshift(`${x(d).toFixed(1)},${(Y + h).toFixed(1)}`);
+    for (const { d, h } of probki) {
+      const hp = Math.max(wybor.tryb === "linia" ? 1.2 : 0, skalaBoku * h);
+      gora.push(`${x(d).toFixed(1)},${(Y - hp).toFixed(1)}`);
+      dol.unshift(`${x(d).toFixed(1)},${(Y + hp).toFixed(1)}`);
     }
     const czesci = [svg("polygon", { points: [...gora, ...dol].join(" "), class: "obszar" }), svg("line", { x1: X0, y1: Y, x2: X1, y2: Y, class: "os" })];
-    for (const t of [0, 5000, 10000, 15000, 20000]) {
-      czesci.push(svg("line", { x1: x(t), y1: Y - 4, x2: x(t), y2: Y + 4, class: "os" }));
-      czesci.push(svg("text", { x: x(t), y: 146, class: "skala", "text-anchor": t === 0 ? "start" : t === 20000 ? "end" : "middle" },
-        t === 0 ? "Ty" : t.toLocaleString("pl-PL", { useGrouping: true }) + (t === 20000 ? " km" : "")));
+    const krok = [25, 50, 100, 250, 500, 1000, 2500, 5000].find(k => (doKm - od) / k <= 5) || 5000;
+    for (let t = Math.ceil(od / krok) * krok; t <= doKm; t += krok) {
+      const xt = x(t), ostatni = t + krok > doKm;
+      czesci.push(svg("line", { x1: xt, y1: Y - 4, x2: xt, y2: Y + 4, class: "os" }));
+      czesci.push(svg("text", { x: xt, y: 146, class: "skala", "text-anchor": xt < 30 ? "start" : xt > 325 ? "end" : "middle" },
+        t === 0 ? "Ty" : t.toLocaleString("pl-PL", { useGrouping: true }) + (ostatni ? " km" : "")));
     }
     // Podpisy w czterech rzędach; najpierw główne i największe. Co się nie mieści, jest na liście.
     const rzedy = [{ y: 42 }, { y: 110 }, { y: 25 }, { y: 126 }].map(r => ({ ...r, zajete: [] }));
-    const jestGlowne = m => m.nr === glowne.nr;
+    const jestGlowne = m => glowne && m.nr === glowne.nr;
     const kolejnosc = [...lista].sort((a, b) => jestGlowne(b) - jestGlowne(a) || b.mln - a.mln);
     const kropki = [], napisy = [];
     for (const m of kolejnosc) {
-      const cx = x(m.wzdluzKm), cy = Y + skala * m.wBokKm, klasa = jestGlowne(m) ? "wybrane" : "";
+      const cx = x(m.wzdluzKm), cy = Y + skalaBoku * m.wBokKm, klasa = jestGlowne(m) ? "wybrane" : "";
       kropki.push(svg("circle", { cx, cy, r: m.mln >= 5 ? 6 : m.mln >= 1 ? 4.5 : 3, class: "kropka " + klasa }));
       const pol = m.nazwa.length * 3.4 + 3;
       const tx = Math.max(pol, Math.min(360 - pol, cx));
@@ -1161,19 +1210,19 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     ustaw("tytulListy", `${TRYBY[wybor.tryb].tytul(wybor[wybor.tryb])}: ${lista.length}`);
     let pokazane = lista;
     if (lista.length > MAKS_NA_LISCIE) {
-      const duze = new Set([...lista].sort((a, b) => (b.nr === glowne.nr) - (a.nr === glowne.nr) || b.mln - a.mln).slice(0, MAKS_NA_LISCIE));
+      const duze = new Set([...lista].sort((a, b) => (b === glowne) - (a === glowne) || b.mln - a.mln).slice(0, MAKS_NA_LISCIE));
       pokazane = lista.filter(m => duze.has(m));
     }
     const wiersze = pokazane.map(m => {
       const li = document.createElement("li"), n = document.createElement("span"), d = document.createElement("span"), b = document.createElement("span");
       n.textContent = m.nazwa; d.textContent = km(m.km);
-      if (m.nr === glowne.nr) n.className = "wybrane";
+      if (glowne && m.nr === glowne.nr) n.className = "wybrane";
       b.className = "cichy";
       b.textContent = [kraj(m.kraj), polozenie(m)].filter(Boolean).join(" · ");
       li.append(n, d, b);
       return li;
     });
-    const uwaga = !lista.length ? "Brak miast w tym zakresie. Poszerz go albo zmień kierunek."
+    const uwaga = !lista.length ? "Brak miast. Poszerz obszar lub zasięg albo zmień kierunek."
       : pokazane.length < lista.length ? `Lista pokazuje ${MAKS_NA_LISCIE} największych z ${lista.length}.` : "";
     if (uwaga) { const li = document.createElement("li"); li.textContent = uwaga; wiersze.push(li); }
     el("lista").replaceChildren(...wiersze);
@@ -1213,6 +1262,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     const b = e.target.closest("button");
     if (b) { wybor[wybor.tryb] = Number(b.dataset.szer); pokazTryb(); rysuj(); }
   });
+  for (const k of ["od", "do"]) el(k).addEventListener("input", e => zmienZasieg(k, Number(e.target.value)));
   el("zeruj").addEventListener("click", () => zmienKorekte(0));
   el("kalibruj").addEventListener("click", () => { kompas.kalibrujPonownie(); stan = null; komunikatKalibracji(""); rysuj(); });
   el("kalStol").addEventListener("click", () => {
@@ -1225,6 +1275,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { kompas.kalibrujPonownie(); stan = null; stol = null; } });
   addEventListener("hashchange", pokazTesty);
   pokazTryb();
+  pokazZasieg();
   pokazTesty();
 })();
 </script>
