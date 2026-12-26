@@ -98,8 +98,9 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w toku.
 
 - Etap 2, krok 1: podgląd z tylnej kamery z krzyżykiem i 3× (cyfrowo, przez CSS).
-  Opublikowany, na iPhonie niesprawdzony. Niepewne: czy Safari pokaże obraz przy
-  tym CSP (`media-src mediastream: blob:`) i czy kamera jest równoległa do czujników.
+  Obraz, krzyżyk i 3× potwierdzone na iPhonie; działa z CSP `media-src mediastream: blob:`.
+  Niesprawdzone: wyłączanie po wyjściu do innej aplikacji i to, czy kamera jest
+  równoległa do czujników. Pasek Safari zasłania dół ekranu od ok. 585 punktów.
 - Przy włączonej kamerze zamrożenie uśrednia surowy kierunek, nie stabilizowany,
   bo stabilizator może stać do 1,5° obok celu. Obraz zatrzymuje się razem z nim.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem

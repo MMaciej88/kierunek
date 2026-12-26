@@ -142,6 +142,9 @@ const TESTY = {
     const zwykly = await srodki();
     await p.ruch(180, 90, 600);
     if (process.env.ZRZUT_KAMERY) await p.screenshot({ path: process.env.ZRZUT_KAMERY });
+    // Na iPhonie użytkownika pasek Safari zasłania wszystko poniżej ok. 585 punktów.
+    const dol = await p.evaluate(() => ["#zamroz", "#miasto"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().bottom + scrollY)));
+    sprawdz("Z kamerą zamrożenie i miasto są nad paskiem Safari", dol.every(y => y <= 585), dol.join(" i "));
     await p.click("#zblizenie"); const bliski = await srodki();
     sprawdz("Krzyżyk w środku obrazu, także przy 3×", wSrodku(zwykly) && wSrodku(bliski) && Math.abs(bliski[1][2] / zwykly[1][2] - 3) < 0.01);
     sprawdz("Kierunek na obrazie taki sam jak nad nim", (await p.tekst("stopnieKamery")) === (await p.tekst("stopnie")), await p.tekst("stopnieKamery"));
