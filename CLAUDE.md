@@ -86,4 +86,6 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny
   "Celuję w Słońce" ustawia korektę i usuwa oba.
 - Stożek, linia, zamrożenie i ok. 1000 miast dodane po zakończeniu etapu 1.
   Sprawdzone tylko na udawanych danych, czekają na test na iPhonie.
+- Przy ok. 1000 miast surowy kierunek zmieniał wynik od drżenia ręki. Na żywo
+  stabilizuje go `nowyStabilizator` (stoi, aż ruch przekroczy 1,5°).
 - Zamrożenie bierze kierunek sprzed 0,2-0,6 s, bo stuknięcie porusza telefonem.

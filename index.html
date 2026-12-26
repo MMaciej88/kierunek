@@ -651,6 +651,31 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
       .filter(m => m.km >= ZA_BLISKO_KM);
   }
 
+  /**
+   * Tłumi drżenie ręki. Kierunek jest wygładzany, a gdy telefon jest trzymany spokojnie,
+   * wynik stoi w miejscu, aż wygładzony kierunek odejdzie od niego o ponad 1,5°.
+   */
+  function nowyStabilizator() {
+    const WYGLADZANIE_MS = 250, PROG = 1.5, SPOKOJ_MS = 500, SPOKOJ_ZAKRES = 1.3;
+    let gladki = null, wynik = null, stoi = false, ostatnio = 0, okno = [];
+    function dodaj(kierunek, czas) {
+      if (gladki === null || czas - ostatnio > 1000) { gladki = wynik = kierunek; stoi = false; okno = []; }
+      const d = roznica(kierunek, gladki); // im szybszy obrót, tym słabsze wygładzanie
+      gladki = norm360(gladki + d * (1 - Math.exp(-(czas - ostatnio) * (1 + Math.abs(d) / 5) / WYGLADZANIE_MS)));
+      ostatnio = czas;
+      okno.push({ czas, k: gladki });
+      while (czas - okno[0].czas > SPOKOJ_MS) okno.shift();
+      if (stoi && Math.abs(roznica(gladki, wynik)) > PROG) { stoi = false; okno = [{ czas, k: gladki }]; }
+      if (!stoi) {
+        wynik = gladki;
+        const odchylki = okno.map(o => roznica(o.k, gladki));
+        stoi = czas - okno[0].czas >= SPOKOJ_MS * 0.8 && Math.max(...odchylki) - Math.min(...odchylki) < SPOKOJ_ZAKRES;
+      }
+      return wynik;
+    }
+    return { dodaj, zeruj: () => { gladki = null; } };
+  }
+
   /** Średnia kierunków (na okręgu, więc 359° i 1° dają 0°). */
   function sredniKierunek(kierunki) {
     let x = 0, y = 0;
@@ -753,13 +778,20 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
     let k3 = 0; const odwiedzone = new Set();
     for (let i = 0; i < m.length; i++) { const n = nastepneMiasto(m, k3, 1); odwiedzone.add(n.nr); k3 = n.azymut; }
     w.push({ opis: "„Następne miasto” obchodzi wszystkie kierunki", ok: odwiedzone.size === new Set(m.map(x => x.azymut)).size, szczegoly: `${odwiedzone.size} z ${m.length}` });
+    // Drżenie ręki ±0,6° wokół północy, potem obrót o 30° i znów drżenie.
+    const sb = nowyStabilizator(), drga = t => 0.4 * Math.sin(t / 53) + 0.2 * Math.sin(t / 17);
+    const spokojne = new Set(); let po = 0;
+    for (let t = 0; t < 8000; t += 100) { const k = sb.dodaj(norm360(drga(t)), t); if (t > 2000) spokojne.add(k); }
+    for (let t = 8000; t < 12000; t += 100) po = sb.dodaj(norm360(Math.min(30, (t - 8000) / 50) + drga(t)), t);
+    w.push({ opis: "Drżenie ręki nie zmienia wyniku", ok: spokojne.size === 1, szczegoly: `${spokojne.size} różnych wartości w 6 s` });
+    blisko("Po obrocie o 30° wynik nadąża", po, 30, 1.5, "°");
     blisko("Średnia z 359° i 3°", sredniKierunek([359, 3]), 1, 0.01, "°");
     w.push({ opis: "W Warszawie nie pokazuje Warszawy", ok: !m.some(x => x.nazwa === "Warszawa"), szczegoly: `${m.length} z ${MIASTA.length} miast` });
     return w;
   }
 
   return { WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, deklinacja, rokDziesietny,
-    miastaZMiejsca, wybierzMiasta, polSzerokosciKm, nastepneMiasto, sredniKierunek, testy };
+    miastaZMiejsca, wybierzMiasta, polSzerokosciKm, nastepneMiasto, sredniKierunek, nowyStabilizator, testy };
 })();
 </script>
 
@@ -781,7 +813,7 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
   let zamrozone = null;  // { baza, przesuniecie, trybPrzed, dokladnosc }
   let historia = [];     // ostatnie kierunki, żeby zamrozić ten sprzed stuknięcia
 
-  const kompas = O.nowyKompas(wczytajBlad());
+  const kompas = O.nowyKompas(wczytajBlad()), stabilizator = O.nowyStabilizator();
   let stol = null, stanStolu = null, surowe = null;
   let stan = null, dokladnosc = -1, miasta = null, miejsce = null, deklinacja = null;
   let korekta = wczytajKorekte(), obserwacja = null, zegarCzujnikow = 0, zegarEkranu = 0;
@@ -975,8 +1007,9 @@ Jalalpur Pirwala|PK|29.51|71.22|0.5`.trim().split(/[;\n]/).map((w, nr) => {
 
   function kierunekNaZywo() {
     // Prosto w górę kierunek poziomy nie ma sensu; w dół (na płasko) celuje górna krawędź.
-    return stan && stan.gotowy && stan.wzniesienie <= 80
-      ? O.norm360(stan.kierunekMagnetyczny + (deklinacja ?? 0) + korekta) : null;
+    if (!stan || !stan.gotowy || stan.wzniesienie > 80) { stabilizator.zeruj(); return null; }
+    // Poprawki dodajemy po stabilizacji, żeby korekta o 1° działała od razu.
+    return O.norm360(stabilizator.dodaj(stan.kierunekMagnetyczny, performance.now()) + (deklinacja ?? 0) + korekta);
   }
 
   function rysuj() {
