@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-rUDLqCZcK2U/kEbu88ZZi2JAy9RjFUMaOlmw4QAcpNY=' 'sha256-aNycn/0lHK4k4xw7RhbW2sY8Cj7j9kdMXMJltjfMgQE='; style-src 'sha256-O7AtKv86J/k2qEYLmENWaRKsUusS+sANc2vXRxi88b8='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-qymndBXwpLcrQ/LEoCEqkKVbYhSYudDiJ9UCa5TllD4=' 'sha256-AE046pdph2rRh0aMYAayrj1g1eAezcI7dcjNpChnJ1w='; style-src 'sha256-PZcAsZqzIRNWrNQKoCs1oAcih667PjMafKVZaKKeEPk='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -64,6 +64,8 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
 .szerokie button { padding: 0 .4rem; }
 .komunikat h2 { margin: 0 0 .4rem; }
 #kalKat { font-size: 1.6rem; font-weight: 700; min-height: 2.3rem; }
+#opisFiltra { font-weight: 700; }
+.calySzer { width: 100%; margin-bottom: .6rem; }
 summary { padding: .9rem 0; margin-top: 1rem; }
 #diagnostyka { white-space: pre-line; }
 #zamroz { margin: .5rem 0 1rem; }
@@ -184,6 +186,21 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 
   <p id="opisObrazu" class="cichy" hidden></p>
 
+  <details id="sekcjaFiltra">
+    <summary>Filtr miast: <span id="opisFiltra"></span></summary>
+    <div class="szerokie" id="rodzaje">
+      <button data-rodzaj="s">Stolice państw</button><button data-rodzaj="w">Stolice województw</button>
+      <button data-rodzaj="PL">Tylko Polska</button><button data-rodzaj="o">Letnie igrzyska</button>
+    </div>
+    <div class="przyciski" id="wielkosci">
+      <button data-mln="0.1">100 tys.</button><button data-mln="0.5">500 tys.</button><button data-mln="1">1 mln</button><button data-mln="5">5 mln</button>
+    </div>
+    <label for="wielkosc">Mieszkańców: <span id="wielkoscTekst"></span></label>
+    <input id="wielkosc" type="range" min="0" step="1" value="0">
+    <button id="bezFiltra" class="calySzer" hidden>Wyłącz filtr</button>
+    <p class="cichy">Drugie stuknięcie wyłącza wybór. Lista miast jest pełna od 500 tys. mieszkańców na świecie i od 20 tys. w Polsce; mniejszych z innych krajów jest tylko część.</p>
+  </details>
+
   <section id="sekcjaMapy" hidden>
     <svg id="mapa" viewBox="0 0 360 360" role="img" aria-label="Mapa z Tobą w środku i północą u góry. Kierunek jest linią prostą. Miasta w tę stronę są też na liście niżej.">
       <clipPath id="wTarczy"><circle cx="180" cy="180" r="160"/></clipPath>
@@ -242,7 +259,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 82456c</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 fdbb7b</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -514,62 +531,63 @@ const Obliczenia = (() => {
     return Math.atan2(Y, X * Math.cos(psi) - Z * Math.sin(psi)) / RAD;
   }
 
-  /* ---- Miasta: nazwa|kod kraju|szerokość|długość|mln mieszkańców. Dane: GeoNames, CC BY 4.0.
-     Miasta od 500 tys. mieszkańców (bez dzielnic i przedmieść) oraz wybrane mniejsze. ---- */
+  /* ---- Miasta: nazwa|kod kraju|szerokość|długość|mln mieszkańców|cechy. Dane: GeoNames, CC BY 4.0.
+     Cechy: s = stolica państwa, w = stolica województwa, o = gospodarz letnich igrzysk do 2024 r.
+     Miasta od 500 tys. mieszkańców (bez dzielnic i przedmieść) oraz wybrane mniejsze, w tym wszystkie stolice państw. ---- */
   const MIASTA = `
-Warszawa|PL|52.23|21.01|1.7; Kraków|PL|50.06|19.94|0.8; Wrocław|PL|51.10|17.03|0.7; Gdańsk|PL|54.35|18.65|0.5; Poznań|PL|52.41|16.93|0.5
-Szczecin|PL|53.43|14.55|0.4; Łódź|PL|51.77|19.47|0.6; Lublin|PL|51.25|22.57|0.3; Katowice|PL|50.26|19.02|0.3; Białystok|PL|53.13|23.16|0.3
-Berlin|DE|52.52|13.41|3.4; Hamburg|DE|53.55|9.99|2.0; Monachium|DE|48.14|11.58|1.5; Kolonia|DE|50.93|6.95|1.0; Frankfurt|DE|50.12|8.68|0.7
-Londyn|GB|51.51|-0.13|9.0; Manchester|GB|53.48|-2.24|0.6; Glasgow|GB|55.87|-4.26|0.6; Dublin|IE|53.33|-6.25|1.0; Paryż|FR|48.85|2.35|2.1
-Lyon|FR|45.75|4.85|0.5; Marsylia|FR|43.30|5.38|0.9; Bordeaux|FR|44.84|-0.58|0.3; Madryt|ES|40.42|-3.70|3.3; Barcelona|ES|41.39|2.16|1.7
-Sewilla|ES|37.38|-5.97|0.7; Lizbona|PT|38.73|-9.15|0.5; Rzym|IT|41.89|12.51|2.3; Mediolan|IT|45.46|9.19|1.4; Neapol|IT|40.85|14.27|0.9
-Palermo|IT|38.12|13.36|0.6; Zurych|CH|47.37|8.55|0.4; Wiedeń|AT|48.21|16.37|1.7; Praga|CZ|50.09|14.42|1.2; Bratysława|SK|48.15|17.11|0.4
-Budapeszt|HU|47.50|19.04|1.7; Amsterdam|NL|52.37|4.89|0.7; Bruksela|BE|50.85|4.35|1.0; Kopenhaga|DK|55.68|12.57|1.2; Oslo|NO|59.91|10.75|1.1
-Bergen|NO|60.39|5.32|0.3; Tromsø|NO|69.65|18.96|0.0; Sztokholm|SE|59.33|18.07|1.5; Göteborg|SE|57.71|11.97|0.6; Helsinki|FI|60.17|24.94|0.7
-Tallinn|EE|59.44|24.75|0.4; Ryga|LV|56.95|24.11|0.7; Wilno|LT|54.69|25.28|0.5; Reykjavik|IS|64.14|-21.90|0.1; Mińsk|BY|53.90|27.57|1.7
-Kijów|UA|50.45|30.52|3.0; Lwów|UA|49.84|24.02|0.7; Odessa|UA|46.49|30.74|1.0; Charków|UA|49.98|36.25|1.4; Kiszyniów|MD|47.01|28.86|0.6
-Bukareszt|RO|44.43|26.11|1.9; Kluż-Napoka|RO|46.77|23.60|0.3; Sofia|BG|42.70|23.32|1.2; Belgrad|RS|44.80|20.47|1.3; Zagrzeb|HR|45.81|15.98|0.7
-Sarajewo|BA|43.85|18.36|0.7; Tirana|AL|41.33|19.82|0.4; Ateny|GR|37.98|23.73|0.7; Saloniki|GR|40.64|22.93|0.3; Moskwa|RU|55.75|37.62|10.4
+Warszawa|PL|52.23|21.01|1.7|sw; Kraków|PL|50.06|19.94|0.8|w; Wrocław|PL|51.10|17.03|0.7|w; Gdańsk|PL|54.35|18.65|0.5|w; Poznań|PL|52.41|16.93|0.5|w
+Szczecin|PL|53.43|14.55|0.4|w; Łódź|PL|51.77|19.47|0.6|w; Lublin|PL|51.25|22.57|0.3|w; Katowice|PL|50.26|19.02|0.3|w; Białystok|PL|53.13|23.16|0.3|w
+Berlin|DE|52.52|13.41|3.4|so; Hamburg|DE|53.55|9.99|2.0; Monachium|DE|48.14|11.58|1.5|o; Kolonia|DE|50.93|6.95|1.0; Frankfurt|DE|50.12|8.68|0.7
+Londyn|GB|51.51|-0.13|9.0|so; Manchester|GB|53.48|-2.24|0.6; Glasgow|GB|55.87|-4.26|0.6; Dublin|IE|53.33|-6.25|1.0|s; Paryż|FR|48.85|2.35|2.1|so
+Lyon|FR|45.75|4.85|0.5; Marsylia|FR|43.30|5.38|0.9; Bordeaux|FR|44.84|-0.58|0.3; Madryt|ES|40.42|-3.70|3.3|s; Barcelona|ES|41.39|2.16|1.7|o
+Sewilla|ES|37.38|-5.97|0.7; Lizbona|PT|38.73|-9.15|0.5|s; Rzym|IT|41.89|12.51|2.3|so; Mediolan|IT|45.46|9.19|1.4; Neapol|IT|40.85|14.27|0.9
+Palermo|IT|38.12|13.36|0.6; Zurych|CH|47.37|8.55|0.4; Wiedeń|AT|48.21|16.37|1.7|s; Praga|CZ|50.09|14.42|1.2|s; Bratysława|SK|48.15|17.11|0.4|s
+Budapeszt|HU|47.50|19.04|1.7|s; Amsterdam|NL|52.37|4.89|0.7|so; Bruksela|BE|50.85|4.35|1.0|s; Kopenhaga|DK|55.68|12.57|1.2|s; Oslo|NO|59.91|10.75|1.1|s
+Bergen|NO|60.39|5.32|0.3; Tromsø|NO|69.65|18.96|0.0; Sztokholm|SE|59.33|18.07|1.5|so; Göteborg|SE|57.71|11.97|0.6; Helsinki|FI|60.17|24.94|0.7|so
+Tallinn|EE|59.44|24.75|0.4|s; Ryga|LV|56.95|24.11|0.7|s; Wilno|LT|54.69|25.28|0.5|s; Reykjavik|IS|64.14|-21.90|0.1|s; Mińsk|BY|53.90|27.57|1.7|s
+Kijów|UA|50.45|30.52|3.0|s; Lwów|UA|49.84|24.02|0.7; Odessa|UA|46.49|30.74|1.0; Charków|UA|49.98|36.25|1.4; Kiszyniów|MD|47.01|28.86|0.6|s
+Bukareszt|RO|44.43|26.11|1.9|s; Kluż-Napoka|RO|46.77|23.60|0.3; Sofia|BG|42.70|23.32|1.2|s; Belgrad|RS|44.80|20.47|1.3|s; Zagrzeb|HR|45.81|15.98|0.7|s
+Sarajewo|BA|43.85|18.36|0.7|s; Tirana|AL|41.33|19.82|0.4|s; Ateny|GR|37.98|23.73|0.7|so; Saloniki|GR|40.64|22.93|0.3; Moskwa|RU|55.75|37.62|10.4|so
 Petersburg|RU|59.94|30.31|5.4; Kazań|RU|55.79|49.12|1.2; Jekaterynburg|RU|56.86|60.62|1.5; Nowosybirsk|RU|55.02|82.93|1.6; Krasnojarsk|RU|56.04|92.93|1.1
 Irkuck|RU|52.30|104.29|0.6; Jakuck|RU|62.03|129.72|0.2; Władywostok|RU|43.11|131.87|0.6; Murmańsk|RU|68.97|33.10|0.3; Wołgograd|RU|48.71|44.50|1.0
-Omsk|RU|54.99|73.37|1.2; Magadan|RU|59.56|150.80|0.1; Norylsk|RU|69.35|88.20|0.1; Stambuł|TR|41.01|28.95|15.7; Ankara|TR|39.92|32.85|3.5
-Izmir|TR|38.41|27.14|2.9; Tbilisi|GE|41.69|44.83|1.0; Erywań|AM|40.18|44.51|1.1; Baku|AZ|40.38|49.89|2.4; Tel Awiw|IL|32.08|34.78|0.4
-Bejrut|LB|33.89|35.50|1.9; Damaszek|SY|33.51|36.29|1.6; Amman|JO|31.96|35.95|1.3; Bagdad|IQ|33.34|44.40|7.2; Teheran|IR|35.69|51.42|7.2
-Meszhed|IR|36.30|59.61|2.3; Sziraz|IR|29.61|52.53|1.2; Rijad|SA|24.69|46.72|4.2; Dżudda|SA|21.49|39.19|4.7; Kuwejt|KW|29.37|47.97|0.1
-Doha|QA|25.29|51.53|0.3; Dubaj|AE|25.08|55.31|3.8; Maskat|OM|23.58|58.41|0.8; Sana|YE|15.35|44.21|1.9; Astana|KZ|51.18|71.45|1.5
-Ałmaty|KZ|43.25|76.91|2.0; Taszkent|UZ|41.26|69.22|2.0; Aszchabad|TM|37.95|58.38|1.0; Kabul|AF|34.53|69.17|4.4; Karaczi|PK|24.86|67.01|11.6
-Lahaur|PK|31.56|74.35|13.0; Delhi|IN|28.65|77.23|11.0; Mumbaj|IN|19.07|72.88|12.7; Bengaluru|IN|12.97|77.59|8.5; Ćennaj|IN|13.09|80.28|4.7
-Kolkata|IN|22.56|88.36|4.6; Hajdarabad|IN|17.38|78.46|7.0; Ahmadabad|IN|23.03|72.59|6.4; Kolombo|LK|6.94|79.85|0.6; Katmandu|NP|27.70|85.32|1.4
-Dhaka|BD|23.71|90.41|10.4; Pekin|CN|39.91|116.40|19.0; Szanghaj|CN|31.22|121.46|24.9; Kanton|CN|23.12|113.25|16.1; Chongqing|CN|29.56|106.56|7.5
+Omsk|RU|54.99|73.37|1.2; Magadan|RU|59.56|150.80|0.1; Norylsk|RU|69.35|88.20|0.1; Stambuł|TR|41.01|28.95|15.7; Ankara|TR|39.92|32.85|3.5|s
+Izmir|TR|38.41|27.14|2.9; Tbilisi|GE|41.69|44.83|1.0|s; Erywań|AM|40.18|44.51|1.1|s; Baku|AZ|40.38|49.89|2.4|s; Tel Awiw|IL|32.08|34.78|0.4
+Bejrut|LB|33.89|35.50|1.9|s; Damaszek|SY|33.51|36.29|1.6|s; Amman|JO|31.96|35.95|1.3|s; Bagdad|IQ|33.34|44.40|7.2|s; Teheran|IR|35.69|51.42|7.2|s
+Meszhed|IR|36.30|59.61|2.3; Sziraz|IR|29.61|52.53|1.2; Rijad|SA|24.69|46.72|4.2|s; Dżudda|SA|21.49|39.19|4.7; Kuwejt|KW|29.37|47.97|0.1|s
+Doha|QA|25.29|51.53|0.3|s; Dubaj|AE|25.08|55.31|3.8; Maskat|OM|23.58|58.41|0.8|s; Sana|YE|15.35|44.21|1.9|s; Astana|KZ|51.18|71.45|1.5|s
+Ałmaty|KZ|43.25|76.91|2.0; Taszkent|UZ|41.26|69.22|2.0|s; Aszchabad|TM|37.95|58.38|1.0|s; Kabul|AF|34.53|69.17|4.4|s; Karaczi|PK|24.86|67.01|11.6
+Lahaur|PK|31.56|74.35|13.0; Delhi|IN|28.65|77.23|11.0|s; Mumbaj|IN|19.07|72.88|12.7; Bengaluru|IN|12.97|77.59|8.5; Ćennaj|IN|13.09|80.28|4.7
+Kolkata|IN|22.56|88.36|4.6; Hajdarabad|IN|17.38|78.46|7.0; Ahmadabad|IN|23.03|72.59|6.4; Kolombo|LK|6.94|79.85|0.6|s; Katmandu|NP|27.70|85.32|1.4|s
+Dhaka|BD|23.71|90.41|10.4|s; Pekin|CN|39.91|116.40|19.0|so; Szanghaj|CN|31.22|121.46|24.9; Kanton|CN|23.12|113.25|16.1; Chongqing|CN|29.56|106.56|7.5
 Chengdu|CN|30.67|104.07|13.6; Wuhan|CN|30.58|114.27|10.4; Xi'an|CN|34.26|108.93|9.6; Harbin|CN|45.75|126.65|5.2; Urumczi|CN|43.80|87.60|3.0
-Lhasa|CN|29.65|91.10|0.1; Kunming|CN|25.04|102.72|3.9; Hongkong|HK|22.28|114.17|7.4; Tajpej|TW|25.05|121.53|7.9; Ułan Bator|MN|47.91|106.88|0.8
-Seul|KR|37.57|126.98|10.3; Pusan|KR|35.10|129.03|3.3; Pjongjang|KP|39.03|125.75|3.2; Tokio|JP|35.69|139.69|9.7; Osaka|JP|34.69|135.50|2.8
-Sapporo|JP|43.07|141.35|2.0; Fukuoka|JP|33.60|130.42|1.6; Rangun|MM|16.81|96.16|4.5; Bangkok|TH|13.75|100.50|5.1; Phnom Penh|KH|11.56|104.92|1.6
-Hanoi|VN|21.02|105.84|8.1; Ho Chi Minh|VN|10.82|106.63|14.0; Kuala Lumpur|MY|3.14|101.69|1.5; Singapur|SG|1.29|103.85|5.6; Dżakarta|ID|-6.21|106.85|8.5
-Surabaja|ID|-7.25|112.75|3.0; Medan|ID|3.58|98.67|2.5; Makasar|ID|-5.15|119.43|1.5; Manila|PH|14.60|120.98|1.6; Davao|PH|7.07|125.61|1.8
-Port Moresby|PG|-9.48|147.15|0.3; Sydney|AU|-33.87|151.21|5.6; Melbourne|AU|-37.81|144.96|5.4; Brisbane|AU|-27.47|153.03|2.8; Perth|AU|-31.95|115.86|2.4
+Lhasa|CN|29.65|91.10|0.1; Kunming|CN|25.04|102.72|3.9; Hongkong|HK|22.28|114.17|7.4; Tajpej|TW|25.05|121.53|7.9|s; Ułan Bator|MN|47.91|106.88|0.8|s
+Seul|KR|37.57|126.98|10.3|so; Pusan|KR|35.10|129.03|3.3; Pjongjang|KP|39.03|125.75|3.2|s; Tokio|JP|35.69|139.69|9.7|so; Osaka|JP|34.69|135.50|2.8
+Sapporo|JP|43.07|141.35|2.0; Fukuoka|JP|33.60|130.42|1.6; Rangun|MM|16.81|96.16|4.5; Bangkok|TH|13.75|100.50|5.1|s; Phnom Penh|KH|11.56|104.92|1.6|s
+Hanoi|VN|21.02|105.84|8.1|s; Ho Chi Minh|VN|10.82|106.63|14.0; Kuala Lumpur|MY|3.14|101.69|1.5|s; Singapur|SG|1.29|103.85|5.6|s; Dżakarta|ID|-6.21|106.85|8.5|s
+Surabaja|ID|-7.25|112.75|3.0; Medan|ID|3.58|98.67|2.5; Makasar|ID|-5.15|119.43|1.5; Manila|PH|14.60|120.98|1.6|s; Davao|PH|7.07|125.61|1.8
+Port Moresby|PG|-9.48|147.15|0.3|s; Sydney|AU|-33.87|151.21|5.6|o; Melbourne|AU|-37.81|144.96|5.4|o; Brisbane|AU|-27.47|153.03|2.8; Perth|AU|-31.95|115.86|2.4
 Adelaide|AU|-34.93|138.60|1.5; Darwin|AU|-12.46|130.84|0.1; Cairns|AU|-16.92|145.77|0.2; Hobart|AU|-42.88|147.33|0.3; Auckland|NZ|-36.85|174.76|1.5
-Christchurch|NZ|-43.53|172.63|0.4; Suva|FJ|-18.14|178.43|0.1; Numea|NC|-22.27|166.45|0.1; Papeete|PF|-17.53|-149.57|0.0; Honolulu|US|21.31|-157.86|0.4
-Kair|EG|30.06|31.25|9.6; Aleksandria|EG|31.20|29.92|5.3; Trypolis|LY|32.89|13.19|1.3; Bengazi|LY|32.11|20.07|0.8; Tunis|TN|36.82|10.17|0.7
-Algier|DZ|36.73|3.09|2.4; Tamanrasset|DZ|22.79|5.52|0.1; Casablanca|MA|33.59|-7.61|3.7; Nawakszut|MR|18.09|-15.98|1.2; Dakar|SN|14.69|-17.44|2.6
-Bamako|ML|12.61|-7.98|4.2; Abidżan|CI|5.35|-4.00|6.3; Akra|GH|5.56|-0.20|2.0; Lagos|NG|6.45|3.39|15.4; Kano|NG|12.00|8.52|4.9
-Niamey|NE|13.51|2.11|1.3; Ndżamena|TD|12.11|15.04|1.4; Duala|CM|4.05|9.70|1.3; Konakry|GN|9.54|-13.68|1.9; Chartum|SD|15.55|32.53|2.0
-Addis Abeba|ET|9.02|38.75|3.9; Mogadiszu|SO|2.04|45.34|2.6; Nairobi|KE|-1.28|36.82|4.4; Kampala|UG|0.32|32.58|1.7; Dar es Salaam|TZ|-6.82|39.27|5.4
-Kinszasa|CD|-4.33|15.31|16.0; Lubumbashi|CD|-11.66|27.48|2.2; Kisangani|CD|0.52|25.19|1.2; Bangi|CF|4.36|18.55|0.8; Luanda|AO|-8.84|13.23|2.8
-Lusaka|ZM|-15.41|28.29|2.2; Harare|ZW|-17.83|31.05|1.5; Maputo|MZ|-25.97|32.58|1.3; Antananarywa|MG|-18.91|47.54|1.3; Johannesburg|ZA|-26.20|28.04|9.4
-Kapsztad|ZA|-33.93|18.42|4.8; Durban|ZA|-29.86|31.03|3.3; Windhuk|NA|-22.56|17.08|0.4; Port Louis|MU|-20.16|57.50|0.2; Nowy Jork|US|40.71|-74.01|8.8
-Los Angeles|US|34.05|-118.24|3.8; Chicago|US|41.85|-87.65|2.7; Houston|US|29.76|-95.36|2.3; Dallas|US|32.78|-96.81|1.3; Miami|US|25.77|-80.19|0.5
-Atlanta|US|33.75|-84.39|0.5; Waszyngton|US|38.90|-77.04|0.7; Boston|US|42.36|-71.06|0.7; San Francisco|US|37.77|-122.42|0.8; Seattle|US|47.61|-122.33|0.8
+Christchurch|NZ|-43.53|172.63|0.4; Suva|FJ|-18.14|178.43|0.1|s; Numea|NC|-22.27|166.45|0.1; Papeete|PF|-17.53|-149.57|0.0; Honolulu|US|21.31|-157.86|0.4
+Kair|EG|30.06|31.25|9.6|s; Aleksandria|EG|31.20|29.92|5.3; Trypolis|LY|32.89|13.19|1.3|s; Bengazi|LY|32.11|20.07|0.8; Tunis|TN|36.82|10.17|0.7|s
+Algier|DZ|36.73|3.09|2.4|s; Tamanrasset|DZ|22.79|5.52|0.1; Casablanca|MA|33.59|-7.61|3.7; Nawakszut|MR|18.09|-15.98|1.2|s; Dakar|SN|14.69|-17.44|2.6|s
+Bamako|ML|12.61|-7.98|4.2|s; Abidżan|CI|5.35|-4.00|6.3; Akra|GH|5.56|-0.20|2.0|s; Lagos|NG|6.45|3.39|15.4; Kano|NG|12.00|8.52|4.9
+Niamey|NE|13.51|2.11|1.3|s; Ndżamena|TD|12.11|15.04|1.4|s; Duala|CM|4.05|9.70|1.3; Konakry|GN|9.54|-13.68|1.9|s; Chartum|SD|15.55|32.53|2.0|s
+Addis Abeba|ET|9.02|38.75|3.9|s; Mogadiszu|SO|2.04|45.34|2.6|s; Nairobi|KE|-1.28|36.82|4.4|s; Kampala|UG|0.32|32.58|1.7|s; Dar es Salaam|TZ|-6.82|39.27|5.4
+Kinszasa|CD|-4.33|15.31|16.0|s; Lubumbashi|CD|-11.66|27.48|2.2; Kisangani|CD|0.52|25.19|1.2; Bangi|CF|4.36|18.55|0.8|s; Luanda|AO|-8.84|13.23|2.8|s
+Lusaka|ZM|-15.41|28.29|2.2|s; Harare|ZW|-17.83|31.05|1.5|s; Maputo|MZ|-25.97|32.58|1.3|s; Antananarywa|MG|-18.91|47.54|1.3|s; Johannesburg|ZA|-26.20|28.04|9.4
+Kapsztad|ZA|-33.93|18.42|4.8; Durban|ZA|-29.86|31.03|3.3; Windhuk|NA|-22.56|17.08|0.4|s; Port Louis|MU|-20.16|57.50|0.2|s; Nowy Jork|US|40.71|-74.01|8.8
+Los Angeles|US|34.05|-118.24|3.8|o; Chicago|US|41.85|-87.65|2.7; Houston|US|29.76|-95.36|2.3; Dallas|US|32.78|-96.81|1.3; Miami|US|25.77|-80.19|0.5
+Atlanta|US|33.75|-84.39|0.5|o; Waszyngton|US|38.90|-77.04|0.7|s; Boston|US|42.36|-71.06|0.7; San Francisco|US|37.77|-122.42|0.8; Seattle|US|47.61|-122.33|0.8
 Denver|US|39.74|-104.98|0.7; Phoenix|US|33.45|-112.07|1.7; Minneapolis|US|44.98|-93.26|0.4; Anchorage|US|61.22|-149.90|0.3; Nowy Orlean|US|29.95|-90.08|0.4
-Detroit|US|42.33|-83.05|0.6; Toronto|CA|43.71|-79.40|2.8; Montreal|CA|45.51|-73.59|1.8; Vancouver|CA|49.25|-123.12|0.7; Calgary|CA|51.05|-114.09|1.3
+Detroit|US|42.33|-83.05|0.6; Toronto|CA|43.71|-79.40|2.8; Montreal|CA|45.51|-73.59|1.8|o; Vancouver|CA|49.25|-123.12|0.7; Calgary|CA|51.05|-114.09|1.3
 Winnipeg|CA|49.88|-97.15|0.7; Halifax|CA|44.64|-63.58|0.5; Edmonton|CA|53.55|-113.47|1.0; St. John's|CA|47.56|-52.71|0.1; Nuuk|GL|64.18|-51.72|0.0
-Meksyk|MX|19.43|-99.13|12.3; Guadalajara|MX|20.68|-103.35|1.4; Monterrey|MX|25.68|-100.32|1.1; Tijuana|MX|32.50|-117.00|1.9; Mérida|MX|20.97|-89.62|1.2
-Gwatemala|GT|14.64|-90.51|1.0; San José|CR|9.93|-84.08|0.3; Panama|PA|8.99|-79.52|0.4; Hawana|CU|23.13|-82.38|2.2; Santo Domingo|DO|18.47|-69.89|2.2
-San Juan|PR|18.47|-66.11|0.4; Kingston|JM|18.00|-76.79|0.9; Bogota|CO|4.61|-74.08|7.7; Medellín|CO|6.25|-75.57|2.0; Caracas|VE|10.49|-66.88|3.0
-Quito|EC|-0.23|-78.52|2.8; Guayaquil|EC|-2.20|-79.89|2.7; Lima|PE|-12.04|-77.03|7.7; Arequipa|PE|-16.40|-71.54|1.2; La Paz|BO|-16.50|-68.15|2.0
-Santa Cruz|BO|-17.79|-63.18|1.8; Asunción|PY|-25.29|-57.65|1.5; Santiago|CL|-33.46|-70.65|4.8; Antofagasta|CL|-23.65|-70.40|0.4; Punta Arenas|CL|-53.16|-70.91|0.1
-Buenos Aires|AR|-34.61|-58.38|2.9; Córdoba|AR|-31.41|-64.19|2.1; Mendoza|AR|-32.89|-68.85|0.1; Ushuaia|AR|-54.81|-68.32|0.1; Montevideo|UY|-34.90|-56.19|1.3
-São Paulo|BR|-23.55|-46.64|12.4; Rio de Janeiro|BR|-22.91|-43.18|6.7; Brasília|BR|-15.78|-47.93|2.2; Salvador|BR|-12.98|-38.49|2.7; Recife|BR|-8.05|-34.88|1.7
+Meksyk|MX|19.43|-99.13|12.3|so; Guadalajara|MX|20.68|-103.35|1.4; Monterrey|MX|25.68|-100.32|1.1; Tijuana|MX|32.50|-117.00|1.9; Mérida|MX|20.97|-89.62|1.2
+Gwatemala|GT|14.64|-90.51|1.0|s; San José|CR|9.93|-84.08|0.3|s; Panama|PA|8.99|-79.52|0.4|s; Hawana|CU|23.13|-82.38|2.2|s; Santo Domingo|DO|18.47|-69.89|2.2|s
+San Juan|PR|18.47|-66.11|0.4; Kingston|JM|18.00|-76.79|0.9|s; Bogota|CO|4.61|-74.08|7.7|s; Medellín|CO|6.25|-75.57|2.0; Caracas|VE|10.49|-66.88|3.0|s
+Quito|EC|-0.23|-78.52|2.8|s; Guayaquil|EC|-2.20|-79.89|2.7; Lima|PE|-12.04|-77.03|7.7|s; Arequipa|PE|-16.40|-71.54|1.2; La Paz|BO|-16.50|-68.15|2.0
+Santa Cruz|BO|-17.79|-63.18|1.8; Asunción|PY|-25.29|-57.65|1.5|s; Santiago|CL|-33.46|-70.65|4.8|s; Antofagasta|CL|-23.65|-70.40|0.4; Punta Arenas|CL|-53.16|-70.91|0.1
+Buenos Aires|AR|-34.61|-58.38|2.9|s; Córdoba|AR|-31.41|-64.19|2.1; Mendoza|AR|-32.89|-68.85|0.1; Ushuaia|AR|-54.81|-68.32|0.1; Montevideo|UY|-34.90|-56.19|1.3|s
+São Paulo|BR|-23.55|-46.64|12.4; Rio de Janeiro|BR|-22.91|-43.18|6.7|o; Brasília|BR|-15.78|-47.93|2.2|s; Salvador|BR|-12.98|-38.49|2.7; Recife|BR|-8.05|-34.88|1.7
 Fortaleza|BR|-3.72|-38.54|2.4; Belém|BR|-1.46|-48.50|1.5; Manaus|BR|-3.10|-60.02|2.2; Porto Alegre|BR|-30.03|-51.23|1.5; Belo Horizonte|BR|-19.92|-43.94|2.7
 Cuiabá|BR|-15.60|-56.10|0.6; Kajenna|GF|4.94|-52.33|0.1; Shenzhen|CN|22.55|114.07|17.5; Tiencin|CN|39.14|117.18|11.1; Dongguan|CN|23.02|113.75|9.6
 Nankin|CN|32.06|118.78|9.3; Hangzhou|CN|30.29|120.16|9.2; Wuzhong|CN|37.99|106.20|7.2; Qingdao|CN|36.06|120.38|7.2; Shenyang|CN|41.79|123.43|7.0
@@ -581,27 +599,27 @@ Ibadan|NG|7.38|3.91|3.6; Puyang|CN|29.46|119.89|3.6; Shiyan|CN|32.65|110.78|3.5;
 Lüliang|CN|37.52|111.14|3.3; Changzhou|CN|31.77|119.95|3.3; Zibo|CN|36.79|118.06|3.1; Pune|IN|18.52|73.86|3.1; Bursa|TR|40.20|29.06|3.1
 Changsha|CN|28.20|112.97|3.1; Dżajpur|IN|26.92|75.79|3.0; Guiyang|CN|26.58|106.72|3.0; Inczon|KR|37.46|126.71|3.0; Lanzhou|CN|36.06|103.84|3.0
 Huizhou|CN|23.11|114.42|2.9; Haikou|CN|20.03|110.35|2.9; Taichung|TW|24.15|120.68|2.9; Kanpur|IN|26.47|80.35|2.8; Linyi|CN|35.06|118.34|2.7
-Baoding|CN|38.87|115.46|2.7; Kaohsiung|TW|22.62|120.31|2.7; Bazhong|CN|31.87|106.74|2.7; Abudża|NG|9.06|7.50|2.7; Gazipur|BD|24.00|90.42|2.7
+Baoding|CN|38.87|115.46|2.7; Kaohsiung|TW|22.62|120.31|2.7; Bazhong|CN|31.87|106.74|2.7; Abudża|NG|9.06|7.50|2.7|s; Gazipur|BD|24.00|90.42|2.7
 Wenzhou|CN|28.00|120.67|2.6; Haiphong|VN|20.86|106.68|2.6; Yunfu|CN|22.93|112.04|2.6; Kumasi|GH|6.69|-1.62|2.5; Bandung|ID|-6.92|107.61|2.5
-Gujranwala|PK|32.16|74.19|2.5; Huai'an|CN|33.59|119.02|2.5; Lucknow|IN|26.84|80.92|2.5; Ouagadougou|BF|12.37|-1.53|2.4; Nagpur|IN|21.15|79.08|2.4
+Gujranwala|PK|32.16|74.19|2.5; Huai'an|CN|33.59|119.02|2.5; Lucknow|IN|26.84|80.92|2.5; Ouagadougou|BF|12.37|-1.53|2.4|s; Nagpur|IN|21.15|79.08|2.4
 Cali|CO|3.43|-76.52|2.4; Taegu|KR|35.87|128.59|2.4; Nanchang|CN|28.68|115.85|2.4; Hohhot|CN|40.81|111.65|2.4; Nagoya|JP|35.18|136.91|2.3
 Shaoxing|CN|30.00|120.58|2.3; Nantong|CN|32.03|120.87|2.3; Yantai|CN|37.48|121.44|2.2; Gaziantep|TR|37.06|37.38|2.2; Zhuhai|CN|22.28|113.57|2.2
-Lomé|TG|6.13|1.22|2.2; Multan|PK|30.20|71.48|2.2; Baotou|CN|40.65|109.84|2.1; Coimbatore|IN|11.01|76.97|2.1; Qingyang|CN|35.71|107.64|2.1
-Port Harcourt|NG|4.78|7.01|2.1; Pretoria|ZA|-25.74|28.19|2.1; Mbuji-Mayi|CD|-6.14|23.59|2.1; Aleppo|SY|36.20|37.16|2.1; Kunshan|CN|31.38|120.95|2.1
+Lomé|TG|6.13|1.22|2.2|s; Multan|PK|30.20|71.48|2.2; Baotou|CN|40.65|109.84|2.1; Coimbatore|IN|11.01|76.97|2.1; Qingyang|CN|35.71|107.64|2.1
+Port Harcourt|NG|4.78|7.01|2.1; Pretoria|ZA|-25.74|28.19|2.1|s; Mbuji-Mayi|CD|-6.14|23.59|2.1; Aleppo|SY|36.20|37.16|2.1; Kunshan|CN|31.38|120.95|2.1
 Mosul|IQ|36.33|43.11|2.1; Weifang|CN|36.71|119.10|2.0; Zunyi|CN|27.69|106.91|2.0; Basra|IQ|30.50|47.82|2.0; Lianyungang|CN|34.60|119.22|2.0
 Indore|IN|22.72|75.83|2.0; Ganzhou|CN|25.85|114.93|2.0; Songjiang|CN|31.03|121.22|2.0; Curitiba|BR|-25.43|-49.27|1.9; Ordos|CN|39.61|109.78|1.9
 Hajdarabad|PK|25.40|68.38|1.9; Jieyang|CN|23.54|116.37|1.9; Jilin|CN|43.85|126.56|1.9; Jiading|CN|31.39|121.24|1.9; Kakamega|KE|0.28|34.75|1.9
 Shangqiu|CN|34.41|115.66|1.9; Nanchong|CN|30.80|106.08|1.9; Tainan|TW|22.99|120.21|1.9; Datong|CN|40.09|113.29|1.9; Kaduna|NG|10.53|7.44|1.9
-Diyarbakır|TR|37.91|40.22|1.8; Vadodara|IN|22.30|73.21|1.8; Adana|TR|36.99|35.33|1.8; Nanyang|CN|33.01|112.55|1.8; Abu Zabi|AE|24.45|54.40|1.8
+Diyarbakır|TR|37.91|40.22|1.8; Vadodara|IN|22.30|73.21|1.8; Adana|TR|36.99|35.33|1.8; Nanyang|CN|33.01|112.55|1.8; Abu Zabi|AE|24.45|54.40|1.8|s
 Palembang|ID|-2.92|104.75|1.8; Sharjah|AE|25.33|55.41|1.8; Bhopal|IN|23.25|77.40|1.8; Jiangmen|CN|22.58|113.08|1.8; Benin City|NG|6.34|5.63|1.8
 Jiangyin|CN|31.91|120.26|1.8; Fuyang|CN|32.90|115.82|1.8; Bayan Nur|CN|40.74|107.39|1.8; Maracaibo|VE|10.64|-71.61|1.8; Chaozhou|CN|23.65|116.62|1.8
 Qingyuan|CN|23.70|113.03|1.7; Tai’an|CN|36.19|117.12|1.7; Semarang|ID|-6.99|110.42|1.7; Puebla|MX|19.05|-98.21|1.7; Patna|IN|25.59|85.14|1.7
-Kallakurichi|IN|11.73|78.96|1.7; Xining|CN|36.63|101.76|1.7; Changshu|CN|31.65|120.74|1.7; Huainan|CN|32.63|117.00|1.7; Rabat|MA|34.01|-6.83|1.7
+Kallakurichi|IN|11.73|78.96|1.7; Xining|CN|36.63|101.76|1.7; Changshu|CN|31.65|120.74|1.7; Huainan|CN|32.63|117.00|1.7; Rabat|MA|34.01|-6.83|1.7|s
 Suzhou|CN|33.64|116.98|1.6; Lu’an|CN|31.74|116.52|1.6; Valencia|VE|10.16|-68.00|1.6; Ludhiana|IN|30.91|75.85|1.6; Yancheng|CN|33.36|120.16|1.6
 Irbil|IQ|36.19|44.01|1.6; Taizhou|CN|32.49|119.91|1.6; Daqing|CN|46.58|125.00|1.6; Wuhu|CN|31.35|118.43|1.6; Santiago de Querétaro|MX|20.59|-100.39|1.6
 Dazhou|CN|31.21|107.46|1.6; Yangzhou|CN|32.40|119.44|1.6; León de los Aldama|MX|21.12|-101.68|1.6; Mekka|SA|21.43|39.83|1.6; Filadelfia|US|39.95|-75.16|1.6
 Guilin|CN|25.28|110.30|1.6; Kweta|PK|30.18|67.00|1.6; Zhaoqing|CN|23.05|112.46|1.6; Onitsha|NG|6.15|6.79|1.6; Mianyang|CN|31.47|104.68|1.6
-Isfahan|IR|32.65|51.67|1.5; Wanzhou|CN|30.76|108.40|1.5; Monrovia|LR|6.30|-10.80|1.5; Putian|CN|25.44|119.01|1.5; Goiânia|BR|-16.68|-49.25|1.5
+Isfahan|IR|32.65|51.67|1.5; Wanzhou|CN|30.76|108.40|1.5; Monrovia|LR|6.30|-10.80|1.5|s; Putian|CN|25.44|119.01|1.5; Goiânia|BR|-16.68|-49.25|1.5
 San Antonio|US|29.42|-98.49|1.5; Kobe|JP|34.69|135.18|1.5; Ciudad Juárez|MX|31.72|-106.46|1.5; Cần Thơ|VN|10.04|105.79|1.5; Khulna|BD|22.81|89.56|1.5
 Yinchuan|CN|38.47|106.27|1.5; Nashik|IN|20.00|73.79|1.5; Taizhou|CN|28.66|121.43|1.5; Quanzhou|CN|24.91|118.59|1.5; Madurai|IN|9.92|78.12|1.5
 Jinhua|CN|29.11|119.64|1.5; Kioto|JP|35.02|135.75|1.5; Cixi|CN|30.18|121.25|1.5; Changde|CN|29.03|111.70|1.5; Kayseri|TR|38.73|35.49|1.5
@@ -611,11 +629,11 @@ Agra|IN|27.18|78.02|1.4; Tebriz|IR|38.08|46.29|1.4; Faridabad|IN|28.41|77.31|1.4
 San Diego|US|32.72|-117.16|1.4; Gwangju|KR|35.15|126.92|1.4; Zhanjiang|CN|21.23|110.39|1.4; Fushun|CN|41.89|123.94|1.4; Rājkot|IN|22.29|70.79|1.4
 Luoyang|CN|34.67|112.44|1.4; Guankou|CN|28.16|113.63|1.4; Huế|VN|16.46|107.60|1.4; Handan|CN|36.61|114.49|1.4; Bannu|PK|32.99|70.60|1.4
 Yichang|CN|30.71|111.28|1.4; Heze|CN|35.24|115.47|1.3; Jamshedpur|IN|22.80|86.19|1.3; Antalya|TR|36.91|30.70|1.3; Gorakhpur|IN|29.45|75.67|1.3
-Liupanshui|CN|26.59|104.83|1.3; Maoming|CN|21.67|110.91|1.3; Medyna|SA|24.47|39.61|1.3; Jaunde|CM|3.87|11.52|1.3; Qinzhou|CN|21.98|108.65|1.3
+Liupanshui|CN|26.59|104.83|1.3; Maoming|CN|21.67|110.91|1.3; Medyna|SA|24.47|39.61|1.3; Jaunde|CM|3.87|11.52|1.3|s; Qinzhou|CN|21.98|108.65|1.3
 Luohe|CN|33.57|114.03|1.3; Xiangyang|CN|32.04|112.14|1.3; Yangjiang|CN|21.86|111.96|1.3; Yixing|CN|31.36|119.82|1.3; Da Nang|VN|16.07|108.22|1.3
 Biên Hòa|VN|10.94|106.82|1.3; Xuchang|CN|34.03|113.86|1.3; Kalyān|IN|19.24|73.14|1.3; Zigong|CN|29.34|104.78|1.3; Niżny Nowogród|RU|56.33|44.00|1.3
 Jepara|ID|-6.59|110.67|1.3; Xuzhou|CN|34.20|117.28|1.3; Dammam|SA|26.43|50.10|1.3; Neijiang|CN|29.58|105.06|1.3; Heshan|CN|28.57|112.35|1.2
-Kananga|CD|-5.90|22.42|1.2; Jining|CN|35.41|116.58|1.2; Barquisimeto|VE|10.06|-69.36|1.2; Port-au-Prince|HT|18.54|-72.34|1.2; Suwon|KR|37.29|127.01|1.2
+Kananga|CD|-5.90|22.42|1.2; Jining|CN|35.41|116.58|1.2; Barquisimeto|VE|10.06|-69.36|1.2; Port-au-Prince|HT|18.54|-72.34|1.2|s; Suwon|KR|37.29|127.01|1.2
 Xinyang|CN|32.12|114.07|1.2; Liaocheng|CN|36.45|116.00|1.2; Jinzhong|CN|37.68|112.75|1.2; Meerut|IN|28.98|77.71|1.2; Virār|IN|19.46|72.81|1.2
 Nowrangapur|IN|19.23|82.55|1.2; Karbala|IQ|32.62|44.02|1.2; Changzhi|CN|36.18|113.11|1.2; Tianshui|CN|34.58|105.74|1.2; Mombasa|KE|-4.05|39.66|1.2
 Mandalay|MM|21.97|96.08|1.2; Srinagar|IN|34.09|74.81|1.2; Barranquilla|CO|10.97|-74.78|1.2; Czelabińsk|RU|55.16|61.43|1.2; Hiroszima|JP|34.40|132.45|1.2
@@ -623,8 +641,8 @@ Santiago de los Caballeros|DO|19.45|-70.69|1.2; Szymkent|KZ|42.31|69.60|1.2; Wei
 Jiaxing|CN|30.75|120.75|1.2; Aurangabad|IN|19.88|75.34|1.2; Zhongwei|CN|37.51|105.19|1.2; Pekanbaru|ID|0.52|101.44|1.2; Panjin|CN|41.12|122.07|1.2
 Bandar Lampung|ID|-5.43|105.26|1.2; Waranasi|IN|25.32|83.01|1.2; Jiujiang|CN|29.70|116.00|1.2; Samara|RU|53.21|50.14|1.2; Aba|NG|5.11|7.37|1.2
 Amritsar|IN|31.62|74.88|1.2; Birmingham|GB|52.48|-1.90|1.2; Anyang|CN|36.10|114.38|1.1; Vijayawada|IN|16.51|80.65|1.1; Fengxiang|CN|30.86|121.47|1.1
-Bijie|CN|27.30|105.29|1.1; Kigali|RW|-1.95|30.06|1.1; Rostów nad Donem|RU|47.22|39.71|1.1; Zhuzhou|CN|27.83|113.15|1.1; Malingao|PH|7.16|124.47|1.1
-Touba|SN|14.86|-15.88|1.1; Ufa|RU|54.74|55.97|1.1; Ranchi|IN|23.34|85.31|1.1; Shangrao|CN|28.45|117.94|1.1; Lilongwe|MW|-13.97|33.79|1.1
+Bijie|CN|27.30|105.29|1.1; Kigali|RW|-1.95|30.06|1.1|s; Rostów nad Donem|RU|47.22|39.71|1.1; Zhuzhou|CN|27.83|113.15|1.1; Malingao|PH|7.16|124.47|1.1
+Touba|SN|14.86|-15.88|1.1; Ufa|RU|54.74|55.97|1.1; Ranchi|IN|23.34|85.31|1.1; Shangrao|CN|28.45|117.94|1.1; Lilongwe|MW|-13.97|33.79|1.1|s
 Huaibei|CN|33.97|116.79|1.1; Maiduguri|NG|11.85|13.16|1.1; Meishan|CN|30.04|103.84|1.1; Mwanza|TZ|-2.52|32.90|1.1; Ulsan|KR|35.54|129.32|1.1
 Sendai|JP|38.27|140.87|1.1; Fuzhou|CN|27.96|116.33|1.1; Guigang|CN|23.12|109.59|1.1; Jabalpur|IN|23.17|79.95|1.1; Ilorin|NG|8.50|4.54|1.1
 Aden|YE|12.78|45.04|1.1; Bogor|ID|-6.59|106.79|1.1; Hengyang|CN|26.89|112.62|1.1; Prayagraj|IN|25.44|81.84|1.1; Trujillo|PE|-8.12|-79.03|1.1
@@ -633,35 +651,35 @@ Gqeberha|ZA|-33.96|25.61|1.1; Woroneż|RU|51.67|39.19|1.0; Xinxiang|CN|35.19|113
 Jos|NG|9.93|8.89|1.0; Tanger|MA|35.77|-5.80|1.0; Teni|IN|10.01|77.48|1.0; Mexicali|MX|32.63|-115.45|1.0; Pointe-Noire|CG|-4.78|11.86|1.0
 Maceió|BR|-9.67|-35.74|1.0; Campinas|BR|-22.91|-47.06|1.0; Sanya|CN|18.25|109.51|1.0; Rangpur|BD|25.75|89.25|1.0; Kirkuk|IQ|35.47|44.39|1.0
 Shaoguan|CN|24.80|113.58|1.0; Raipur|IN|21.23|81.63|1.0; Changwon|KR|35.23|128.68|1.0; Longyan|CN|25.07|117.02|1.0; Tiruchirappalli|IN|10.82|78.70|1.0
-Yongzhou|CN|26.42|111.61|1.0; Zamboanga|PH|6.91|122.07|1.0; Ottawa|CA|45.41|-75.70|1.0; Huzhou|CN|30.87|120.09|1.0; Wuwei|CN|37.93|102.63|1.0
+Yongzhou|CN|26.42|111.61|1.0; Zamboanga|PH|6.91|122.07|1.0; Ottawa|CA|45.41|-75.70|1.0|s; Huzhou|CN|30.87|120.09|1.0; Wuwei|CN|37.93|102.63|1.0
 Jacksonville|US|30.33|-81.66|1.0; Fort Worth|US|32.73|-97.32|1.0; Hanzhong|CN|33.08|107.02|1.0; Hezhou|CN|24.40|111.57|1.0; Kota|IN|25.18|75.84|1.0
 Zhu Cheng City|CN|36.00|119.40|1.0; Dongying|CN|37.46|118.49|1.0; Luzhou|CN|28.89|105.43|1.0; San Jose|US|37.34|-121.89|1.0; Sholapur|IN|17.67|75.91|1.0
 Marrakesz|MA|31.63|-8.00|1.0; Meizhou|CN|24.29|116.12|1.0; Yueyang|CN|29.37|113.09|1.0; Laiwu|CN|36.19|117.66|1.0; Benxi|CN|41.29|123.77|1.0
 Perm|RU|58.01|56.25|1.0; Zaria|NG|11.11|7.72|1.0; Chiba|JP|35.60|140.12|1.0; Pingdingshan|CN|33.73|113.32|1.0; Ciudad Guayana|VE|8.35|-62.64|1.0
-Sargodha|PK|32.09|72.67|1.0; Austin|US|30.27|-97.74|1.0; Managua|NI|12.13|-86.25|1.0; Bengbu|CN|32.94|117.36|1.0; Jerozolima|IL|31.77|35.22|1.0
+Sargodha|PK|32.09|72.67|1.0; Austin|US|30.27|-97.74|1.0; Managua|NI|12.13|-86.25|1.0|s; Bengbu|CN|32.94|117.36|1.0; Jerozolima|IL|31.77|35.22|1.0|s
 Chandigarh|IN|30.74|76.79|1.0; Dniepr|UA|48.47|35.04|1.0; Cebu City|PH|10.32|123.89|1.0; Sanhe|CN|39.98|117.07|1.0; Tiruppur|IN|11.12|77.35|1.0
 Guwahati|IN|26.18|91.75|1.0; Linfen|CN|36.09|111.52|1.0; Enugu|NG|6.44|7.50|0.9; Rosario|AR|-32.95|-60.64|0.9; Huludao|CN|40.75|120.84|0.9
 Hubballi|IN|15.35|75.13|0.9; Padang|ID|-0.95|100.35|0.9; Kitakyushu|JP|33.85|130.85|0.9; Taiz|YE|13.58|44.02|0.9; Baoshan|CN|25.12|99.16|0.9
-Chihuahua|MX|28.64|-106.09|0.9; Naypyidaw|MM|19.75|96.13|0.9; Eskişehir|TR|39.78|30.52|0.9; Mysuru|IN|12.30|76.64|0.9; Salem|IN|11.65|78.16|0.9
+Chihuahua|MX|28.64|-106.09|0.9; Naypyidaw|MM|19.75|96.13|0.9|s; Eskişehir|TR|39.78|30.52|0.9; Mysuru|IN|12.30|76.64|0.9; Salem|IN|11.65|78.16|0.9
 São Luís|BR|-2.53|-44.30|0.9; Cartagena|CO|10.40|-75.49|0.9; Columbus|US|39.96|-83.00|0.9; Sialkot|PK|32.49|74.53|0.9; Charlotte|US|35.23|-80.84|0.9
 Laibin|CN|23.75|109.22|0.9; Warri|NG|5.52|5.75|0.9; Xiaogan|CN|30.93|113.92|0.9; Campo Grande|BR|-20.44|-54.65|0.9; Ziyang|CN|30.12|104.65|0.9
 Bobo-Dioulasso|BF|11.18|-4.29|0.9; Bahawalpur|PK|29.40|71.68|0.9; Quzhou|CN|28.96|118.87|0.9; Blantyre|MW|-15.78|35.01|0.9; Donieck|UA|48.02|37.80|0.9
-Kom|IR|34.64|50.88|0.9; Biszkek|KG|42.87|74.59|0.9; Zaozhuang|CN|34.86|117.55|0.9; Krasnodar|RU|45.05|38.98|0.9; Natal|BR|-5.79|-35.21|0.9
+Kom|IR|34.64|50.88|0.9; Biszkek|KG|42.87|74.59|0.9|s; Zaozhuang|CN|34.86|117.55|0.9; Krasnodar|RU|45.05|38.98|0.9; Natal|BR|-5.79|-35.21|0.9
 Pingxiang|CN|27.62|113.85|0.9; Malang|ID|-7.98|112.63|0.9; Cancún|MX|21.17|-86.85|0.9; Indianapolis|US|39.77|-86.16|0.9; Gurugram|IN|28.46|77.03|0.9
 Bhubaneswar|IN|20.27|85.83|0.9; Zhoushan|CN|29.99|122.20|0.9; Qiqihar|CN|47.34|123.96|0.9; Sulaymaniyah|IQ|35.56|45.43|0.9; Puning|CN|23.31|116.17|0.9
 Soshanguve|ZA|-25.47|28.10|0.9; Teresina|BR|-5.09|-42.80|0.9; Ankang|CN|32.68|109.02|0.9; Jalandhar|IN|31.33|75.58|0.9; Rotterdam|NL|51.92|4.48|0.9
 Langfang|CN|39.52|116.71|0.9; Jiaozuo|CN|35.24|113.24|0.9; Samarinda|ID|-0.49|117.15|0.9; Guang’an|CN|30.47|106.64|0.9; Cheongju-si|KR|36.64|127.49|0.9
-Kanayannur|IN|9.97|76.27|0.9; Tegucigalpa|HN|14.08|-87.21|0.9; Thanh Hóa|VN|19.80|105.77|0.8; Turyn|IT|45.07|7.69|0.8; Al Ain City|AE|24.19|55.76|0.8
-Libreville|GA|0.39|9.45|0.8; Saratów|RU|51.54|45.99|0.8; Weihai|CN|37.51|122.11|0.8; Takeo|KH|10.99|104.78|0.8; Nova Iguaçu|BR|-22.76|-43.45|0.8
-Cochabamba|BO|-17.38|-66.16|0.8; Ahwaz|IR|31.32|48.68|0.8; Wientian|LA|17.97|102.60|0.8; Xinyu|CN|27.80|114.93|0.8; Pietermaritzburg|ZA|-29.62|30.39|0.8
+Kanayannur|IN|9.97|76.27|0.9; Tegucigalpa|HN|14.08|-87.21|0.9|s; Thanh Hóa|VN|19.80|105.77|0.8; Turyn|IT|45.07|7.69|0.8; Al Ain City|AE|24.19|55.76|0.8
+Libreville|GA|0.39|9.45|0.8|s; Saratów|RU|51.54|45.99|0.8; Weihai|CN|37.51|122.11|0.8; Takeo|KH|10.99|104.78|0.8; Nova Iguaçu|BR|-22.76|-43.45|0.8
+Cochabamba|BO|-17.38|-66.16|0.8; Ahwaz|IR|31.32|48.68|0.8; Wientian|LA|17.97|102.60|0.8|s; Xinyu|CN|27.80|114.93|0.8; Pietermaritzburg|ZA|-29.62|30.39|0.8
 Yibin|CN|28.76|104.64|0.8; Bouaké|CI|7.69|-5.03|0.8; Walencja|ES|39.47|-0.38|0.8; Chenzhou|CN|25.80|113.03|0.8; João Pessoa|BR|-7.12|-34.86|0.8
 Bukavu|CD|-2.49|28.84|0.8; Barcelona|VE|10.14|-64.69|0.8; Hermosillo|MX|29.09|-110.97|0.8; Culiacán|MX|24.80|-107.39|0.8; Anqing|CN|30.51|117.05|0.8
-Oran|DZ|35.70|-0.64|0.8; Freetown|SL|8.49|-13.24|0.8; San Pedro Sula|HN|15.51|-88.03|0.8; Narela|IN|28.85|77.09|0.8; Xingtai|CN|37.06|114.49|0.8
+Oran|DZ|35.70|-0.64|0.8; Freetown|SL|8.49|-13.24|0.8|s; San Pedro Sula|HN|15.51|-88.03|0.8; Narela|IN|28.85|77.09|0.8; Xingtai|CN|37.06|114.49|0.8
 Niigata|JP|37.92|139.04|0.8; Hamamatsu|JP|34.70|137.73|0.8; Kolwezi|CD|-10.71|25.47|0.8; Vinh|VN|18.67|105.69|0.8; Thiruvananthapuram|IN|8.49|76.95|0.8
 Zhaotong|CN|27.32|103.72|0.8; Panzhihua|CN|26.59|101.71|0.8; Chuzhou|CN|32.32|118.30|0.8; Port Said|EG|31.27|32.30|0.8; Cúcuta|CO|7.91|-72.50|0.8
 Hims|SY|34.72|36.73|0.8; Xuancheng|CN|30.95|118.76|0.8; Ibb|YE|13.97|44.18|0.8; Tasikmalaya|ID|-7.33|108.22|0.8; Nampula|MZ|-15.12|39.27|0.8
 Shangyu|CN|30.02|120.87|0.8; Bużumbura|BI|-3.38|29.36|0.8; Tiumeń|RU|57.15|65.53|0.8; Erzurum|TR|39.91|41.28|0.8; Anshun|CN|26.25|105.93|0.8
-Dodoma|TZ|-6.17|35.74|0.8; Rajshahi|BD|24.37|88.60|0.8; Dera Ismail Khan|PK|31.83|70.90|0.8; Sorocaba|BR|-23.50|-47.46|0.8; Wuzhou|CN|23.48|111.29|0.8
+Dodoma|TZ|-6.17|35.74|0.8|s; Rajshahi|BD|24.37|88.60|0.8; Dera Ismail Khan|PK|31.83|70.90|0.8; Sorocaba|BR|-23.50|-47.46|0.8; Wuzhou|CN|23.48|111.29|0.8
 Ipoh|MY|4.58|101.08|0.8; Qinhuangdao|CN|39.94|119.59|0.8; Alīgarh|IN|27.88|78.07|0.8; Shaoyang|CN|27.24|111.46|0.8; Malatya|TR|38.35|38.32|0.8
 Andijon|UZ|40.78|72.35|0.7; Bareilly|IN|28.37|79.43|0.7; Buraydah|SA|26.33|43.97|0.7; Hegang|CN|47.35|130.29|0.7; Morelia|MX|19.70|-101.18|0.7
 Cagayan de Oro|PH|8.48|124.65|0.7; Ma’anshan|CN|31.69|118.51|0.7; Shizuishan|CN|38.98|106.39|0.7; Kumamoto|JP|32.81|130.69|0.7; Oyo|NG|7.85|3.93|0.7
@@ -674,7 +692,7 @@ Suez|EG|29.97|32.53|0.7; Changzhi|CN|35.21|111.74|0.7; Ribeirão Preto|BR|-21.18
 Bauchi|NG|10.31|9.84|0.7; Shizuoka|JP|34.98|138.38|0.7; Zhangjiakou|CN|40.78|114.87|0.7; Nashville|US|36.17|-86.78|0.7; Fuxin|CN|42.02|121.66|0.7
 Ta’if|SA|21.27|40.42|0.7; Changsha|CN|22.38|112.68|0.7; Huangshi|CN|30.25|115.05|0.7; Beira|MZ|-19.84|34.84|0.7; Saragossa|ES|41.66|-0.88|0.7
 Baise|CN|23.89|106.63|0.7; Pontianak|ID|-0.03|109.33|0.7; Situbondo|ID|-7.71|114.01|0.7; Binzhou|CN|37.37|118.02|0.7; Oklahoma City|US|35.47|-97.52|0.7
-Yuncheng|CN|35.02|110.99|0.7; Dezhou|CN|37.45|116.37|0.7; Duszanbe|TJ|38.54|68.78|0.7; Kotonu|BJ|6.37|2.42|0.7; Gorakhpur|IN|26.77|83.37|0.7
+Yuncheng|CN|35.02|110.99|0.7; Dezhou|CN|37.45|116.37|0.7; Duszanbe|TJ|38.54|68.78|0.7|s; Kotonu|BJ|6.37|2.42|0.7; Gorakhpur|IN|26.77|83.37|0.7
 Denpasar|ID|-8.65|115.22|0.7; Guntur|IN|16.30|80.46|0.7; Katsina|NG|12.99|7.60|0.7; Sanmenxia|CN|34.78|111.19|0.7; Tabuk|SA|28.40|36.57|0.7
 Kitwe|ZM|-12.80|28.21|0.7; Bulawayo|ZW|-20.15|28.58|0.7; Mudanjiang|CN|44.55|129.63|0.7; Aracaju|BR|-10.91|-37.07|0.7; Leshan|CN|29.56|103.76|0.7
 Rizhao|CN|35.41|119.53|0.7; Cheonan|KR|36.81|127.15|0.7; Acapulco de Juárez|MX|16.85|-99.91|0.7; Banjarmasin|ID|-3.32|114.59|0.7; Puducherry|IN|11.93|79.83|0.7
@@ -683,7 +701,7 @@ Maturín|VE|9.75|-63.18|0.6; Amravati|IN|20.93|77.75|0.6; Osogbo|NG|7.77|4.56|0.
 Memphis|US|35.09|-90.06|0.6; Gold Coast|AU|-28.00|153.43|0.6; Jeonju|KR|35.82|127.15|0.6; Chongming|CN|31.62|121.70|0.6; Al-Ahmadi|KW|29.08|48.08|0.6
 Cuenca|EC|-2.90|-79.00|0.6; Likasi|CD|-10.98|26.74|0.6; Jambi City|ID|-1.60|103.62|0.6; Hebi|CN|35.73|114.29|0.6; Comilla|BD|23.46|91.19|0.6
 Tshikapa|CD|-6.42|20.80|0.6; Jingmen|CN|31.03|112.20|0.6; Barnauł|RU|53.36|83.73|0.6; Dandong|CN|40.13|124.39|0.6; Piura|PE|-5.18|-80.66|0.6
-Ndola|ZM|-12.96|28.64|0.6; Uljanowsk|RU|54.33|48.39|0.6; Dżibuti|DJ|11.59|43.15|0.6; Louisville|US|38.25|-85.76|0.6; Al Mansurah|EG|31.04|31.38|0.6
+Ndola|ZM|-12.96|28.64|0.6; Uljanowsk|RU|54.33|48.39|0.6; Dżibuti|DJ|11.59|43.15|0.6|s; Louisville|US|38.25|-85.76|0.6; Al Mansurah|EG|31.04|31.38|0.6
 Kermanshah|IR|34.31|47.06|0.6; Feira de Santana|BR|-12.27|-38.97|0.6; Jiaozhou|CN|36.28|120.00|0.6; Düsseldorf|DE|51.22|6.78|0.6; Suizhou|CN|31.71|113.36|0.6
 Chabarowsk|RU|48.46|135.10|0.6; Arusha|TZ|-3.37|36.68|0.6; Chizhou|CN|30.66|117.48|0.6; Stuttgart|DE|48.78|9.18|0.6; Ya'an|CN|29.99|103.00|0.6
 Chiclayo|PE|-6.77|-79.85|0.6; Jarosław nad Wołgą|RU|57.63|39.87|0.6; Jhang Sadr|PK|31.27|72.32|0.6; Ha'il|SA|27.52|41.69|0.6; Bhavnagar|IN|21.76|72.15|0.6
@@ -697,12 +715,12 @@ Genua|IT|44.40|8.94|0.6; Malakka|MY|2.20|102.24|0.6; Nha Trang|VN|12.25|109.19|0
 Tanta|EG|30.79|31.00|0.6; Jammu|IN|32.74|74.86|0.6; Iskandar Puteri|MY|1.39|103.62|0.6; Calamba|PH|14.21|121.17|0.6; Herat|AF|34.35|62.20|0.6
 Gujrat|PK|32.57|74.08|0.6; Tomsk|RU|56.50|84.98|0.6; Shihezi|CN|44.30|86.04|0.6; Nakuru|KE|-0.31|36.07|0.6; Hamilton|CA|43.25|-79.85|0.6
 Irbid|JO|32.56|35.85|0.6; Kota Bharu|MY|6.12|102.24|0.6; Surrey|CA|49.11|-122.83|0.6; Meknes|MA|33.89|-5.55|0.6; Nyala|SD|12.05|24.88|0.6
-Drezno|DE|51.05|13.74|0.6; Orenburg|RU|51.77|55.10|0.6; Albuquerque|US|35.08|-106.65|0.6; Bokāro|IN|23.67|86.15|0.6; Asmara|ER|15.34|38.93|0.6
+Drezno|DE|51.05|13.74|0.6; Orenburg|RU|51.77|55.10|0.6; Albuquerque|US|35.08|-106.65|0.6; Bokāro|IN|23.67|86.15|0.6; Asmara|ER|15.34|38.93|0.6|s
 Sukkur|PK|27.70|68.86|0.6; Uberlândia|BR|-18.92|-48.28|0.6; Milwaukee|US|43.04|-87.91|0.6; Wenchang|CN|19.55|110.80|0.6; Ile-Ife|NG|7.48|4.56|0.6
 Gombe|NG|10.29|11.17|0.6; Hamhŭng|KP|39.92|127.54|0.6; Kemerowo|RU|55.35|86.10|0.6; Nasiriyah|IQ|31.06|46.26|0.6; Bloemfontein|ZA|-29.12|26.21|0.6
 Sheffield|GB|53.38|-1.47|0.6; Santiago de Cuba|CU|20.02|-75.82|0.6; Siping|CN|43.16|124.38|0.6; Cuautitlán Izcalli|MX|19.64|-99.22|0.6; Benguela|AO|-12.58|13.40|0.6
 Chuxiong|CN|25.04|101.55|0.6; Huaihua|CN|27.56|110.00|0.6; Zahedan|IR|29.50|60.86|0.6; Nanded|IN|19.16|77.31|0.6; Kozhikode|IN|11.25|75.78|0.6
-Ulanqab|CN|40.99|113.13|0.6; Cabinda|AO|-5.56|12.19|0.6; Prisztina|XK|42.67|21.17|0.6; Jiamusi|CN|46.80|130.31|0.5; Korla|CN|41.76|86.15|0.5
+Ulanqab|CN|40.99|113.13|0.6; Cabinda|AO|-5.56|12.19|0.6; Prisztina|XK|42.67|21.17|0.6|s; Jiamusi|CN|46.80|130.31|0.5; Korla|CN|41.76|86.15|0.5
 Kolhāpur|IN|16.70|74.23|0.5; Porto Velho|BR|-8.76|-63.90|0.5; San Miguel de Tucumán|AR|-26.82|-65.21|0.5; Kuantan|MY|3.81|103.33|0.5; Sewastopol|UA|44.61|33.52|0.5
 Nellore|IN|14.45|79.99|0.5; Brema|DE|53.08|8.81|0.5; Wanning|CN|18.80|110.38|0.5; Owerri|NG|5.48|7.03|0.5; Kota Kuala Muda|MY|5.59|100.37|0.5
 Xinzhou|CN|38.41|112.73|0.5; Kalaburagi|IN|17.34|76.84|0.5; Tucson|US|32.22|-110.93|0.5; Ajmer|IN|26.45|74.64|0.5; Pingdu|CN|36.78|119.95|0.5
@@ -710,8 +728,8 @@ Fresno|US|36.75|-119.77|0.5; Mbeya|TZ|-8.90|33.45|0.5; Juiz de Fora|BR|-21.76|-4
 Nowokuźnieck|RU|53.76|87.14|0.5; Riazań|RU|54.63|39.70|0.5; Ji’an|CN|27.12|114.98|0.5; Sahiwal|PK|31.97|72.33|0.5; Sahiwal|PK|30.67|73.10|0.5
 Mersin|TR|36.81|34.64|0.5; Leeds|GB|53.80|-1.55|0.5; Guli|CN|28.88|120.03|0.5; Aqsu|CN|41.18|80.28|0.5; Tanggu|CN|39.02|117.65|0.5
 Astrachań|RU|46.35|48.04|0.5; Okara|PK|30.81|73.45|0.5; Rakka|SY|35.95|39.01|0.5; Quebec|CA|46.81|-71.21|0.5; Shangluo|CN|33.87|109.93|0.5
-Himeji|JP|34.82|134.70|0.5; Ibagué|CO|4.44|-75.20|0.5; Antwerpia|BE|51.22|4.40|0.5; Asjut|EG|27.18|31.18|0.5; Hamadan|IR|34.80|48.51|0.5
-Qionghai|CN|19.24|110.46|0.5; Cangzhou|CN|38.31|116.85|0.5; Mohammadpur|BD|24.90|88.53|0.5; Surakarta|ID|-7.56|110.83|0.5; San Salvador|SV|13.69|-89.19|0.5
+Himeji|JP|34.82|134.70|0.5; Ibagué|CO|4.44|-75.20|0.5; Antwerpia|BE|51.22|4.40|0.5|o; Asjut|EG|27.18|31.18|0.5; Hamadan|IR|34.80|48.51|0.5
+Qionghai|CN|19.24|110.46|0.5; Cangzhou|CN|38.31|116.85|0.5; Mohammadpur|BD|24.90|88.53|0.5; Surakarta|ID|-7.56|110.83|0.5; San Salvador|SV|13.69|-89.19|0.5|s
 Beihai|CN|21.48|109.12|0.5; Van|TR|38.49|43.38|0.5; Sacramento|US|38.58|-121.49|0.5; Penza|RU|53.20|45.01|0.5; Mazar-i Szarif|AF|36.71|67.11|0.5
 Kandahar|AF|31.61|65.71|0.5; Hengshui|CN|37.74|115.68|0.5; Dehradun|IN|30.32|78.03|0.5; Erode|IN|11.34|77.73|0.5; Salta|AR|-24.81|-65.42|0.5
 Serra|BR|-20.13|-40.31|0.5; Daxing’anling|CN|52.33|124.71|0.5; Qui Nhon|VN|13.78|109.22|0.5; Al Fayyum|EG|29.31|30.84|0.5; Durgapur|IN|23.52|87.31|0.5
@@ -722,14 +740,26 @@ Heroica Matamoros|MX|25.88|-97.50|0.5; Tonghua|CN|41.72|125.93|0.5; Mianzhu, Dey
 Kikwit|CD|-5.04|18.82|0.5; Florianópolis|BR|-27.60|-48.55|0.5; Newcastle|AU|-32.93|151.78|0.5; Zhangye|CN|38.93|100.45|0.5; Kirow|RU|58.60|49.66|0.5
 Kashgar|CN|39.47|75.99|0.5; Najrān|SA|17.49|44.13|0.5; Zhoukou|CN|33.63|114.63|0.5; Lipsk|DE|51.34|12.37|0.5; Pingliang|CN|35.54|106.69|0.5
 Āsansol|IN|23.68|86.98|0.5; Arak|IR|34.09|49.70|0.5; Homel|BY|52.43|30.98|0.5; Aktobe|KZ|50.28|57.21|0.5; Kota Kinabalu|MY|5.97|116.07|0.5
-Jalalpur Pirwala|PK|29.51|71.22|0.5`;
+Jalalpur Pirwala|PK|29.51|71.22|0.5
+Andora|AD|42.51|1.52|0.02|s; Saint John's|AG|17.12|-61.84|0.024|s; Canberra|AU|-35.28|149.13|0.368|s; Gitega|BI|-3.43|29.92|0.041|s; Porto-Novo|BJ|6.50|2.60|0.234|s
+Manama|BH|26.23|50.59|0.147|s; Nassau|BS|25.06|-77.34|0.228|s; Belmopan|BZ|17.25|-88.77|0.013|s; Sucre|BO|-19.03|-65.26|0.225|s; Bridgetown|BB|13.11|-59.62|0.099|s
+Bandar Seri Begawan|BN|4.89|114.94|0.064|s; Thimphu|BT|27.47|89.64|0.099|s; Gaborone|BW|-24.65|25.91|0.208|s; Berno|CH|46.95|7.45|0.122|s; Jamusukro|CI|6.82|-5.28|0.195|s
+Brazzaville|CG|-4.27|15.28|1.285|s; Moroni|KM|-11.70|43.26|0.043|s; Praia|CV|14.93|-23.51|0.113|s; Nikozja|CY|35.18|33.36|0.20|s; Roseau|DM|15.30|-61.39|0.017|s
+Palikir|FM|6.92|158.16|0.00|s; Bandżul|GM|13.45|-16.58|0.035|s; Bissau|GW|11.86|-15.60|0.388|s; Malabo|GQ|3.76|8.78|0.156|s; Saint George's|GD|12.05|-61.75|0.007|s
+Georgetown|GY|6.80|-58.16|0.235|s; Tarawa|KI|1.33|172.98|0.04|s; Basseterre|KN|17.30|-62.72|0.013|s; Castries|LC|14.00|-61.01|0.02|s; Vaduz|LI|47.14|9.52|0.005|s
+Maseru|LS|-29.32|27.48|0.118|s; Luksemburg|LU|49.61|6.13|0.077|s; Monako|MC|43.73|7.42|0.033|s; Male|MV|4.18|73.51|0.104|s; Majuro|MH|7.09|171.38|0.025|s
+Skopje|MK|42.00|21.43|0.475|s; Valletta|MT|35.90|14.51|0.007|s; Podgorica|ME|42.44|19.26|0.136|s; Yaren|NR|-0.55|166.93|0.001|s; Wellington|NZ|-41.29|174.78|0.382|s
+Islamabad|PK|33.72|73.04|0.602|s; Ngerulmud|PW|7.50|134.62|0.00|s; Ramallah|PS|31.90|35.20|0.025|s; Honiara|SB|-9.43|159.95|0.056|s; San Marino|SM|43.94|12.45|0.004|s
+Dżuba|SS|4.85|31.58|0.45|s; São Tomé|ST|0.34|6.73|0.053|s; Paramaribo|SR|5.87|-55.17|0.224|s; Lublana|SI|46.05|14.51|0.272|s; Mbabane|SZ|-26.32|31.13|0.076|s
+Victoria|SC|-4.62|55.46|0.023|s; Dili|TL|-8.56|125.57|0.15|s; Nuku'alofa|TO|-21.14|-175.20|0.022|s; Port-of-Spain|TT|10.67|-61.52|0.049|s; Funafuti|TV|-8.52|179.19|0.004|s
+Watykan|VA|41.90|12.45|0.001|s; Kingstown|VC|13.16|-61.23|0.025|s; Port Vila|VU|-17.74|168.31|0.036|s; Apia|WS|-13.83|-171.77|0.04|s; Saint Louis|US|38.63|-90.20|0.32|o`;
   // Mniejsze miasta: Polska od 20 tys., pas do 250 km od niej od 50 tys., tuż przy granicy od 20 tys.
   const MIASTA_LOKALNE = `
-Bydgoszcz|PL|53.123|18.008|0.33; Gdynia|PL|54.519|18.532|0.26; Częstochowa|PL|50.796|19.124|0.25; Sosnowiec|PL|50.287|19.104|0.23; Radom|PL|51.403|21.147|0.23
-Gliwice|PL|50.298|18.677|0.20; Rzeszów|PL|50.041|21.999|0.20; Toruń|PL|53.014|18.598|0.20; Kielce|PL|50.870|20.628|0.19; Zabrze|PL|50.325|18.786|0.19
-Bytom|PL|50.348|18.933|0.19; Bielsko-Biała|PL|49.822|19.047|0.18; Olsztyn|PL|53.784|20.493|0.17; Ruda Śląska|PL|50.258|18.856|0.15; Rybnik|PL|50.097|18.542|0.14
-Tychy|PL|50.137|18.966|0.13; Opole|PL|50.671|17.926|0.13; Elbląg|PL|54.152|19.409|0.13; Płock|PL|52.547|19.706|0.13; Wałbrzych|PL|50.771|16.284|0.13
-Włocławek|PL|52.648|19.068|0.12; Zielona Góra|PL|51.935|15.506|0.12; Tarnów|PL|50.014|20.987|0.12; Dąbrowa Górnicza|PL|50.334|19.205|0.12; Gorzów Wielkopolski|PL|52.734|15.225|0.11
+Bydgoszcz|PL|53.123|18.008|0.33|w; Gdynia|PL|54.519|18.532|0.26; Częstochowa|PL|50.796|19.124|0.25; Sosnowiec|PL|50.287|19.104|0.23; Radom|PL|51.403|21.147|0.23
+Gliwice|PL|50.298|18.677|0.20; Rzeszów|PL|50.041|21.999|0.20|w; Toruń|PL|53.014|18.598|0.20|w; Kielce|PL|50.870|20.628|0.19|w; Zabrze|PL|50.325|18.786|0.19
+Bytom|PL|50.348|18.933|0.19; Bielsko-Biała|PL|49.822|19.047|0.18; Olsztyn|PL|53.784|20.493|0.17|w; Ruda Śląska|PL|50.258|18.856|0.15; Rybnik|PL|50.097|18.542|0.14
+Tychy|PL|50.137|18.966|0.13; Opole|PL|50.671|17.926|0.13|w; Elbląg|PL|54.152|19.409|0.13; Płock|PL|52.547|19.706|0.13; Wałbrzych|PL|50.771|16.284|0.13
+Włocławek|PL|52.648|19.068|0.12; Zielona Góra|PL|51.935|15.506|0.12|w; Tarnów|PL|50.014|20.987|0.12; Dąbrowa Górnicza|PL|50.334|19.205|0.12; Gorzów Wielkopolski|PL|52.734|15.225|0.11|w
 Chorzów|PL|50.306|18.974|0.11; Kalisz|PL|51.761|18.091|0.11; Koszalin|PL|54.194|16.172|0.11; Legnica|PL|51.210|16.162|0.11; Słupsk|PL|54.464|17.029|0.10
 Jaworzno|PL|50.205|19.275|0.10; Jastrzębie-Zdrój|PL|49.955|18.575|0.10; Grudziądz|PL|53.484|18.754|0.09; Nowy Sącz|PL|49.622|20.697|0.08; Konin|PL|52.223|18.251|0.08
 Piotrków Trybunalski|PL|51.405|19.703|0.08; Inowrocław|PL|52.799|18.264|0.08; Lubin|PL|51.401|16.201|0.08; Jelenia Góra|PL|50.900|15.729|0.08; Siedlce|PL|52.168|22.290|0.08
@@ -789,8 +819,8 @@ Rużomberk|SK|49.075|19.308|0.03; Nový Jičín|CZ|49.594|18.010|0.03; Czeski Ci
 Forst|DE|51.735|14.640|0.02; Czadca|SK|49.435|18.789|0.02; Karniów|CZ|50.090|17.704|0.02; Guben|DE|51.950|14.706|0.02; Náchod|CZ|50.417|16.163|0.02
 Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   const wczytaj = (tekst, lokalne) => tekst.trim().split(/[;\n]/).map(w => {
-    const [nazwa, kraj, lat, lon, mln] = w.trim().split("|");
-    return { nazwa, kraj, lat: +lat, lon: +lon, mln: +mln, lokalne };
+    const [nazwa, kraj, lat, lon, mln, cechy = ""] = w.trim().split("|");
+    return { nazwa, kraj, lat: +lat, lon: +lon, mln: +mln, cechy, lokalne };
   });
   const WSZYSTKIE = [...wczytaj(MIASTA, false), ...wczytaj(MIASTA_LOKALNE, true)].map((m, nr) => ({ ...m, nr }));
 
@@ -840,14 +870,19 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     return norm360(Math.atan2(y, x) / RAD);
   }
 
+  /* Filtr miast: rodzaj to litera cechy (s, w, o), "PL" = tylko Polska albo "" = każde; odMln to najmniejsza wielkość. */
+  const BEZ_FILTRA = { rodzaj: "", odMln: 0 };
+  const pasuje = (m, f) => m.mln >= f.odMln && (!f.rodzaj || (f.rodzaj === "PL" ? m.kraj === "PL" : m.cechy.includes(f.rodzaj)));
+
   /** Mniejsze miasta z zasięgu, które wZasiegu pomija, bo zasięg jest duży. */
-  function zapasoweWZasiegu(miasta, od, doKm) {
-    return doKm <= LOKALNE_DO_KM ? [] : miasta.filter(m => m.lokalne && m.km >= od && m.km <= doKm);
+  function zapasoweWZasiegu(miasta, od, doKm, filtr = BEZ_FILTRA) {
+    return doKm <= LOKALNE_DO_KM || filtr.rodzaj ? [] : miasta.filter(m => m.lokalne && m.km >= od && m.km <= doKm && pasuje(m, filtr));
   }
 
   /** Miasta w odległości od-do km. Ostatni próg (20 000) oznacza brak ograniczenia. */
-  function wZasiegu(miasta, od, doKm) {
-    return miasta.filter(m => m.km >= od && (m.km <= doKm || doKm >= 20000) && (!m.lokalne || doKm <= LOKALNE_DO_KM));
+  function wZasiegu(miasta, od, doKm, filtr = BEZ_FILTRA) {
+    // Wybrany rodzaj ma być pełny, więc wtedy małe miasta widać przy każdym zasięgu.
+    return miasta.filter(m => m.km >= od && (m.km <= doKm || doKm >= 20000) && (!m.lokalne || doKm <= LOKALNE_DO_KM || filtr.rodzaj) && pasuje(m, filtr));
   }
 
   /**
@@ -938,7 +973,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
    * łamie zasady „dalsze nie niżej”. Bez wiersza nie ma podpisu. Cztery przejścia, w każdym od największych:
    * wszystkie miasta; potem, tylko tam, gdzie jest pusto, te same z luźniejszą kolejnością dla podobnych
    * odległości; gdzie nadal pusto, `zapasowe`, czyli mniejsze miasta, których normalnie nie widać;
-   * a gdzie zostały najwyżej trzy podpisy, cokolwiek się zmieści, już bez kolejności.
+   * a gdzie zostały najwyżej cztery podpisy, cokolwiek się zmieści, już bez kolejności.
    * polNapisu(m): połowa szerokości podpisu w punktach. Wynik: numer miasta -> wiersz.
    */
   const LUZ_ODLEGLOSCI = 1.6; // podobne odległości: do 1,6 raza
@@ -968,7 +1003,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     przejscie(miasta, Infinity, 1);
     przejscie(miasta, DOSC, LUZ_ODLEGLOSCI);
     przejscie(zapasowe, DOSC, LUZ_ODLEGLOSCI);
-    przejscie([...miasta, ...zapasowe], 4, Infinity);
+    przejscie([...miasta, ...zapasowe], 5, Infinity);
     return wynik;
   }
 
@@ -1322,6 +1357,11 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     w.push({ opis: "Zasięg: do 1000 km bez Rio, od 10 000 km bez Berlina", ok: ma(bliskie, "Berlin") && !ma(bliskie, "Rio de Janeiro") && ma(dalekie, "Rio de Janeiro") && !ma(dalekie, "Berlin"), szczegoly: `${bliskie.length} i ${dalekie.length} miast` });
     w.push({ opis: "Łódź widać z 5 km, a w centrum jest podana jako pominięta", ok: ma(miastaZMiejsca({ lat: 51.77, lon: 19.40 }), "Łódź") && ma(miastaTutaj({ lat: 51.77, lon: 19.47 }), "Łódź"), szczegoly: "Łódź" });
     w.push({ opis: "Małe miasta tylko przy zasięgu do 1000 km", ok: ma(bliskie, "Radom") && !ma(wZasiegu(m, 0, 1500), "Radom"), szczegoly: "Radom" });
+    const ile = c => WSZYSTKIE.filter(x => x.cechy.includes(c)), panstwa = ile("s");
+    w.push({ opis: "Filtry: 197 stolic państw, po jednej na kraj, 18 stolic województw, 23 miasta igrzysk", ok: panstwa.length === 197 && new Set(panstwa.map(x => x.kraj)).size === 197 && ile("w").length === 18 && ile("w").every(x => x.kraj === "PL") && ile("o").length === 23, szczegoly: `${panstwa.length}, ${ile("w").length}, ${ile("o").length}` });
+    const zF = (rodzaj, odMln, doKm = 20000) => wZasiegu(m, 0, doKm, { rodzaj, odMln });
+    w.push({ opis: "Filtry: małe stolice województw także przy pełnym zasięgu, wielkość i rodzaj się łączą", ok: ma(zF("w", 0), "Opole") && zF("w", 0).length === 17 && zF("s", 1).every(x => x.mln >= 1 && x.cechy.includes("s")) && ma(zF("s", 1), "Berlin") && !ma(zF("s", 1), "Berno") && zF("PL", 0).every(x => x.kraj === "PL"), szczegoly: `${zF("s", 1).length} stolic od 1 mln` });
+    w.push({ opis: "Filtry: wielkość obowiązuje też miasta wypełniające puste miejsca", ok: zapasoweWZasiegu(m, 0, 20000, { rodzaj: "", odMln: 0.1 }).every(x => x.mln >= 0.1) && !zapasoweWZasiegu(m, 0, 20000, { rodzaj: "s", odMln: 0 }).length, szczegoly: "od 100 tys." });
     w.push({ opis: "Lista miast bez powtórzeń i błędnych danych", ok: new Set(WSZYSTKIE.map(x => x.nazwa + x.kraj + x.lat)).size === WSZYSTKIE.length && WSZYSTKIE.every(x => Math.abs(x.lat) < 90 && Math.abs(x.lon) <= 180 && x.mln >= 0 && /^[A-Z]{2}$/.test(x.kraj)), szczegoly: `${WSZYSTKIE.length} miast` });
     blisko("Stożek ±5° w odległości 1000 km", polSzerokosciKm("stozek", 5, 1000), 86.8, 1, "km");
     let k3 = 0; const odwiedzone = new Set();
@@ -1362,6 +1402,9 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   const PROGI_KM = [0, 50, 100, 250, 500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000];
   const zasieg = { od: 0, do: PROGI_KM.length - 1 }; // numery progów
   // obraz: ustawienie kamery w chwili zatrzymania obrazu, null gdy obraz jest na żywo albo go nie ma
+  const PROGI_MLN = [0, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
+  const RODZAJE = { s: "stolice państw", w: "stolice województw", PL: "tylko Polska", o: "gospodarze letnich igrzysk (1896-2024)" };
+  const filtr = { rodzaj: "", odMln: 0 };
   let zamrozone = null;  // { baza, przesuniecie, srodekSuwaka, trybPrzed, dokladnosc, obraz }
   let historia = [];     // ostatnie kierunki, żeby zamrozić ten sprzed stuknięcia
 
@@ -1678,7 +1721,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     }
     const w = O.wybierzMiasta(miastaWZasiegu(), kierunek, wybor.tryb, wybor[wybor.tryb]), m = w.glowne;
     if (!m) {
-      ustaw("miasto", "Brak miast"); ustaw("kraj", ""); ustaw("odleglosc", ""); ustaw("obok", "W tę stronę nie ma miast w wybranym zasięgu.");
+      ustaw("miasto", "Brak miast"); ustaw("kraj", ""); ustaw("odleglosc", ""); ustaw("obok", `W tę stronę nie ma miast w wybranym zasięgu${opisFiltra() ? ` z filtrem: ${opisFiltra()}` : ""}.`);
       rysujMape(kierunek, [], null);
       return rysujMiasta([], null, teraz);
     }
@@ -1686,7 +1729,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     ustaw("miasto", m.nazwa);
     ustaw("odleglosc", km(m.km));
     ustaw("kraj", kraj(m.kraj));
-    ustaw("obok", polozenie(m) + (m.pasuje ? "" : wybor.tryb === "stozek" ? ", poza stożkiem" : ", poza pasem"));
+    ustaw("obok", polozenie(m) + (m.pasuje ? "" : wybor.tryb === "stozek" ? ", poza stożkiem" : ", poza pasem") + (opisFiltra() ? ` · filtr: ${opisFiltra()}` : ""));
     rysujMape(kierunek, w.wZakresie, m);
     rysujMiasta(w.wZakresie, m, teraz);
   }
@@ -1712,10 +1755,10 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   // Z kamerą dochodzą małe miasta, które wypełniają puste miejsca na obrazie. Są wtedy wszędzie:
   // pod krzyżykiem, na liście i na mapie, żeby widoki się zgadzały.
   const miastaWZasiegu = () => {
-    const l = O.wZasiegu(miasta, PROGI_KM[zasieg.od], PROGI_KM[zasieg.do]);
+    const l = O.wZasiegu(miasta, PROGI_KM[zasieg.od], PROGI_KM[zasieg.do], filtr);
     return strumien && dopelnienie.size ? [...l, ...zapasowe().filter(m => dopelnienie.has(m.nr))] : l;
   };
-  const zapasowe = () => O.zapasoweWZasiegu(miasta, PROGI_KM[zasieg.od], PROGI_KM[zasieg.do]);
+  const zapasowe = () => O.zapasoweWZasiegu(miasta, PROGI_KM[zasieg.od], PROGI_KM[zasieg.do], filtr);
 
   /** ktory: "od" lub "do". Suwaki nie mogą się minąć, więc przesuwany popycha drugi. */
   function zmienZasieg(ktory, nr) {
@@ -1734,6 +1777,27 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       el(k).setAttribute("aria-valuetext", t);
     }
     poprzedniPodpis = "";
+  }
+
+  const wielkoscSlownie = mln => mln >= 1 ? `od ${mln} mln` : `od ${mln * 1000} tys.`;
+  /** Opis działającego filtra, pusty gdy go nie ma. */
+  const opisFiltra = () => [RODZAJE[filtr.rodzaj], filtr.odMln ? wielkoscSlownie(filtr.odMln) + " mieszkańców" : ""].filter(Boolean).join(", ");
+  function zmienFiltr(zmiana) {
+    Object.assign(filtr, zmiana);
+    pokazFiltr();
+    rysuj();
+  }
+  function pokazFiltr() {
+    const nr = PROGI_MLN.indexOf(filtr.odMln), t = filtr.odMln ? wielkoscSlownie(filtr.odMln) : "bez ograniczenia";
+    for (const b of el("rodzaje").children) b.setAttribute("aria-pressed", b.dataset.rodzaj === filtr.rodzaj);
+    for (const b of el("wielkosci").children) b.setAttribute("aria-pressed", Number(b.dataset.mln) === filtr.odMln);
+    el("wielkosc").max = PROGI_MLN.length - 1;
+    el("wielkosc").value = nr;
+    el("wielkosc").setAttribute("aria-valuetext", t);
+    ustaw("wielkoscTekst", t);
+    ustaw("opisFiltra", opisFiltra() || "wszystkie");
+    el("bezFiltra").hidden = !opisFiltra();
+    poprzedniPodpis = podpisTla = "";
   }
 
   function pokazTryb() {
@@ -1894,7 +1958,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     // Wiersz tuż pod krzyżykiem jest zarezerwowany dla głównego miasta, które nie ma stałego miejsca.
     const rzedy = wiersze(wys), rezerwa = rzedy.splice(rzedy.findIndex(y => y > wys / 2), 1)[0];
     const X = x => szer / 2 + x, Y = y => wys / 2 - y;
-    const nowyUklad = [miejsce.lat.toFixed(2), miejsce.lon.toFixed(2), zasieg.od, zasieg.do, f.toFixed(1), szer, wys].join();
+    const nowyUklad = [miejsce.lat.toFixed(2), miejsce.lon.toFixed(2), zasieg.od, zasieg.do, filtr.rodzaj, filtr.odMln, f.toFixed(1), szer, wys].join();
     if (nowyUklad !== podpisUkladu) {
       podpisUkladu = nowyUklad;
       dopelnienie = new Set();
@@ -1950,7 +2014,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     el("opisObrazu").hidden = !strumien || !wKadrze;
     if (!strumien || !wKadrze) return;
     const n = wKadrze.podpisane;
-    ustaw("opisObrazu", (!wKadrze.wszystkie ? "W kadrze nie ma miast z wybranego zasięgu."
+    ustaw("opisObrazu", (!wKadrze.wszystkie ? `W kadrze nie ma miast z wybranego zasięgu${opisFiltra() ? " i filtra" : ""}.`
       : `Podpisane miasta: ${n} z ${wKadrze.wszystkie} w kadrze${n < wKadrze.wszystkie ? ", głównie największe" : ""}. Bliższe zwykle niżej, dalsze wyżej.${dopelnienie.size ? " Gdzie byłoby pusto, dochodzą mniejsze miasta z Polski i okolic." : ""} Pomarańczowe jest najbliżej ${zamrozone ? "kreski" : "krzyżyka"}, a gdy brak mu miejsca w swoim wierszu, stoi tuż pod środkiem.`)
       + ` Przerywana linia to horyzont. Kąt widzenia kamery (${O.KAT_KAMERY}°) to szacunek, więc nazwy przy brzegach mogą być przesunięte o parę stopni.`);
   }
@@ -2122,7 +2186,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       li.append(n, d, b);
       return li;
     });
-    const uwaga = !lista.length ? "Brak miast. Poszerz obszar lub zasięg albo zmień kierunek."
+    const uwaga = !lista.length ? "Brak miast. Poszerz obszar, zasięg lub filtr albo zmień kierunek."
       : pokazane.length < lista.length ? `Lista pokazuje ${MAKS_NA_LISCIE} największych z ${lista.length}.` : "";
     if (uwaga) { const li = document.createElement("li"); li.textContent = uwaga; wiersze.push(li); }
     el("lista").replaceChildren(...wiersze);
@@ -2169,6 +2233,16 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     const b = e.target.closest("button");
     if (b) { wybor[wybor.tryb] = Number(b.dataset.szer); pokazTryb(); rysuj(); }
   });
+  el("rodzaje").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) zmienFiltr({ rodzaj: filtr.rodzaj === b.dataset.rodzaj ? "" : b.dataset.rodzaj });
+  });
+  el("wielkosci").addEventListener("click", e => {
+    const b = e.target.closest("button"), mln = b && Number(b.dataset.mln);
+    if (b) zmienFiltr({ odMln: filtr.odMln === mln ? 0 : mln });
+  });
+  el("wielkosc").addEventListener("input", e => zmienFiltr({ odMln: PROGI_MLN[Number(e.target.value)] }));
+  el("bezFiltra").addEventListener("click", () => zmienFiltr({ rodzaj: "", odMln: 0 }));
   for (const k of ["od", "do"]) el(k).addEventListener("input", e => zmienZasieg(k, Number(e.target.value)));
   el("zeruj").addEventListener("click", () => zmienKorekte(0));
   el("kalibruj").addEventListener("click", () => { kompas.kalibrujPonownie(); stan = null; komunikatKalibracji(""); rysuj(); });
@@ -2186,6 +2260,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   addEventListener("hashchange", pokazTesty);
   pokazTryb();
   pokazZasieg();
+  pokazFiltr();
   pokazTesty();
 })();
 </script>

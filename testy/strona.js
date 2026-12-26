@@ -330,6 +330,37 @@ const TESTY = {
     sprawdz("Mapa: przy małym zasięgu mówi, że nie ma lądów", await p.locator("#mapa .lad").count() === 0 && (await p.tekst("opisMapy")).includes("Lądów nie rysuję"));
     sprawdz("Mapa: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
   },
+  async filtr(b) {
+    const p = await strona(b, { zgody: ["geolocation", "camera"] });
+    await p.evaluate(() => { const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md); md.getUserMedia = w => { delete w.video.facingMode; return gum(w); }; });
+    await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, ...wPionie);
+    const nacisk = s => p.locator(s).getAttribute("aria-pressed"), kropki = () => p.evaluate(() => (document.querySelector("#mapa .miasta").getAttribute("d").match(/M/g) || []).length);
+    const wszystkie = await kropki();
+    sprawdz("Filtr: na starcie wyłączony", (await p.tekst("opisFiltra")) === "wszystkie" && !(await p.tekst("obok")).includes("filtr"));
+    await p.click("#sekcjaFiltra summary");
+    await p.click('[data-rodzaj="s"]'); await p.ruch(180, 90, 500);
+    sprawdz("Filtr: stolice państw na mapie, minus Warszawa", await kropki() === 196 && wszystkie > 900, `${await kropki()} z ${wszystkie}`);
+    sprawdz("Filtr: widać go przy wyniku", (await p.tekst("obok")).includes("filtr: stolice państw") && await nacisk('[data-rodzaj="s"]') === "true", `${await p.tekst("miasto")}, ${await p.tekst("obok")}`);
+    if (process.env.ZRZUT_FILTRA) { await p.locator("#sekcjaFiltra").scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.ZRZUT_FILTRA, fullPage: true }); }
+    await p.click('[data-mln="1"]'); await p.ruch(180, 90, 300); const duze = await kropki();
+    sprawdz("Filtr: rodzaj i wielkość się łączą, suwak idzie za przyciskiem", duze > 40 && duze < 196 && await p.locator("#wielkosc").inputValue() === "5" && (await p.tekst("opisFiltra")) === "stolice państw, od 1 mln mieszkańców", `${duze}`);
+    await p.locator("#wielkosc").fill("3"); await p.ruch(180, 90, 300);
+    sprawdz("Filtr: suwak zmienia próg i gasi przycisk", (await p.tekst("wielkoscTekst")) === "od 200 tys." && await nacisk('[data-mln="1"]') === "false" && await kropki() > duze);
+    await p.locator("#wielkosc").fill("0"); await p.click('[data-rodzaj="w"]'); await p.ruch(180, 90, 300);
+    sprawdz("Filtr: 17 stolic województw bez Warszawy", await kropki() === 17, `${await kropki()}`);
+    await p.click("#kamera"); await p.ruch(180, 90, 1500);
+    const naObrazie = await p.locator("#naObrazie [data-nr] text").allTextContents();
+    sprawdz("Filtr: na obrazie tylko pasujące miasta", naObrazie.length > 0 && naObrazie.every(t => /^(Kraków|Wrocław|Gdańsk|Poznań|Szczecin|Łódź|Lublin|Katowice|Białystok|Bydgoszcz|Toruń|Gorzów Wielkopolski|Zielona Góra|Opole|Rzeszów|Kielce|Olsztyn) /.test(t)), naObrazie.join(", "));
+    await p.click("#zamroz"); await p.click("#nastepne");
+    sprawdz("Filtr: następne miasto też z filtra", ["Katowice", "Opole", "Wrocław", "Łódź", "Kraków", "Kielce"].includes(await p.tekst("miasto")), await p.tekst("miasto"));
+    await p.click("#zamroz"); await p.click('[data-rodzaj="w"]'); await p.ruch(180, 90, 400);
+    sprawdz("Filtr: drugie stuknięcie wyłącza", (await p.tekst("opisFiltra")) === "wszystkie" && await nacisk('[data-rodzaj="w"]') === "false" && !(await p.locator("#bezFiltra").isVisible()));
+    await p.click('[data-rodzaj="w"]'); await p.click('[data-mln="5"]'); await p.ruch(180, 90, 400);
+    sprawdz("Filtr: bez pasujących miast mówi dlaczego", (await p.tekst("miasto")) === "Brak miast" && (await p.tekst("obok")).includes("stolice województw, od 5 mln"), await p.tekst("obok"));
+    await p.click("#bezFiltra"); await p.ruch(180, 90, 400);
+    sprawdz("Filtr: „Wyłącz filtr” przywraca wszystkie", await kropki() >= wszystkie && (await p.tekst("opisFiltra")) === "wszystkie");
+    sprawdz("Filtr: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
+  },
   async odmowy(b) {
     const [ruch, miejsce, kompas, brak] = await Promise.all([
       strona(b, { czujniki: "denied" }), strona(b, { zgody: [] }), strona(b), strona(b)]);
