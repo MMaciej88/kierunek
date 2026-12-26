@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<!-- Strona nie może się z niczym łączyć ani niczego doczytać. 'unsafe-inline' dotyczy tylko
+     kodu w tym pliku; strona nie wstawia do HTML żadnych danych z zewnątrz. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kierunek</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --tlo: #f5f7f8; --tekst: #10202b; --cichy: #4d606c; --linia: #b9c6cd; --akcent: #b23a00; --pole: #e4eaed;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --tlo: #0c161d; --tekst: #eef4f7; --cichy: #9db0bb; --linia: #3a4c57; --akcent: #ff9a4d; --pole: #1b2a34; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.niewidoczne { visibility: hidden; }
+body {
+  margin: 0 auto; max-width: 34rem; min-height: 100vh; background: var(--tlo); color: var(--tekst);
+  font: 1rem/1.4 -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+}
+h1, h2, p, ul { margin: 0; padding: 0; }
+h1 { font-size: 2rem; margin: 18vh 0 .75rem; }
+h2 { font-size: 1rem; margin-top: 1.5rem; }
+p + p { margin-top: .6rem; }
+.cichy { color: var(--cichy); font-size: .9rem; }
+button {
+  font: inherit; font-weight: 600; min-height: 2.9rem; padding: 0 1rem; border: 0; border-radius: .6rem;
+  background: var(--pole); color: var(--tekst); touch-action: manipulation;
+}
+button:active { opacity: .6; }
+button:focus-visible { outline: 3px solid var(--akcent); outline-offset: 2px; }
+.glowny { background: var(--akcent); color: var(--tlo); width: 100%; font-size: 1.15rem; min-height: 3.4rem; margin: 1.5rem 0 1rem; }
+.komunikat { border-left: 4px solid var(--akcent); background: var(--pole); padding: .75rem 1rem; margin: 0 0 1rem; }
+.komunikat button { background: var(--tlo); margin-top: .6rem; }
+.kierunek { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+#stopnie { font-size: 3.2rem; font-weight: 700; line-height: 1.1; }
+#dokladnosc { text-align: right; }
+#wskazowka { min-height: 2.6rem; margin-top: .25rem; }
+#wynik { margin-top: .75rem; min-height: 7.2rem; }
+#miasto { font-size: 2.2rem; font-weight: 700; line-height: 1.15; color: var(--akcent); overflow-wrap: anywhere; }
+#odleglosc { font-size: 1.5rem; font-weight: 600; }
+svg { display: block; width: 100%; height: auto; margin-top: .25rem; }
+svg text { font-size: 11px; fill: var(--tekst); }
+svg .skala { fill: var(--cichy); }
+svg .os { stroke: var(--linia); stroke-width: 2; }
+svg .kreska { stroke: var(--linia); }
+svg .kropka { fill: var(--tekst); }
+svg .wybrane { fill: var(--akcent); font-weight: 700; }
+#lista { list-style: none; margin-top: .25rem; }
+#lista li { display: grid; grid-template-columns: 1fr auto; padding: .35rem 0; border-bottom: 1px solid var(--linia); }
+#lista .cichy { grid-column: 1 / -1; }
+#lista .wybrane { color: var(--akcent); font-weight: 700; }
+.przyciski { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: .6rem 0; }
+.szerokie { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .6rem; }
+.szerokie button { padding: 0 .4rem; }
+#testy li { list-style: none; padding: .4rem 0; border-bottom: 1px solid var(--linia); }
+</style>
+</head>
+<body>
+
+<main id="ekranStart">
+  <h1>Kierunek</h1>
+  <p>Wyceluj telefonem i zobacz, jakie miasta leżą w tę stronę.</p>
+  <button id="start" class="glowny">Start</button>
+  <div id="bladStart" class="komunikat" role="alert" hidden></div>
+  <p class="cichy">iPhone zapyta o czujniki ruchu i lokalizację. Te dane zostają w telefonie.</p>
+</main>
+
+<main id="ekranKompas" hidden>
+  <div id="bladMiejsca" class="komunikat" role="alert" hidden>
+    <p id="bladMiejscaTekst"></p>
+    <button id="ponowMiejsce">Spróbuj ponownie</button>
+  </div>
+  <div class="kierunek">
+    <div id="stopnie">—</div>
+    <div id="dokladnosc" class="cichy"></div>
+  </div>
+  <div id="strona" class="cichy"></div>
+  <p id="wskazowka"></p>
+
+  <section id="wynik">
+    <div id="miasto"></div>
+    <div id="odleglosc"></div>
+    <div id="obok" class="cichy"></div>
+  </section>
+
+  <section id="sekcjaLinii" class="niewidoczne">
+    <h2>Na linii, do 300 km w bok</h2>
+    <svg id="wykres" viewBox="0 0 360 128" role="img" aria-label="Linia po powierzchni Ziemi od Ciebie do 20 000 km, z miastami po drodze"></svg>
+  </section>
+
+  <h2>Korekta kompasu: <span id="korekta"></span></h2>
+  <div class="przyciski" id="przyciskiKorekty">
+    <button data-o="-5">−5°</button><button data-o="-1">−1°</button><button data-o="1">+1°</button><button data-o="5">+5°</button>
+  </div>
+  <div class="szerokie">
+    <button id="zeruj">Wyzeruj korektę</button>
+    <button id="kalibruj">Skalibruj ponownie</button>
+  </div>
+  <p id="polnoc" class="cichy"></p>
+
+  <section id="sekcjaListy" hidden>
+    <h2>Miasta na linii</h2>
+    <ul id="lista"></ul>
+  </section>
+</main>
+
+<main id="ekranTestow" hidden>
+  <h2>Testy obliczeń</h2>
+  <ul id="testy"></ul>
+</main>
+
+<!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
+<script>
+"use strict";
+const Obliczenia = (() => {
+  const RAD = Math.PI / 180;
+  const PROMIEN_KM = 6371.0088;               // średni promień Ziemi
+  const POL_OBWODU_KM = Math.PI * PROMIEN_KM; // do przeciwległego punktu globu
+
+  const norm360 = a => ((a % 360) + 360) % 360;
+  /** Najkrótszy obrót od b do a, w zakresie -180..180 (plus = w prawo). */
+  const roznica = (a, b) => norm360(a - b + 180) - 180;
+
+  /* ---- Geometria na kuli ---- */
+
+  function odlegloscKm(a, b) {
+    const f1 = a.lat * RAD, f2 = b.lat * RAD, dl = (b.lon - a.lon) * RAD;
+    const h = Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2;
+    return 2 * PROMIEN_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  /** Kierunek startu najkrótszej drogi z a do b, od północy geograficznej. */
+  function azymut(a, b) {
+    const f1 = a.lat * RAD, f2 = b.lat * RAD, dl = (b.lon - a.lon) * RAD;
+    return norm360(Math.atan2(
+      Math.sin(dl) * Math.cos(f2),
+      Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / RAD);
+  }
+
+  /** Położenie miasta względem linii: ile km wzdłuż niej i ile w bok (plus = w prawo). */
+  function wzgledemLinii(km, azymutMiasta, kierunek) {
+    const d = km / PROMIEN_KM, k = roznica(azymutMiasta, kierunek) * RAD;
+    return {
+      wzdluzKm: PROMIEN_KM * Math.atan2(Math.sin(d) * Math.cos(k), Math.cos(d)),
+      wBokKm: PROMIEN_KM * Math.asin(Math.sin(d) * Math.sin(k))
+    };
+  }
+
+  /* ---- Położenie telefonu ---- */
+
+  /**
+   * Obrót Z(alpha) X(beta) Y(gamma) ze specyfikacji W3C. Azymuty są liczone w układzie
+   * żyroskopu, którego "północ" na iPhonie jest przypadkowa. Poprawia to nowyKompas().
+   */
+  function polozenieTelefonu(alpha, beta, gamma) {
+    const sa = Math.sin(alpha * RAD), ca = Math.cos(alpha * RAD);
+    const sb = Math.sin(beta * RAD), cb = Math.cos(beta * RAD);
+    const sg = Math.sin(gamma * RAD), cg = Math.cos(gamma * RAD);
+    // Tylna kamera patrzy wzdłuż osi -Z telefonu: składowe wschód, północ, góra.
+    const wschod = -(ca * sg + sa * sb * cg), polnoc = -(sa * sg - ca * sb * cg), gora = -cb * cg;
+    return {
+      azymutKamery: norm360(Math.atan2(wschod, polnoc) / RAD),
+      wzniesienieKamery: Math.asin(Math.max(-1, Math.min(1, gora))) / RAD,
+      azymutGory: norm360(Math.atan2(-sa * cb, ca * cb) / RAD),
+      wzniesienieGory: Math.asin(Math.max(-1, Math.min(1, sb))) / RAD,
+      ekranWGore: cb * cg
+    };
+  }
+
+  /**
+   * Łączy kompas z żyroskopem. iPhone podaje kierunek magnetyczny górnej krawędzi, a ten
+   * jest pewny tylko, gdy telefon nie stoi pionowo. Dlatego przy pochylonym i nieruchomym
+   * telefonie mierzymy przesunięcie żyroskopu względem kompasu, a w pionie go używamy.
+   */
+  function nowyKompas() {
+    const POTRZEBNE = 15, ODSTEP_MS = 50, SPOKOJ_MS = 400;
+    let przesuniecie, probki, odstajace, wzorzec, wzorzecOd, ostatniaProbka, skalibrowanoO;
+    function kalibrujPonownie() {
+      przesuniecie = null; probki = 0; odstajace = 0; wzorzec = null;
+      wzorzecOd = 0; ostatniaProbka = -Infinity; skalibrowanoO = null;
+    }
+    kalibrujPonownie();
+
+    /** o: alpha, beta, gamma, kompas (stopnie), dokladnosc (stopnie, <0 = brak), czas (ms) */
+    function pomiar(o) {
+      const p = polozenieTelefonu(o.alpha, o.beta, o.gamma);
+      const pochylony = Math.abs(p.wzniesienieGory) <= 45 && p.ekranWGore >= 0.6;
+      if (wzorzec === null || Math.abs(roznica(p.azymutGory, wzorzec)) > 4) {
+        wzorzec = p.azymutGory; wzorzecOd = o.czas;
+      }
+      const spokojny = o.czas - wzorzecOd >= SPOKOJ_MS;
+      if (pochylony && spokojny && o.dokladnosc >= 0 && o.czas - ostatniaProbka >= ODSTEP_MS) {
+        ostatniaProbka = o.czas;
+        const nowe = roznica(o.kompas, p.azymutGory);
+        const odchylka = przesuniecie === null ? 0 : roznica(nowe, przesuniecie);
+        if (Math.abs(odchylka) > 25) {
+          // Pojedynczy skok ignorujemy; trwały oznacza, że żyroskop zmienił układ.
+          if (++odstajace >= 10) { przesuniecie = nowe; probki = 1; odstajace = 0; skalibrowanoO = null; }
+        } else {
+          odstajace = 0; probki++;
+          przesuniecie = przesuniecie === null ? nowe
+            : roznica(przesuniecie + odchylka * Math.max(1 / probki, 0.03), 0);
+          if (probki >= POTRZEBNE) skalibrowanoO = o.czas;
+        }
+      }
+      const gotowy = skalibrowanoO !== null;
+      return {
+        gotowy, pochylony,
+        kierunekMagnetyczny: gotowy ? norm360(p.azymutKamery + przesuniecie) : null,
+        wzniesienie: p.wzniesienieKamery,
+        odKalibracjiMs: gotowy ? o.czas - skalibrowanoO : null
+      };
+    }
+    return { pomiar, kalibrujPonownie };
+  }
+
+  /* ---- Północ magnetyczna a geograficzna: World Magnetic Model 2025 (NOAA/BGS) ----
+     Ważny do końca 2029 r. Wiersz: n m g h zmiana_g zmiana_h (nT, nT/rok). */
+  const WMM_OD = 2025, WMM_DO = 2030;
+  const WMM = `
+1 0 -29351.8 0.0 12.0 0.0; 1 1 -1410.8 4545.4 9.7 -21.5; 2 0 -2556.6 0.0 -11.6 0.0; 2 1 2951.1 -3133.6 -5.2 -27.7
+2 2 1649.3 -815.1 -8.0 -12.1; 3 0 1361.0 0.0 -1.3 0.0; 3 1 -2404.1 -56.6 -4.2 4.0; 3 2 1243.8 237.5 0.4 -0.3
+3 3 453.6 -549.5 -15.6 -4.1; 4 0 895.0 0.0 -1.6 0.0; 4 1 799.5 278.6 -2.4 -1.1; 4 2 55.7 -133.9 -6.0 4.1
+4 3 -281.1 212.0 5.6 1.6; 4 4 12.1 -375.6 -7.0 -4.4; 5 0 -233.2 0.0 0.6 0.0; 5 1 368.9 45.4 1.4 -0.5
+5 2 187.2 220.2 0.0 2.2; 5 3 -138.7 -122.9 0.6 0.4; 5 4 -142.0 43.0 2.2 1.7; 5 5 20.9 106.1 0.9 1.9
+6 0 64.4 0.0 -0.2 0.0; 6 1 63.8 -18.4 -0.4 0.3; 6 2 76.9 16.8 0.9 -1.6; 6 3 -115.7 48.8 1.2 -0.4
+6 4 -40.9 -59.8 -0.9 0.9; 6 5 14.9 10.9 0.3 0.7; 6 6 -60.7 72.7 0.9 0.9; 7 0 79.5 0.0 -0.0 0.0
+7 1 -77.0 -48.9 -0.1 0.6; 7 2 -8.8 -14.4 -0.1 0.5; 7 3 59.3 -1.0 0.5 -0.8; 7 4 15.8 23.4 -0.1 0.0
+7 5 2.5 -7.4 -0.8 -1.0; 7 6 -11.1 -25.1 -0.8 0.6; 7 7 14.2 -2.3 0.8 -0.2; 8 0 23.2 0.0 -0.1 0.0
+8 1 10.8 7.1 0.2 -0.2; 8 2 -17.5 -12.6 0.0 0.5; 8 3 2.0 11.4 0.5 -0.4; 8 4 -21.7 -9.7 -0.1 0.4
+8 5 16.9 12.7 0.3 -0.5; 8 6 15.0 0.7 0.2 -0.6; 8 7 -16.8 -5.2 -0.0 0.3; 8 8 0.9 3.9 0.2 0.2
+9 0 4.6 0.0 -0.0 0.0; 9 1 7.8 -24.8 -0.1 -0.3; 9 2 3.0 12.2 0.1 0.3; 9 3 -0.2 8.3 0.3 -0.3
+9 4 -2.5 -3.3 -0.3 0.3; 9 5 -13.1 -5.2 0.0 0.2; 9 6 2.4 7.2 0.3 -0.1; 9 7 8.6 -0.6 -0.1 -0.2
+9 8 -8.7 0.8 0.1 0.4; 9 9 -12.9 10.0 -0.1 0.1; 10 0 -1.3 0.0 0.1 0.0; 10 1 -6.4 3.3 0.0 0.0
+10 2 0.2 0.0 0.1 -0.0; 10 3 2.0 2.4 0.1 -0.2; 10 4 -1.0 5.3 -0.0 0.1; 10 5 -0.6 -9.1 -0.3 -0.1
+10 6 -0.9 0.4 0.0 0.1; 10 7 1.5 -4.2 -0.1 0.0; 10 8 0.9 -3.8 -0.1 -0.1; 10 9 -2.7 0.9 -0.0 0.2
+10 10 -3.9 -9.1 -0.0 -0.0; 11 0 2.9 0.0 0.0 0.0; 11 1 -1.5 0.0 -0.0 -0.0; 11 2 -2.5 2.9 0.0 0.1
+11 3 2.4 -0.6 0.0 -0.0; 11 4 -0.6 0.2 0.0 0.1; 11 5 -0.1 0.5 -0.1 -0.0; 11 6 -0.6 -0.3 0.0 -0.0
+11 7 -0.1 -1.2 -0.0 0.1; 11 8 1.1 -1.7 -0.1 -0.0; 11 9 -1.0 -2.9 -0.1 0.0; 11 10 -0.2 -1.8 -0.1 0.0
+11 11 2.6 -2.3 -0.1 0.0; 12 0 -2.0 0.0 0.0 0.0; 12 1 -0.2 -1.3 0.0 -0.0; 12 2 0.3 0.7 -0.0 0.0
+12 3 1.2 1.0 -0.0 -0.1; 12 4 -1.3 -1.4 -0.0 0.1; 12 5 0.6 -0.0 -0.0 -0.0; 12 6 0.6 0.6 0.1 -0.0
+12 7 0.5 -0.1 -0.0 -0.0; 12 8 -0.1 0.8 0.0 0.0; 12 9 -0.4 0.1 0.0 -0.0; 12 10 -0.2 -1.0 -0.1 -0.0
+12 11 -1.3 0.1 -0.0 0.0; 12 12 -0.7 0.2 -0.1 -0.1`.trim().split(/[;\n]/).map(w => w.trim().split(/\s+/).map(Number));
+
+  function rokDziesietny(data) {
+    const r = data.getUTCFullYear(), p = Date.UTC(r, 0, 1);
+    return r + (data.getTime() - p) / (Date.UTC(r + 1, 0, 1) - p);
+  }
+
+  /** Deklinacja w stopniach: ile dodać do kierunku magnetycznego, by dostać geograficzny. */
+  function deklinacja(lat, lon, rok) {
+    const f = Math.max(-89.99, Math.min(89.99, lat)) * RAD, l = lon * RAD, dt = rok - WMM_OD;
+    // Szerokość geodezyjna (GPS) -> geocentryczna, elipsoida WGS84, poziom morza.
+    const a = 6378.137, e2 = 0.00669437999014;
+    const N = a / Math.sqrt(1 - e2 * Math.sin(f) ** 2);
+    const x = N * Math.cos(f), z = N * (1 - e2) * Math.sin(f), r = Math.hypot(x, z);
+    const s = z / r, c = x / r;
+    // Wielomiany Legendre'a (normalizacja Schmidta) i ich pochodne po szerokości.
+    const P = [[1]], D = [[0]];
+    for (let n = 1; n <= 12; n++) {
+      P[n] = []; D[n] = [];
+      for (let m = 0; m < n; m++) {
+        const k = Math.sqrt((n - 1) ** 2 - m * m), q = Math.sqrt(n * n - m * m);
+        const p2 = m <= n - 2 ? P[n - 2][m] : 0, d2 = m <= n - 2 ? D[n - 2][m] : 0;
+        P[n][m] = ((2 * n - 1) * s * P[n - 1][m] - k * p2) / q;
+        D[n][m] = ((2 * n - 1) * (c * P[n - 1][m] + s * D[n - 1][m]) - k * d2) / q;
+      }
+      const w = n === 1 ? 1 : Math.sqrt(1 - 1 / (2 * n));
+      P[n][n] = w * c * P[n - 1][n - 1];
+      D[n][n] = w * (c * D[n - 1][n - 1] - s * P[n - 1][n - 1]);
+    }
+    let X = 0, Y = 0, Z = 0;
+    for (const [n, m, g0, h0, dg, dh] of WMM) {
+      const g = g0 + dt * dg, h = h0 + dt * dh, q = (6371.2 / r) ** (n + 2);
+      const cm = Math.cos(m * l), sm = Math.sin(m * l);
+      X -= q * (g * cm + h * sm) * D[n][m];
+      Y += q * m * (g * sm - h * cm) * P[n][m] / c;
+      Z -= q * (n + 1) * (g * cm + h * sm) * P[n][m];
+    }
+    const psi = Math.atan2(s, c) - f;
+    return Math.atan2(Y, X * Math.cos(psi) - Z * Math.sin(psi)) / RAD;
+  }
+
+  /* ---- Miasta: nazwa|szerokość|długość|mln mieszkańców. Dane: GeoNames, CC BY 4.0 ---- */
+  const MIASTA = `
+Warszawa|52.23|21.01|1.70; Kraków|50.06|19.94|0.82; Wrocław|51.10|17.03|0.67; Gdańsk|54.35|18.65|0.49
+Poznań|52.41|16.93|0.54; Szczecin|53.43|14.55|0.40; Łódź|51.77|19.47|0.64; Berlin|52.52|13.41|3.43
+Hamburg|53.55|9.99|1.97; Monachium|48.14|11.58|1.51; Frankfurt|50.12|8.68|0.65; Londyn|51.51|-0.13|8.96
+Dublin|53.33|-6.25|1.02; Paryż|48.85|2.35|2.14; Lyon|45.75|4.85|0.52; Madryt|40.42|-3.70|3.26
+Barcelona|41.39|2.16|1.69; Lizbona|38.73|-9.15|0.52; Rzym|41.89|12.51|2.32; Neapol|40.85|14.27|0.91
+Zurych|47.37|8.55|0.42; Wiedeń|48.21|16.37|1.69; Praga|50.09|14.42|1.17; Budapeszt|47.50|19.04|1.74
+Amsterdam|52.37|4.89|0.74; Bruksela|50.85|4.35|1.02; Kopenhaga|55.68|12.57|1.15; Oslo|59.91|10.75|1.08
+Tromsø|69.65|18.96|0.04; Sztokholm|59.33|18.07|1.52; Helsinki|60.17|24.94|0.66; Tallinn|59.44|24.75|0.39
+Ryga|56.95|24.11|0.74; Wilno|54.69|25.28|0.54; Reykjavik|64.14|-21.90|0.12; Mińsk|53.90|27.57|1.74
+Kijów|50.45|30.52|2.95; Lwów|49.84|24.02|0.72; Charków|49.98|36.25|1.42; Bukareszt|44.43|26.11|1.88
+Sofia|42.70|23.32|1.15; Belgrad|44.80|20.47|1.27; Zagrzeb|45.81|15.98|0.66; Ateny|37.98|23.73|0.66
+Moskwa|55.75|37.62|10.38; Petersburg|59.94|30.31|5.35; Kazań|55.79|49.12|1.24; Jekaterynburg|56.86|60.62|1.50
+Nowosybirsk|55.02|82.93|1.61; Irkuck|52.30|104.29|0.62; Jakuck|62.03|129.72|0.24; Władywostok|43.11|131.87|0.60
+Murmańsk|68.97|33.10|0.30; Magadan|59.56|150.80|0.09; Stambuł|41.01|28.95|15.70; Ankara|39.92|32.85|3.52
+Tbilisi|41.69|44.83|1.05; Erywań|40.18|44.51|1.14; Baku|40.38|49.89|2.35; Tel Awiw|32.08|34.78|0.43
+Bejrut|33.89|35.50|1.92; Damaszek|33.51|36.29|1.57; Amman|31.96|35.95|1.28; Bagdad|33.34|44.40|7.22
+Teheran|35.69|51.42|7.15; Rijad|24.69|46.72|4.21; Kuwejt|29.37|47.97|0.06; Doha|25.29|51.53|0.34
+Dubaj|25.08|55.31|3.79; Sana|15.35|44.21|1.94; Astana|51.18|71.45|1.54; Ałmaty|43.25|76.91|1.98
+Taszkent|41.26|69.22|1.98; Aszchabad|37.95|58.38|1.03; Kabul|34.53|69.17|4.43; Karaczi|24.86|67.01|11.62
+Delhi|28.65|77.23|11.03; Mumbaj|19.07|72.88|12.69; Bengaluru|12.97|77.59|8.50; Ćennaj|13.09|80.28|4.68
+Kolkata|22.56|88.36|4.63; Hajdarabad|17.38|78.46|6.99; Kolombo|6.94|79.85|0.65; Katmandu|27.70|85.32|1.44
+Dhaka|23.71|90.41|10.36; Pekin|39.91|116.40|18.96; Szanghaj|31.22|121.46|24.87; Kanton|23.12|113.25|16.10
+Chongqing|29.56|106.56|7.46; Chengdu|30.67|104.07|13.57; Wuhan|30.58|114.27|10.39; Xi'an|34.26|108.93|9.60
+Harbin|45.75|126.65|5.24; Urumczi|43.80|87.60|3.03; Lhasa|29.65|91.10|0.12; Hongkong|22.28|114.17|7.40
+Tajpej|25.05|121.53|7.87; Ułan Bator|47.91|106.88|0.84; Seul|37.57|126.98|10.35; Pusan|35.10|129.03|3.29
+Pjongjang|39.03|125.75|3.22; Tokio|35.69|139.69|9.73; Osaka|34.69|135.50|2.75; Sapporo|43.07|141.35|1.97
+Rangun|16.81|96.16|4.48; Bangkok|13.75|100.50|5.10; Phnom Penh|11.56|104.92|1.57; Hanoi|21.02|105.84|8.05
+Ho Chi Minh|10.82|106.63|14.00; Kuala Lumpur|3.14|101.69|1.45; Singapur|1.29|103.85|5.64; Dżakarta|-6.21|106.85|8.54
+Surabaja|-7.25|112.75|3.02; Makasar|-5.15|119.43|1.47; Manila|14.60|120.98|1.60; Port Moresby|-9.48|147.15|0.28
+Sydney|-33.87|151.21|5.64; Melbourne|-37.81|144.96|5.44; Brisbane|-27.47|153.03|2.78; Perth|-31.95|115.86|2.38
+Adelaide|-34.93|138.60|1.47; Darwin|-12.46|130.84|0.14; Auckland|-36.85|174.76|1.55; Christchurch|-43.53|172.63|0.42
+Papeete|-17.53|-149.57|0.03; Honolulu|21.31|-157.86|0.35; Kair|30.06|31.25|9.61; Aleksandria|31.20|29.92|5.26
+Trypolis|32.89|13.19|1.30; Tunis|36.82|10.17|0.69; Algier|36.73|3.09|2.36; Casablanca|33.59|-7.61|3.67
+Nawakszut|18.09|-15.98|1.18; Dakar|14.69|-17.44|2.65; Bamako|12.61|-7.98|4.23; Abidżan|5.35|-4.00|6.32
+Akra|5.56|-0.20|1.96; Lagos|6.45|3.39|15.39; Ndżamena|12.11|15.04|1.36; Chartum|15.55|32.53|1.97
+Addis Abeba|9.02|38.75|3.86; Mogadiszu|2.04|45.34|2.59; Nairobi|-1.28|36.82|4.40; Kampala|0.32|32.58|1.68
+Dar es Salaam|-6.82|39.27|5.38; Kinszasa|-4.33|15.31|16.00; Luanda|-8.84|13.23|2.78; Lusaka|-15.41|28.29|2.21
+Harare|-17.83|31.05|1.54; Maputo|-25.97|32.58|1.25; Antananarywa|-18.91|47.54|1.35; Johannesburg|-26.20|28.04|9.42
+Kapsztad|-33.93|18.42|4.77; Windhuk|-22.56|17.08|0.39; Nowy Jork|40.71|-74.01|8.80; Los Angeles|34.05|-118.24|3.82
+Chicago|41.85|-87.65|2.66; Houston|29.76|-95.36|2.31; Miami|25.77|-80.19|0.49; Atlanta|33.75|-84.39|0.51
+Waszyngton|38.90|-77.04|0.69; Boston|42.36|-71.06|0.65; San Francisco|37.77|-122.42|0.83; Seattle|47.61|-122.33|0.78
+Denver|39.74|-104.98|0.73; Anchorage|61.22|-149.90|0.29; Nowy Orlean|29.95|-90.08|0.36; Toronto|43.71|-79.40|2.79
+Montreal|45.51|-73.59|1.76; Vancouver|49.25|-123.12|0.66; Calgary|51.05|-114.09|1.31; St. John's|47.56|-52.71|0.11
+Nuuk|64.18|-51.72|0.01; Meksyk|19.43|-99.13|12.29; Guadalajara|20.68|-103.35|1.39; Monterrey|25.68|-100.32|1.14
+Gwatemala|14.64|-90.51|0.99; Panama|8.99|-79.52|0.41; Hawana|23.13|-82.38|2.16; San Juan|18.47|-66.11|0.42
+Bogota|4.61|-74.08|7.67; Caracas|10.49|-66.88|3.00; Quito|-0.23|-78.52|2.78; Lima|-12.04|-77.03|7.74
+La Paz|-16.50|-68.15|2.00; Asunción|-25.29|-57.65|1.48; Santiago|-33.46|-70.65|4.84; Punta Arenas|-53.16|-70.91|0.12
+Buenos Aires|-34.61|-58.38|2.89; Córdoba|-31.41|-64.19|2.11; Ushuaia|-54.81|-68.32|0.06; Montevideo|-34.90|-56.19|1.27
+São Paulo|-23.55|-46.64|12.40; Rio de Janeiro|-22.91|-43.18|6.75; Brasília|-15.78|-47.93|2.21; Salvador|-12.98|-38.49|2.71
+Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`.trim().split(/[;\n]/).map(w => {
+    const [nazwa, lat, lon, mln] = w.trim().split("|");
+    return { nazwa, lat: +lat, lon: +lon, mln: +mln };
+  });
+
+  const ZA_BLISKO_KM = 25; // będąc w mieście, kierunek do jego środka nic nie mówi
+
+  function miastaZMiejsca(miejsce) {
+    return MIASTA.map(m => ({ ...m, km: odlegloscKm(miejsce, m), azymut: azymut(miejsce, m) }))
+      .filter(m => m.km >= ZA_BLISKO_KM);
+  }
+
+  function najblizszeKierunkowi(miasta, kierunek) {
+    let wynik = null;
+    for (const m of miasta) {
+      const obok = roznica(m.azymut, kierunek);
+      if (!wynik || Math.abs(obok) < Math.abs(wynik.obok)) wynik = { ...m, obok };
+    }
+    return wynik;
+  }
+
+  function miastaNaLinii(miasta, kierunek, maksWBokKm) {
+    return miasta.map(m => ({ ...m, ...wzgledemLinii(m.km, m.azymut, kierunek) }))
+      .filter(m => m.wzdluzKm > 0 && Math.abs(m.wBokKm) <= maksWBokKm)
+      .sort((a, b) => a.km - b.km);
+  }
+
+  /* ---- Testy ---- */
+  function testy() {
+    const w = [];
+    const blisko = (opis, jest, ma, tol, jedn) => w.push({
+      opis, ok: Math.abs(jedn === "°" ? roznica(jest, ma) : jest - ma) <= tol,
+      szczegoly: `jest ${jest.toFixed(1)} ${jedn}, ma być ${ma} ± ${tol} ${jedn}`
+    });
+    const WAW = { lat: 52.23, lon: 21.01 }, RIO = { lat: -22.91, lon: -43.18 };
+    blisko("Warszawa-Rio: odległość", odlegloscKm(WAW, RIO), 10400, 25, "km");
+    blisko("Warszawa-Rio: azymut", azymut(WAW, RIO), 236, 0.5, "°");
+    blisko("Telefon pionowo, kamera na północ", polozenieTelefonu(0, 90, 0).azymutKamery, 0, 0.1, "°");
+    blisko("Telefon pionowo, kamera na wschód", polozenieTelefonu(270, 90, 0).azymutKamery, 90, 0.1, "°");
+    blisko("Odchylony za pion (110°), nadal wschód", polozenieTelefonu(270, 110, 0).azymutKamery, 90, 0.1, "°");
+    blisko("Poziomo (na boku), kamera na wschód", polozenieTelefonu(0, 0, -90).azymutKamery, 90, 0.1, "°");
+
+    // Żyroskop przesunięty o 100°: kalibracja przy pochyleniu, potem pion i obrót o 50° w prawo.
+    const k = nowyKompas(); let t = 0, stan;
+    for (; t < 2000; t += 20) stan = k.pomiar({ alpha: 100, beta: 35, gamma: 0, kompas: 0, dokladnosc: 10, czas: t });
+    blisko("Kalibracja przy pochyleniu", stan.gotowy ? stan.kierunekMagnetyczny : NaN, 0, 0.1, "°");
+    for (let i = 0; i <= 50; i++, t += 20)
+      stan = k.pomiar({ alpha: 100 - i, beta: 90, gamma: 0, kompas: 180, dokladnosc: 10, czas: t });
+    blisko("W pionie prowadzi żyroskop", stan.kierunekMagnetyczny, 50, 0.1, "°");
+
+    // Wartości wzorcowe z niezależnej implementacji WMM2025 (pygeomag).
+    blisko("Deklinacja: Warszawa 2027", deklinacja(52.2297, 21.0122, 2027), 7.06, 0.05, "°");
+    blisko("Deklinacja: Rio 2028,5", deklinacja(-22.9, -43.2, 2028.5), -23.04, 0.05, "°");
+
+    const m = miastaZMiejsca(WAW);
+    const n = najblizszeKierunkowi(m, 236.18);
+    w.push({ opis: "Z Warszawy w kierunku 236,18° jest Rio", ok: n.nazwa === "Rio de Janeiro", szczegoly: n.nazwa });
+    const l = miastaNaLinii(m, 236.18, 300);
+    w.push({ opis: "Rio leży na tej linii", ok: l.some(x => x.nazwa === "Rio de Janeiro"), szczegoly: l.map(x => x.nazwa).join(", ") });
+    w.push({ opis: "W Warszawie nie pokazuje Warszawy", ok: !m.some(x => x.nazwa === "Warszawa"), szczegoly: `${m.length} z ${MIASTA.length} miast` });
+    return w;
+  }
+
+  return { WMM_DO, POL_OBWODU_KM, norm360, roznica, nowyKompas, deklinacja, rokDziesietny,
+    miastaZMiejsca, najblizszeKierunkowi, miastaNaLinii, testy };
+})();
+</script>
+
+<!-- ===================== WYŚWIETLANIE: czujniki, ekran, pamięć korekty ===================== -->
+<script>
+"use strict";
+(() => {
+  const O = Obliczenia;
+  const el = id => document.getElementById(id);
+  const KLUCZ = "kierunek.korekta"; // jedyna rzecz zapisywana w telefonie
+  const NA_LINII_KM = 300, ODSWIEZANIE_MS = 100;
+
+  const kompas = O.nowyKompas();
+  let stan = null, dokladnosc = -1, miasta = null, deklinacja = null;
+  let korekta = wczytajKorekte(), obserwacja = null, zegarCzujnikow = 0, zegarEkranu = 0;
+
+  /* ---- Pomocnicze ---- */
+  const zl = (ile, x) => x.toLocaleString("pl-PL", { minimumFractionDigits: ile, maximumFractionDigits: ile });
+  const km = x => (x >= 1000 ? Math.round(x / 10) * 10 : Math.round(x)).toLocaleString("pl-PL", { useGrouping: true }) + " km";
+  const strona = x => x < 0 ? "w lewo" : "w prawo";
+  const ustaw = (id, tekst) => { const e = el(id); if (e.textContent !== tekst) e.textContent = tekst; };
+  const STRONY = ["północ", "północny wschód", "wschód", "południowy wschód", "południe", "południowy zachód", "zachód", "północny zachód"];
+
+  function wczytajKorekte() {
+    try {
+      const x = Number(localStorage.getItem(KLUCZ));
+      return Number.isFinite(x) && Math.abs(x) <= 180 ? Math.round(x) : 0;
+    } catch { return 0; }
+  }
+  function zmienKorekte(x) {
+    korekta = O.roznica(x, 0);
+    let zapisana = true;
+    try { localStorage.setItem(KLUCZ, String(korekta)); } catch { zapisana = false; }
+    pokazKorekte(zapisana);
+    rysuj();
+  }
+  function pokazKorekte(zapisana = true) {
+    ustaw("korekta", (korekta > 0 ? "+" : korekta < 0 ? "−" : "") + Math.abs(korekta) + "°" + (zapisana ? "" : " (niezapisana)"));
+  }
+
+  /* ---- Start i zgody ---- */
+  function bladStartu(tekst) {
+    clearTimeout(zegarCzujnikow);
+    clearInterval(zegarEkranu);
+    removeEventListener("deviceorientation", odczyt);
+    if (obserwacja !== null) { navigator.geolocation.clearWatch(obserwacja); obserwacja = null; }
+    el("ekranKompas").hidden = true;
+    el("ekranStart").hidden = false;
+    el("bladStart").hidden = false;
+    el("bladStart").textContent = tekst;
+    el("start").disabled = false;
+  }
+
+  async function start() {
+    el("bladStart").hidden = true;
+    if (!window.isSecureContext) return bladStartu("Czujniki działają tylko przez https. Otwórz stronę pod adresem zaczynającym się od https://.");
+    if (typeof DeviceOrientationEvent === "undefined") return bladStartu("Ta przeglądarka nie udostępnia czujników ruchu. Otwórz stronę w Safari na iPhonie.");
+    el("start").disabled = true;
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      let zgoda;
+      try { zgoda = await DeviceOrientationEvent.requestPermission(); } catch { zgoda = "blad"; }
+      if (zgoda === "blad") return bladStartu("Nie udało się zapytać o czujniki ruchu. Stuknij Start jeszcze raz.");
+      if (zgoda !== "granted") return bladStartu("Bez czujników ruchu nie wiem, w co celujesz. Safari pamięta odmowę: zamknij całe Safari, otwórz stronę ponownie, stuknij Start i wybierz „Pozwól”.");
+    }
+    stan = null; dokladnosc = -1; kompas.kalibrujPonownie();
+    addEventListener("deviceorientation", odczyt);
+    zegarCzujnikow = setTimeout(() => bladStartu("Nie dostaję danych z czujników ruchu. To urządzenie ich nie ma albo przeglądarka je blokuje. Potrzebny jest iPhone i Safari."), 4000);
+    el("ekranStart").hidden = true;
+    el("ekranKompas").hidden = false;
+    pokazKorekte();
+    zegarEkranu = setInterval(rysuj, ODSWIEZANIE_MS);
+    rysuj();
+    sledzMiejsce();
+  }
+
+  function odczyt(e) {
+    if (e.alpha === null || e.beta === null || e.gamma === null) return; // brak czujnika: zadziała zegar
+    if (typeof e.webkitCompassHeading !== "number") {
+      return bladStartu("To urządzenie nie podaje kierunku kompasu. Aplikacja działa w Safari na iPhonie.");
+    }
+    clearTimeout(zegarCzujnikow);
+    dokladnosc = e.webkitCompassAccuracy;
+    stan = kompas.pomiar({
+      alpha: e.alpha, beta: e.beta, gamma: e.gamma,
+      kompas: e.webkitCompassHeading, dokladnosc, czas: performance.now()
+    });
+  }
+
+  function sledzMiejsce() {
+    if (obserwacja !== null) navigator.geolocation.clearWatch(obserwacja);
+    obserwacja = null;
+    el("bladMiejsca").hidden = true;
+    if (!navigator.geolocation) return bladMiejsca("Ta przeglądarka nie podaje lokalizacji.");
+    obserwacja = navigator.geolocation.watchPosition(p => {
+      const miejsce = { lat: p.coords.latitude, lon: p.coords.longitude };
+      el("bladMiejsca").hidden = true;
+      miasta = O.miastaZMiejsca(miejsce);
+      deklinacja = O.deklinacja(miejsce.lat, miejsce.lon, O.rokDziesietny(new Date()));
+    }, e => {
+      if (miasta) return; // ostatnia znana pozycja do miast wystarcza
+      bladMiejsca(e.code === 1
+        ? "Bez lokalizacji nie wiem, skąd celujesz, więc nie pokażę miast. Włącz ją: Ustawienia → Prywatność i ochrona → Usługi lokalizacji → Witryny Safari, potem odśwież stronę."
+        : e.code === 3 ? "Telefon za długo szuka lokalizacji. Spróbuj bliżej okna lub na zewnątrz."
+        : "Telefon nie może teraz ustalić lokalizacji. Spróbuj bliżej okna lub na zewnątrz.");
+    }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 });
+  }
+  function bladMiejsca(tekst) {
+    el("bladMiejsca").hidden = false;
+    ustaw("bladMiejscaTekst", tekst);
+  }
+
+  /* ---- Rysowanie ---- */
+  function wskazowka() {
+    if (!stan) return "Czekam na czujniki…";
+    if (!(dokladnosc >= 0)) return "iPhone nie ma teraz odczytu kompasu. Odsuń go od metalu i magnesów i zakreśl nim ósemkę.";
+    if (!stan.gotowy) return stan.pochylony
+      ? "Kalibruję. Trzymaj telefon nieruchomo…"
+      : "Pochyl telefon ekranem do góry, jak przy czytaniu, i przytrzymaj sekundę.";
+    if (Math.abs(stan.wzniesienie) > 65) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
+    if (dokladnosc > 20) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
+    if (stan.odKalibracjiMs > 60000) return "Ostatnia kalibracja ponad minutę temu. Pochyl telefon na sekundę, żeby ją odświeżyć.";
+    return "";
+  }
+
+  function rysuj() {
+    ustaw("wskazowka", wskazowka());
+    ustaw("dokladnosc", dokladnosc >= 0 ? `dokładność kompasu ±${Math.round(dokladnosc)}°` : "");
+    ustaw("polnoc", deklinacja === null
+      ? "Bez lokalizacji kierunek jest liczony od północy magnetycznej."
+      : `Kierunek od północy geograficznej. Poprawka magnetyczna w Twoim miejscu: ${deklinacja < 0 ? "−" : "+"}${zl(1, Math.abs(deklinacja))}°.`
+        + (O.rokDziesietny(new Date()) >= O.WMM_DO ? " Model pola magnetycznego jest przeterminowany." : ""));
+
+    // Prosto w dół lub w górę kierunek poziomy nie ma sensu.
+    const jest = stan && stan.gotowy && Math.abs(stan.wzniesienie) <= 80;
+    const kierunek = jest ? O.norm360(stan.kierunekMagnetyczny + (deklinacja ?? 0) + korekta) : null;
+    ustaw("stopnie", jest ? `${Math.round(kierunek) % 360}°` : "—");
+    ustaw("strona", jest ? STRONY[Math.round(kierunek / 45) % 8] : "");
+
+    const pelny = jest && miasta;
+    el("sekcjaLinii").classList.toggle("niewidoczne", !pelny); // zostawia miejsce, żeby przyciski nie skakały
+    el("sekcjaListy").hidden = !pelny;
+    if (!pelny) {
+      ustaw("miasto", ""); ustaw("odleglosc", "");
+      ustaw("obok", jest && el("bladMiejsca").hidden ? "Ustalam, gdzie jesteś…" : "");
+      return;
+    }
+    const m = O.najblizszeKierunkowi(miasta, kierunek);
+    ustaw("miasto", m.nazwa);
+    ustaw("odleglosc", km(m.km));
+    ustaw("obok", Math.abs(m.obok) < 0.05 ? "dokładnie na wprost" : `${zl(1, Math.abs(m.obok))}° ${strona(m.obok)} od kierunku`);
+    rysujLinie(O.miastaNaLinii(miasta, kierunek, NA_LINII_KM), m.nazwa);
+  }
+
+  function svg(typ, atrybuty, tekst) {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", typ);
+    for (const a in atrybuty) e.setAttribute(a, atrybuty[a]);
+    if (tekst) e.textContent = tekst;
+    return e;
+  }
+
+  let poprzedniaLinia = "";
+  function rysujLinie(naLinii, wybrane) {
+    const podpis = wybrane + naLinii.map(m => m.nazwa + Math.round(m.wBokKm / 5)).join();
+    if (podpis === poprzedniaLinia) return;
+    poprzedniaLinia = podpis;
+
+    const X0 = 14, X1 = 346, Y = 60;
+    const x = v => X0 + (X1 - X0) * v / O.POL_OBWODU_KM;
+    const czesci = [svg("line", { x1: X0, y1: Y, x2: X1, y2: Y, class: "os" })];
+    for (const t of [0, 5000, 10000, 15000, 20000]) {
+      czesci.push(svg("line", { x1: x(t), y1: Y - 4, x2: x(t), y2: Y + 4, class: "os" }));
+      czesci.push(svg("text", { x: x(t), y: 124, class: "skala", "text-anchor": t === 0 ? "start" : t === 20000 ? "end" : "middle" },
+        t === 0 ? "Ty" : t.toLocaleString("pl-PL", { useGrouping: true }) + (t === 20000 ? " km" : "")));
+    }
+    // Podpisy w czterech rzędach; najpierw wybrane i największe. Co się nie mieści, jest na liście.
+    const rzedy = [{ y: 40 }, { y: 88 }, { y: 22 }, { y: 104 }].map(r => ({ ...r, zajete: [] }));
+    const kolejnosc = [...naLinii].sort((a, b) => (b.nazwa === wybrane) - (a.nazwa === wybrane) || b.mln - a.mln);
+    const kropki = [];
+    for (const m of kolejnosc) {
+      const cx = x(m.wzdluzKm), klasa = m.nazwa === wybrane ? "wybrane" : "";
+      kropki.unshift(svg("circle", { cx, cy: Y, r: m.mln >= 5 ? 7 : m.mln >= 1 ? 5 : 3.5, class: "kropka " + klasa }));
+      const pol = m.nazwa.length * 3.4 + 3;
+      const tx = Math.max(pol, Math.min(360 - pol, cx));
+      const rzad = rzedy.find(r => r.zajete.every(([a, b]) => tx + pol < a || tx - pol > b));
+      if (!rzad) continue;
+      rzad.zajete.push([tx - pol, tx + pol]);
+      const nad = rzad.y < Y;
+      czesci.push(svg("line", { x1: cx, y1: Y, x2: cx, y2: nad ? rzad.y + 3 : rzad.y - 10, class: "kreska" }));
+      czesci.push(svg("text", { x: tx, y: rzad.y, "text-anchor": "middle", class: klasa }, m.nazwa));
+    }
+    el("wykres").replaceChildren(...czesci, ...kropki);
+
+    const wiersze = naLinii.map(m => {
+      const li = document.createElement("li"), n = document.createElement("span"), d = document.createElement("span"), b = document.createElement("span");
+      n.textContent = m.nazwa; d.textContent = km(m.km);
+      if (m.nazwa === wybrane) n.className = "wybrane";
+      b.className = "cichy";
+      b.textContent = Math.abs(m.wBokKm) < 5 ? "na linii" : `${km(Math.abs(m.wBokKm))} ${strona(m.wBokKm)} od linii`;
+      li.append(n, d, b);
+      return li;
+    });
+    if (!wiersze.length) {
+      const li = document.createElement("li");
+      li.textContent = "Żadne miasto z listy nie leży na tej linii.";
+      wiersze.push(li);
+    }
+    el("lista").replaceChildren(...wiersze);
+  }
+
+  /* ---- Testy pod adresem #test ---- */
+  function pokazTesty() {
+    const tak = location.hash === "#test";
+    el("ekranTestow").hidden = !tak;
+    if (!tak) return;
+    el("testy").replaceChildren(...O.testy().map(t => {
+      const li = document.createElement("li");
+      li.textContent = `${t.ok ? "✓ OK" : "✗ BŁĄD"}: ${t.opis} (${t.szczegoly})`;
+      return li;
+    }));
+  }
+
+  el("start").addEventListener("click", start);
+  el("ponowMiejsce").addEventListener("click", sledzMiejsce);
+  el("przyciskiKorekty").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) zmienKorekte(korekta + Number(b.dataset.o));
+  });
+  el("zeruj").addEventListener("click", () => zmienKorekte(0));
+  el("kalibruj").addEventListener("click", () => { kompas.kalibrujPonownie(); stan = null; rysuj(); });
+  // Po powrocie z tła żyroskop może mieć inny układ odniesienia.
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { kompas.kalibrujPonownie(); stan = null; } });
+  addEventListener("hashchange", pokazTesty);
+  pokazTesty();
+})();
+</script>
+</body>
+</html>

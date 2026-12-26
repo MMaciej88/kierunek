@@ -35,7 +35,13 @@ Pracuj tylko nad etapem, o który prosi użytkownik.
 - Uwzględniona różnica między północą magnetyczną a geograficzną
   albo wyjaśnione, czemu nie trzeba.
 - Miasto najbliższe kierunkowi, odległość po powierzchni Ziemi.
-  Na start ok. 100 dużych miast.
+  Na start ok. 200 dużych miast.
+- Wykres linii po powierzchni Ziemi (do 20 000 km) z miastami do 300 km w bok.
 - Ręczna korekta kompasu, zapamiętana w telefonie.
 - Czytelny komunikat przy odmowie zgody lub braku czujnika.
 - Test obliczeń: Warszawa-Rio to ok. 10 400 km, azymut ok. 236 stopni.
+
+## Testy
+
+Otwórz stronę z `#test` na końcu adresu; wszystkie wiersze mają mieć „✓ OK".
+Kompas i okna zgody da się sprawdzić tylko na prawdziwym iPhonie.
