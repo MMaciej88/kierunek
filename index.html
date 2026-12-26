@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-uhRJTkjv488ARUNKh4cfVXzwQ+MDonmuZ24kq3soONM=' 'sha256-ncvFTKdb+G2JpeMZl3380uw3r9Gyp++U7Hypal5RfgM='; style-src 'sha256-2LX2d9H/L+FG3G4VEqa3TyjtmI93DwzOH8aFc+3yS9Y='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-qZkmvQQHfcWEXm3GyGTDRZXJXyj34gVp4mM7Q/MyCGw=' 'sha256-ncvFTKdb+G2JpeMZl3380uw3r9Gyp++U7Hypal5RfgM='; style-src 'sha256-2LX2d9H/L+FG3G4VEqa3TyjtmI93DwzOH8aFc+3yS9Y='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -265,7 +265,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 edd2e9</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 957993</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -1878,7 +1878,7 @@ r|Suwałki|PL|polski biegun zimna`;
 
     // Małe i duże miasto w prawie tym samym kierunku: duże musi wygrać, z której strony by nie podejść.
     const wybor = (l, k, nr) => wybierzGlowne(wybierzMiasta(l, k, "stozek", 5), nr).nr;
-    const para = odstep => [{ nr: 1, azymut: 10, km: 37, mln: 0.04 }, { nr: 2, azymut: 10 - odstep, km: 10, mln: 0.3 }];
+    const para = odstep => [{ nr: 1, azymut: 10, km: 90, mln: 0.04 }, { nr: 2, azymut: 10 - odstep, km: 60, mln: 0.3 }];
     const obrot = (l, od, krok) => { const byly = new Set(); let nr = null; for (let i = 0; i <= 60; i++) byly.add(nr = wybor(l, od + i * krok, nr)); return byly; };
     w.push({ opis: "Główne: większe miasto 0,1-1° obok mniejszego da się wycelować z obu stron", ok: [0.1, 0.26, 0.3, 0.5, 1].every(o => obrot(para(o), 7, 0.1).has(2) && obrot(para(o), 13, -0.1).has(2)), szczegoly: "obrót co 0,1°" });
     w.push({ opis: "Główne: poprzednie nie przełącza się od drżenia, a po obrocie tak", ok: wybor(para(1), 9.75, 2) === 2 && wybor(para(1), 9.75, 1) === 1 && wybor(para(1), 9.5, 1) === 2 && wybor(para(1), 10, 2) === 1, szczegoly: "9° i 10°" });
