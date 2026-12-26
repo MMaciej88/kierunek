@@ -15,6 +15,13 @@ kierunku i widzę, jakie miasta tam leżą i jak daleko są.
 - CSP blokujące połączenia, bez statystyk i obcych skryptów.
 - Obliczenia oddzielone od wyświetlania (później drugi widok na TV).
 
+## Publikacja
+
+- GitHub Pages publikuje gałąź `main`, folder `/`:
+  https://mmaciej88.github.io/kierunek/
+- Po udanych testach sam przenoś zmiany do `main` (tylko fast-forward,
+  bez force-push) i nie pytaj o to za każdym razem.
+
 ## Etapy
 
 1. Kompas i miasta.
