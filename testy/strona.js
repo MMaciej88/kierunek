@@ -175,6 +175,7 @@ const TESTY = {
   },
   async mapa(b) {
     const p = await strona(b);
+    sprawdz("Na żywo nie ma drugiej linii", await p.locator("#telefon[hidden]").count() === 1);
     const kat = () => p.evaluate(() => {
       const l = document.querySelector("#mapa .promien"), w = a => Number(l.getAttribute(a));
       return (Math.atan2(w("x2") - 180, 180 - w("y2")) * 180 / Math.PI + 360) % 360;
@@ -198,6 +199,15 @@ const TESTY = {
     for (let i = 1; i <= 12; i++) { const a = (k0 + i * 10) * Math.PI / 180; await p.mouse.move(s1[0] + promien * Math.sin(a), s1[1] - promien * Math.cos(a)); await p.waitForTimeout(20); }
     await p.mouse.up();
     sprawdz("Uchwyt: obrót palcem o 120° obraca linię o 120°", Math.abs(roznica(await kat(), k1) - 120) <= 1, `${roznica(await kat(), k1).toFixed(1)}°`);
+    const telefon = () => p.evaluate(() => Number(/rotate\(([\d.]+)/.exec(document.querySelector("#telefon").getAttribute("transform"))[1]));
+    await p.ruch(300, 90, 1200, { drzenie: 0.4 });
+    const [t1, z1] = [await telefon(), await kat()];
+    await p.ruch(100, 90, 1200, { drzenie: 0.4 });
+    const obrocony = roznica(await telefon(), t1);
+    sprawdz("Po zamrożeniu cienka linia idzie za telefonem, gruba stoi", Math.abs(roznica(obrocony, 160)) <= 3 && Math.abs(roznica(await kat(), z1)) < 0.01, `obrót o ${obrocony.toFixed(0)}°`);
+    const d = Math.round(roznica(await kat(), await telefon())), opis = await p.tekst("opisTelefonu");
+    sprawdz("Opis mówi, o ile i w którą stronę", opis.includes(`${Math.abs(d)}° ${d < 0 ? "w lewo" : "w prawo"}`), opis);
+    if (process.env.ZRZUT_TELEFONU) await p.locator("#sekcjaMapy").screenshot({ path: process.env.ZRZUT_TELEFONU });
     const k2 = await kat(); await p.locator("#suwak").fill("2");
     sprawdz("Suwak po obrocie działa wokół nowego kierunku", Math.abs(roznica(await kat(), k2) - 2) < 0.1, `${roznica(await kat(), k2).toFixed(2)}°`);
     const podpisy = () => p.locator("#mapaPodpisy text:not(.skala)").count();

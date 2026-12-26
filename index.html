@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-+FHogFb9RkFIg8SIKKsKAJkn6RTOs5PW+76y+3yaUm4=' 'sha256-Rl3F7W/6oQ78O9lLTvJ7xXOD0LOXNwU7clILz5whZ+Y='; style-src 'sha256-UQ3c71XMVyiG+TbDTHLyfNFXOGV1RiqsRB3O9HOOIV8='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-+FHogFb9RkFIg8SIKKsKAJkn6RTOs5PW+76y+3yaUm4=' 'sha256-wejubpW1qY49sV50uk6l0DaKbL/u3nUPakadSzbQ6TY='; style-src 'sha256-0a8T3AGEwa29GMPEG4oC/3hV8k6QywDXur9unWjdyo0='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -12,10 +12,10 @@
 <style>
 :root {
   color-scheme: light dark;
-  --tlo: #f5f7f8; --tekst: #10202b; --cichy: #4d606c; --linia: #b9c6cd; --akcent: #b23a00; --pole: #e4eaed;
+  --tlo: #f5f7f8; --tekst: #10202b; --cichy: #4d606c; --linia: #b9c6cd; --akcent: #b23a00; --pole: #e4eaed; --telefon: #0a5fc0;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --tlo: #0c161d; --tekst: #eef4f7; --cichy: #9db0bb; --linia: #3a4c57; --akcent: #ff9a4d; --pole: #1b2a34; }
+  :root { --tlo: #0c161d; --tekst: #eef4f7; --cichy: #9db0bb; --linia: #3a4c57; --akcent: #ff9a4d; --pole: #1b2a34; --telefon: #6cb8ff; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -77,6 +77,9 @@ input[type="range"] { width: 100%; height: 2.9rem; margin: 0; accent-color: var(
 #mapa .miasta { fill: none; stroke: var(--cichy); stroke-width: 1.8; stroke-linecap: round; opacity: .7; }
 #mapa .promien { stroke: var(--akcent); stroke-width: 2; }
 #mapa { overflow: visible; }
+#telefon line { stroke: var(--telefon); stroke-width: 1.2; }
+#telefon circle { fill: var(--telefon); }
+#opisTelefonu { color: var(--telefon); }
 #mapa .drobne { font-size: 9.5px; fill: var(--cichy); }
 #uchwyt { touch-action: none; cursor: grab; }
 #uchwyt .chwyt { fill: var(--akcent); stroke: var(--tlo); stroke-width: 2; }
@@ -174,9 +177,11 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
       <clipPath id="wTarczy"><circle cx="180" cy="180" r="160"/></clipPath>
       <g id="mapaTlo" clip-path="url(#wTarczy)"></g>
       <g id="mapaObszar" clip-path="url(#wTarczy)"></g>
+      <g id="telefon" hidden><line x1="180" y1="176" x2="180" y2="20"/><circle cx="180" cy="20" r="4"/></g>
       <g id="mapaPodpisy"></g>
       <g id="uchwyt" hidden><circle r="28" fill="transparent"/><circle r="12" class="chwyt"/><path d="M-3 -4V4M3 -4V4"/></g>
     </svg>
+    <p id="opisTelefonu" hidden></p>
     <p id="opisMapy" class="cichy"></p>
   </section>
 
@@ -225,7 +230,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 abe2d4</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 f43b51</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -1471,6 +1476,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     else historia = [...historia.filter(h => teraz - h.czas < 1000), { czas: teraz, kierunek: strumien ? odczytany.surowy : zywy }];
 
     const kierunek = zamrozone ? O.norm360(zamrozone.baza + zamrozone.przesuniecie) : zywy;
+    rysujTelefon(zywy, kierunek);
     const jest = kierunek !== null, pelny = jest && miasta !== null;
     const dokl = zamrozone ? zamrozone.dokladnosc : dokladnosc;
     ustaw("wskazowka", zamrozone ? (strumien ? "Zamrożone razem z obrazem. " : "Zamrożone. ") + "Możesz opuścić telefon i przesuwać kierunek." : wskazowka());
@@ -1747,6 +1753,21 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     }
     el("mapaObszar").replaceChildren(...obszar);
     el("mapaPodpisy").replaceChildren(...napisy);
+  }
+
+  /** Po zamrożeniu: cienka linia pokazuje, dokąd naprawdę zwrócony jest telefon. */
+  function rysujTelefon(zywy, kierunek) {
+    el("telefon").toggleAttribute("hidden", !zamrozone || zywy === null);
+    el("opisTelefonu").hidden = !zamrozone;
+    if (!zamrozone) return;
+    if (zywy === null) {
+      return ustaw("opisTelefonu", stan && stan.gotowy ? "Telefon celuje prosto w górę, więc nie pokazuję jego kierunku."
+        : "Nie znam teraz kierunku telefonu. Połóż go płasko na sekundę.");
+    }
+    el("telefon").setAttribute("transform", `rotate(${zywy.toFixed(1)} 180 180)`);
+    const d = Math.round(O.roznica(kierunek, zywy)), ile = Math.abs(d);
+    ustaw("opisTelefonu", `Cienka linia to telefon: ${Math.round(zywy) % 360}°. Zamrożony kierunek jest `
+      + (ile < 2 ? "tam, gdzie telefon." : ile >= 178 ? "dokładnie z tyłu." : `${ile}° ${strona(d)}${ile >= 135 ? ", czyli z tyłu" : ""}.`));
   }
 
   /* ---- Obracanie linii palcem za uchwyt na brzegu mapy ---- */

@@ -105,7 +105,8 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   bo stabilizator może stać do 1,5° obok celu. Obraz zatrzymuje się razem z nim.
 - Etap 2, krok 2: mapa azymutalna (`rysujMape`, `ladyWokol`), północ u góry, brzeg to
   koniec zasięgu. Mapa widziana na iPhonie. Na prośbę użytkownika: więcej nazw i uchwyt
-  na brzegu do obracania linii palcem (zamraża kierunek); uchwyt niesprawdzony na iPhonie. Lądy z Natural Earth 1:110 mln
+  na brzegu do obracania linii palcem (zamraża kierunek), potwierdzone. Po zamrożeniu cienka niebieska linia pokazuje
+  kierunek telefonu (`rysujTelefon`); niesprawdzona na iPhonie. Lądy z Natural Earth 1:110 mln
   w `LADY`; rysowane od zasięgu 500 km, bo bliżej są zbyt zgrubne.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem
   w środku, potem miasta na obrazie i filtry. Test na iPhonie po każdym kroku.
