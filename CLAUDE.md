@@ -142,9 +142,15 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   (km w bok zamieniały dalekie wyróżnione miejsce na bliższe) i zostawia wyróżnione miasto
   (`zamrozone.wybrane`). Stuknięcie nazwy na obrazie też ustawia linię (`stuknietoObraz`).
   Sprawdzone na iPhonie: opisy i filtr cudów; zamrożenie i stukanie potwierdzone.
-  Niesprawdzone: rozbudowane zabytki i cuda natury.
-- Krok 6 (następny, po teście kroku 5, osobno z powodu płynności): więcej miejscowości,
-  propozycja: świat od 200 tys., Polska od 10 tys. mieszkańców.
+  Rozbudowane zabytki i cuda natury też potwierdzone.
+- Etap 2, krok 6: miasta od 200 tys. na świecie i od 10 tys. w Polsce, razem ok. 2800
+  (niesprawdzone na iPhonie). Liczby mieszkańców z GeoNames przez pakiet PyPI `geonamescache`,
+  rodzaj miejsca (dzielnica czy miasto) z npm `all-the-cities`. Pominięte dzielnice i przedmieścia
+  wielkich miast, co strona pisze przy filtrze. Nazwy po polsku z pamięci modelu, tam gdzie
+  są w użyciu; część zapisu arabskiego, perskiego i etiopskiego nie ma potwierdzenia w GeoNames.
+  Miasta z `MIASTA_LOKALNE` od 200 tys. (np. Radom, Brno) widać teraz przy każdym zasięgu.
+  Przy kamerze główne miasto zostaje, dopóki inne nie jest bliżej o ponad 0,3° (`trzymajGlowne`),
+  bo gęstsza lista skakała od drżenia ręki.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem
   w środku, potem miasta na obrazie i filtry. Test na iPhonie po każdym kroku.
 - Kalibracja na znany punkt odłożona. Lista miast odrzucona (nie widać środka
@@ -168,7 +174,7 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 - "Kalibruj na stole": 4 położenia mniej więcej co ćwierć obrotu. Usuwa własny
   błąd telefonu (pamiętany 24 h w `localStorage`), ale nie zakłócenia z otoczenia.
   "Celuję w Słońce" ustawia korektę i usuwa oba.
-- Stożek, linia, zamrożenie, zasięg i ok. 1300 miast dodane po etapie 1.
+- Stożek, linia, zamrożenie, zasięg i pierwsze ok. 1300 miast dodane po etapie 1.
   Użytkownik używa ich na iPhonie i zgłasza uwagi na bieżąco; szczegółowego
   testu zamrożenia i suwaków nie potwierdził.
 - Miasto liczymy jako jeden punkt (centrum), granic miast nie mamy. Pomijane jest
@@ -177,7 +183,7 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   stabilizuje go `nowyStabilizator` (stoi, aż ruch przekroczy 1,5°).
 - Zasięg od-do (suwaki z progami) ogranicza główny wynik, listę, wykres
   i "następne miasto"; oś wykresu skaluje się do zasięgu.
-- Drugi zestaw, `MIASTA_LOKALNE` (ok. 300 mniejszych miast z Polski i okolic),
+- Drugi zestaw, `MIASTA_LOKALNE` (ok. 500 mniejszych miast z Polski i okolic),
   działa tylko przy zasięgu do 1000 km, żeby nie zasłaniał dalekich.
 - Zamrożenie bierze kierunek sprzed 0,2-0,6 s, bo stuknięcie porusza telefonem.
 
