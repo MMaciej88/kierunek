@@ -143,8 +143,9 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   (`zamrozone.wybrane`). Stuknięcie nazwy na obrazie też ustawia linię (`stuknietoObraz`).
   Sprawdzone na iPhonie: opisy i filtr cudów; zamrożenie i stukanie potwierdzone.
   Rozbudowane zabytki i cuda natury też potwierdzone.
-- Etap 2, krok 6: miasta od 200 tys. na świecie i od 10 tys. w Polsce, razem ok. 2800
-  (niesprawdzone na iPhonie). Liczby mieszkańców z GeoNames przez pakiet PyPI `geonamescache`,
+- Etap 2, krok 6: miasta od 200 tys. na świecie i od 10 tys. w Polsce, razem ok. 2800.
+  Na iPhonie ocenione jako ok (po poprawce z większym miastem); niepotwierdzone osobno: czy w bezruchu
+  tekst „ok. X° na prawo” zgadza się z punktem (na jednym zrzucie różnił się o 1,5°, pewnie w ruchu). Liczby mieszkańców z GeoNames przez pakiet PyPI `geonamescache`,
   rodzaj miejsca (dzielnica czy miasto) z npm `all-the-cities`. Pominięte dzielnice i przedmieścia
   wielkich miast, co strona pisze przy filtrze. Nazwy po polsku z pamięci modelu, tam gdzie
   są w użyciu; część zapisu arabskiego, perskiego i etiopskiego nie ma potwierdzenia w GeoNames.
