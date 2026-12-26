@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-OlAueo9z6Y6kNZ5Ka7BaM7b+sHLCb3jqaV28aswV3qk=' 'sha256-EtAATR2PBsaCN/x5JbMxE4icsAwx+inbH7/5btotpYA='; style-src 'sha256-O7AtKv86J/k2qEYLmENWaRKsUusS+sANc2vXRxi88b8='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-OlAueo9z6Y6kNZ5Ka7BaM7b+sHLCb3jqaV28aswV3qk=' 'sha256-pju2XsCkIaCeaqz5BCPXaWlz0UmB+g/A/apoGC0r1zs='; style-src 'sha256-O7AtKv86J/k2qEYLmENWaRKsUusS+sANc2vXRxi88b8='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -242,7 +242,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 cf2c6b</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 a32432</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -1656,7 +1656,10 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
 
   function polozenie(m) {
     if (wybor.tryb === "stozek") return Math.abs(m.obok) < 0.05 ? "dokładnie na wprost" : `${zl(1, Math.abs(m.obok))}° ${strona(m.obok)}`;
-    return Math.abs(m.wBokKm) < 1 ? "dokładnie na linii" : `${km(Math.abs(m.wBokKm))} ${strona(m.wBokKm)} od linii`;
+    // Sam próg w km nie wystarcza: 1 km z odległości 20 km to 3°, czyli na obrazie wyraźnie obok.
+    const bok = Math.abs(m.wBokKm);
+    if (bok < 1 && Math.abs(m.obok) < 0.1) return "dokładnie na linii";
+    return `${bok < 0.05 ? "poniżej 0,1 km" : bok < 9.95 ? zl(1, bok) + " km" : km(bok)} ${strona(m.wBokKm)} od linii`;
   }
 
   /* ---- Tryby, zasięg i zamrożenie ---- */

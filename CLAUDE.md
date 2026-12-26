@@ -99,8 +99,8 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 
 - Etap 2, krok 1: podgląd z tylnej kamery z krzyżykiem i 3× (cyfrowo, przez CSS).
   Obraz, krzyżyk i 3× potwierdzone na iPhonie; działa z CSP `media-src mediastream: blob:`.
-  Niesprawdzone: wyłączanie po wyjściu do innej aplikacji i to, czy kamera jest
-  równoległa do czujników. Pasek Safari zasłania dół ekranu od ok. 585 punktów.
+  Wyłączanie po przejściu do innej aplikacji potwierdzone. Niesprawdzone: czy kamera
+  jest równoległa do czujników. Pasek Safari zasłania dół ekranu od ok. 585 punktów.
 - Przy włączonej kamerze zamrożenie uśrednia surowy kierunek, nie stabilizowany,
   bo stabilizator może stać do 1,5° obok celu. Obraz zatrzymuje się razem z nim.
 - Etap 2, krok 2: mapa azymutalna (`rysujMape`, `ladyWokol`), północ u góry, brzeg to
@@ -109,7 +109,8 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   kierunek telefonu (`rysujTelefon`), potwierdzona. Lądy z Natural Earth 1:110 mln
   w `LADY`; rysowane od zasięgu 500 km, bo bliżej są zbyt zgrubne.
 - Etap 2, krok 3: miasta na obrazie z kamery (`rysujNaObrazie`, obliczenia `xPionu`,
-  `naHoryzoncie`, `miastaNaObrazie`). Opublikowany, niesprawdzony na iPhonie. Do 8 nazw,
+  `naHoryzoncie`, `miastaNaObrazie`). Na iPhonie potwierdzony zrzutem po zamrożeniu;
+  niesprawdzone: płynność i miganie nazw przy obracaniu, 3×, trafianie w horyzont. Do 8 nazw,
   każda w swoim wierszu, bliższe niżej; punkty stoją na linii horyzontu z czujników.
   Nazwy idą za surowym kierunkiem w każdej klatce, z przechyłem i wzniesieniem telefonu.
   Główne miasto przy kamerze liczy `nowyCelownik` (odstaje najwyżej 0,5°), nie stabilizator.

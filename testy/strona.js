@@ -108,6 +108,8 @@ const TESTY = {
     sprawdz("Następne miasto leży dokładnie na linii", (await p.tekst("obok")).includes("dokładnie na linii"), await p.tekst("miasto"));
     await p.locator("#do").fill("3");
     sprawdz("Zasięg ogranicza główny wynik", /^\d+ km$/.test(await p.tekst("odleglosc")) ? parseInt(await p.tekst("odleglosc")) <= 250 : (await p.tekst("miasto")) === "Brak miast", `${await p.tekst("miasto")} ${await p.tekst("odleglosc")}`);
+    await p.locator("#do").fill("1"); await p.click("#nastepne"); await p.click('#kroki [data-o="1"]');
+    sprawdz("Bliskie miasto 1° obok linii nie jest „dokładnie na linii”", /^(poniżej )?\d,\d km w (lewo|prawo) od linii/.test(await p.tekst("obok")), `${await p.tekst("miasto")} ${await p.tekst("odleglosc")}, ${await p.tekst("obok")}`);
     sprawdz("Strona mieści się na szerokość", await p.evaluate(() => document.documentElement.scrollWidth) <= 375);
     sprawdz("Brak błędów w konsoli", !p.problemy.length, p.problemy.join("; "));
   },
