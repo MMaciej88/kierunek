@@ -52,3 +52,21 @@ Pracuj tylko nad etapem, o który prosi użytkownik.
 
 Otwórz stronę z `#test` na końcu adresu; wszystkie wiersze mają mieć „✓ OK".
 Kompas i okna zgody da się sprawdzić tylko na prawdziwym iPhonie.
+
+## Podział pracy na wątki
+
+- Domyślnie jeden etap to jeden wątek (sesja).
+- Gdy kontekst rozmowy zostanie skompresowany albo zaczyna się nowy etap,
+  zaproponuj użytkownikowi nowy wątek, zamiast ciągnąć stary.
+- Przed przejściem wypchnij zmiany i zaktualizuj „Stan prac" poniżej, żeby
+  nowy wątek nie potrzebował historii rozmowy. Podaj też gotową pierwszą
+  wiadomość do wklejenia.
+
+## Stan prac
+
+- Etap 1: opublikowany, testy `#test` przechodzą. Czeka na test użytkownika na
+  iPhonie: błąd kierunku w stopniach, pokazywana dokładność, czy kierunek
+  skacze przy podnoszeniu telefonu do pionu.
+- Safari podaje kierunek magnetyczny górnej krawędzi telefonu. Dlatego kompas
+  kalibruje się przy pochylonym telefonie, a w pionie prowadzi żyroskop
+  (`nowyKompas` w `index.html`). Sprawdzone tylko na udawanych danych.
