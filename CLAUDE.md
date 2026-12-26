@@ -64,16 +64,20 @@ Kompas i okna zgody da się sprawdzić tylko na prawdziwym iPhonie.
 
 ## Stan prac
 
-- Etap 1: opublikowany, testy `#test` przechodzą. Na iPhonie użytkownika działa
-  kalibracja i celowanie, iPhone podaje ±14°.
-- Zgłoszony błąd: przy podnoszeniu telefonu (krawędź na stole) kierunek rósł
-  o ok. 10°. Prawdopodobna przyczyna: mały przechył na płasko mocno zmienia
-  azymut kamery. Poprawione (`azymutCelowania`), czeka na potwierdzenie.
+Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny: etap 2.
+
+- Potwierdzone na iPhonie: surowy kompas zgadza się z aplikacją Kompas (ta pokazuje
+  u użytkownika północ magnetyczną, stąd różnica ok. 6°), kalibracja na stole
+  jest pamiętana po powrocie na stronę, przy podnoszeniu do pionu kierunek
+  zmienia się o 1° (wcześniej o 10°). iPhone podaje dokładność ok. ±13°.
+- Niesprawdzone na iPhonie: "Celuję w Słońce" i błąd bezwzględny (brak punktu
+  o znanym kierunku).
 - Safari podaje kierunek magnetyczny górnej krawędzi telefonu. Kompas czytamy
   tylko na płasko i w bezruchu, potem prowadzi żyroskop (`nowyKompas`).
-- "Kalibruj na stole": 4 położenia co ćwierć obrotu, usuwa własny błąd telefonu,
-  ale nie zakłócenia z otoczenia. "Celuję w Słońce" usuwa oba, ustawia korektę.
-  Obie metody sprawdzone tylko na udawanych danych.
-- Po powrocie z tła żyroskop trzeba zerować (sekunda na płasko). Własny błąd
-  kompasu ze stołu jest pamiętany 24 h w `localStorage`.
+- Na płasko kierunek wyznacza górna krawędź, w pionie kamera, z płynnym
+  przejściem (`azymutCelowania`). Sam azymut kamery na płasko jest bezużyteczny.
+- Po powrocie z tła żyroskop startuje od zera, potrzebna jest sekunda na płasko.
+- "Kalibruj na stole": 4 położenia mniej więcej co ćwierć obrotu. Usuwa własny
+  błąd telefonu (pamiętany 24 h w `localStorage`), ale nie zakłócenia z otoczenia.
+  "Celuję w Słońce" ustawia korektę i usuwa oba.
 - Miasta na linii: do 300 km w bok i do 15° od kierunku.
