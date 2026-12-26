@@ -109,15 +109,18 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   kierunek telefonu (`rysujTelefon`), potwierdzona. Lądy z Natural Earth 1:110 mln
   w `LADY`; rysowane od zasięgu 500 km, bo bliżej są zbyt zgrubne.
 - Etap 2, krok 3: miasta na obrazie z kamery (`rysujNaObrazie`, obliczenia `xPionu`,
-  `naHoryzoncie`, `miastaNaObrazie`). Na iPhonie potwierdzony zrzutem po zamrożeniu;
-  niesprawdzone: płynność i miganie nazw przy obracaniu, 3×, trafianie w horyzont. Do 8 nazw,
-  każda w swoim wierszu, bliższe niżej; punkty stoją na linii horyzontu z czujników.
+  `naHoryzoncie`, `ulozPodpisy`). Na iPhonie potwierdzony zrzutem po zamrożeniu;
+  niesprawdzone: trafianie w horyzont i poprawka wierszy. Na uwagę użytkownika (nazwy skakały
+  między wierszami przy obrocie) wiersze są ustalane raz dla całego koła: bliższe niżej,
+  a co się nie mieści, nie ma podpisu. Główne miasto bez wiersza stoi tuż pod środkiem.
+  Punkty stoją na linii horyzontu z czujników. Tekst „na lewo/prawo od krzyżyka" liczy się
+  z tego samego kierunku co obraz (nie z `nowyCelownik`), inaczej bywał odwrotny.
   Nazwy idą za surowym kierunkiem w każdej klatce, z przechyłem i wzniesieniem telefonu.
   Główne miasto przy kamerze liczy `nowyCelownik` (odstaje najwyżej 0,5°), nie stabilizator.
   Po zamrożeniu nazwy trzymają się zatrzymanej klatki (`zamrozone.obraz`), a pomarańczowa
   kreska to zamrożony kierunek sprzed stuknięcia, więc może stać tuż obok krzyżyka.
 - Kąt widzenia kamery `KAT_KAMERY` = 40° to szacunek, Safari go nie podaje. Czekamy na pomiar
-  użytkownika: lampa przy lewej, potem prawej krawędzi obrazu bez 3×, zamrozić, różnica stopni.
+  użytkownika (odłożony, potrzebne większe pomieszczenie lub dwór): lampa przy lewej, potem prawej krawędzi obrazu bez 3×, zamrozić, różnica stopni.
   Błąd kompasu przesuwa wszystkie nazwy naraz.
 - Krok 4, osobno i dopiero po teście kroku 3 na iPhonie: filtr wielkości miast.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem

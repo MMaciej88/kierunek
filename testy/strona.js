@@ -195,10 +195,12 @@ const TESTY = {
     await p.click("#kamera");
     await p.ruch(180, 90, 2500, { drzenie: 0.3 });
     const n = await nazwy();
-    sprawdz("Obraz: 6-8 nazw, jedna wyróżniona i ta sama co pod obrazem", n.length >= 6 && n.length <= 8 && n.filter(x => x.glowne).length === 1 && n.find(x => x.glowne).tekst.startsWith(await p.tekst("miasto")), n.map(x => x.tekst).join(", "));
-    sprawdz("Obraz: dalsze wyżej", n.every((x, i) => !i || n[i - 1].km >= x.km));
-    sprawdz("Obraz: nazwy mieszczą się, nie zachodzą i nie zasłaniają środka", n.every((x, i) => x.l >= 0 && x.p <= x.szer && x.g >= 0 && x.d <= x.wys - 36 && (!i || n[i - 1].d <= x.g + 0.1) && (x.d < x.wys / 2 - 8 || x.g > x.wys / 2 + 8)));
-    sprawdz("Obraz: opis mówi, ile miast pominięto", /Podpisane miasta: \d+ z \d+ w kadrze, największe/.test(await p.tekst("opisObrazu")), (await p.tekst("opisObrazu")).split(".")[0]);
+    sprawdz("Obraz: 4-9 nazw, jedna wyróżniona i ta sama co pod obrazem", n.length >= 4 && n.length <= 9 && n.filter(x => x.glowne).length === 1 && n.find(x => x.glowne).tekst.startsWith(await p.tekst("miasto")), n.map(x => x.tekst).join(", "));
+    // Główne może stać w wierszu zarezerwowanym pod środkiem, poza kolejnością.
+    const reszta = n.filter(x => !x.glowne);
+    sprawdz("Obraz: dalsze nie są niżej", reszta.every(x => reszta.every(y => x.km <= y.km || x.y <= y.y + 0.1)));
+    sprawdz("Obraz: nazwy mieszczą się, nie zachodzą i nie zasłaniają środka", n.every((x, i) => x.l >= 0 && x.p <= x.szer && x.g >= 0 && x.d <= x.wys - 36 && n.every(y => y === x || y.d <= x.g + 0.1 || x.d <= y.g + 0.1 || y.p <= x.l || x.p <= y.l) && (x.d < x.wys / 2 - 8 || x.g > x.wys / 2 + 8)));
+    sprawdz("Obraz: opis mówi, ile miast pominięto", /Podpisane miasta: \d+ z \d+ w kadrze, głównie największe/.test(await p.tekst("opisObrazu")), (await p.tekst("opisObrazu")).split(".")[0]);
 
     // Drżenie ręki, 5 s: podpisy nie mogą znikać i wracać ani zmieniać wyróżnienia.
     await p.evaluate(() => {
@@ -213,7 +215,32 @@ const TESTY = {
     const [zest, gl] = await p.evaluate(() => [window.zestawy.length, window.glowne.length]);
     sprawdz("Obraz: drżenie ręki 0,6° nie miga nazwami", zest <= 3 && gl <= 2, `${zest} zestawów, ${gl} wyróżnień w 5 s`);
 
-    await p.ruch(180, 90, 800); await p.click("#zamroz"); await p.waitForTimeout(500);
+    // Powolny obrót o 50° przy pełnym zasięgu: nazwa nie zmienia wiersza, a tekst zgadza się z punktem.
+    await p.evaluate(() => {
+      window.wiersze = {}; window.skoki = 0; window.zlaStrona = []; window.zgodne = 0;
+      const srodek = document.querySelector("#naObrazie").clientWidth / 2;
+      window.obs = new MutationObserver(() => {
+        for (const g of document.querySelectorAll("#naObrazie [data-nr]")) {
+          if (g.classList.contains("glowne")) continue; // zarezerwowany wiersz sprawdza test nazw
+          const nr = g.dataset.nr, y = g.querySelector("rect").getAttribute("y");
+          if (window.wiersze[nr] !== undefined && window.wiersze[nr] !== y) window.skoki++;
+          window.wiersze[nr] = y;
+        }
+      });
+      window.obs.observe(document.querySelector("#naObrazie"), { childList: true });
+      window.zegar = setInterval(() => {
+        const t = document.querySelector("#obok").textContent, punkty = [...document.querySelectorAll("#naObrazie .punkt")];
+        const x = punkty.length && Number(punkty.at(-1).getAttribute("cx")) - srodek; // główne jest rysowane ostatnie
+        if (!/od krzyżyka/.test(t)) return;
+        (t.includes("na lewo") ? x < 1 : x > -1) ? window.zgodne++ : window.zlaStrona.push(`${t} / ${x.toFixed(1)} px`);
+      }, 50);
+    });
+    for (let k = 180; k < 230; k += 0.5) await p.ruch(k, 90, 80, { drzenie: 0.2 });
+    const obr = await p.evaluate(() => { window.obs.disconnect(); clearInterval(window.zegar); return [window.skoki, Object.keys(window.wiersze).length, window.zlaStrona, window.zgodne]; });
+    sprawdz("Obraz: przy powolnym obrocie nazwy nie zmieniają wierszy", obr[0] === 0 && obr[1] > 8, `${obr[0]} zmian, ${obr[1]} miast`);
+    sprawdz("Obraz: „na lewo/prawo” zgadza się z punktem na obrazie", obr[2].length === 0 && obr[3] > 20, `${obr[3]} zgodnych; ${obr[2].slice(0, 3).join("; ")}`);
+
+    await p.ruch(180, 90, 1200); await p.click("#zamroz"); await p.waitForTimeout(500);
     if (process.env.ZRZUT_OBRAZU) await p.screenshot({ path: process.env.ZRZUT_OBRAZU + "1.png" });
     const x1 = await punkty(), cele = () => p.locator("#naObrazie .cel").count();
     sprawdz("Obraz: po zamrożeniu jest kreska celu", await cele() === 2);
