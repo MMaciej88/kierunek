@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Hi1UTkxmdAa69LDFoKkOJGzoT+ICPnTOFFmI4Jlic+g=' 'sha256-OqNll2YBMkHQNo71JzjFeYciw1ZWHns/Z0caDz5lPHA='; style-src 'sha256-2LX2d9H/L+FG3G4VEqa3TyjtmI93DwzOH8aFc+3yS9Y='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-rIs8GYvuWQQMcFDEycD1XKwSgAFOWglfhKNk7ZmkdaY=' 'sha256-G88PChF6ol9b367wjyDYdfHzvTv8C+F9wALe2X0gNao='; style-src 'sha256-2LX2d9H/L+FG3G4VEqa3TyjtmI93DwzOH8aFc+3yS9Y='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -194,8 +194,8 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <div class="szerokie" id="rodzaje">
       <button data-rodzaj="s">Stolice państw</button><button data-rodzaj="w">Stolice województw</button>
       <button data-rodzaj="PL">Tylko Polska</button><button data-rodzaj="o">Letnie igrzyska</button>
-      <button data-rodzaj="d">Dawne stolice</button><button data-rodzaj="c">Cuda świata</button>
-      <button data-rodzaj="r">Rekordziści</button>
+      <button data-rodzaj="d">Dawne stolice</button><button data-rodzaj="c">Zabytki</button>
+      <button data-rodzaj="n">Cuda natury</button><button data-rodzaj="r">Rekordziści</button>
     </div>
     <div class="przyciski" id="wielkosci">
       <button data-mln="0.1">100 tys.</button><button data-mln="0.5">500 tys.</button><button data-mln="1">1 mln</button><button data-mln="5">5 mln</button>
@@ -265,7 +265,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 4a9a78</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 c066b4</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -829,7 +829,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     return { nazwa, kraj, lat: +lat, lon: +lon, mln: +mln, cechy, lokalne };
   });
   /* Ciekawostki: litera filtra|nazwa|kod kraju|opis dla miast z list wyżej, a dla nowych miejsc
-     litera|nazwa|kod kraju|szerokość|długość|mln mieszkańców|opis. d = dawna stolica, c = cud świata, r = rekordzista.
+     litera|nazwa|kod kraju|szerokość|długość|mln mieszkańców|opis. d = dawna stolica, c = zabytek, n = cud natury, r = rekordzista.
      Nowe miejsca widać tylko przy włączonym filtrze, bo często nie są miastami. */
   const CIEKAWOSTKI = `
 d|Kraków|PL|stolica Polski do ok. 1600 r.
@@ -903,14 +903,123 @@ c|Opera w Sydney|AU|-33.857|151.215|0|otwarta w 1973 r.
 c|Burdż Chalifa|AE|25.197|55.274|0|najwyższy budynek świata, 828 m
 c|Zamek w Malborku|PL|54.040|19.028|0|zamek krzyżacki, największy na świecie pod względem powierzchni
 c|Kopalnia w Wieliczce|PL|49.983|20.055|0|sól wydobywano tu od XIII w. do 1996 r.
-c|Mount Everest|NP|27.988|86.925|0|najwyższa góra świata, 8849 m
-c|Wielki Kanion|US|36.057|-112.144|0|ok. 1,8 km głębokości
-c|Uluru|AU|-25.345|131.036|0|święta skała Aborygenów, 348 m nad okolicą
-c|Niagara|CA|43.077|-79.075|0|wodospad na granicy Kanady i USA
-c|Wodospady Wiktorii|ZW|-17.924|25.857|0|ok. 1,7 km szerokości i 108 m wysokości
-c|Wodospady Iguazú|AR|-25.695|-54.437|0|ok. 275 kaskad na granicy z Brazylią
-c|Kilimandżaro|TZ|-3.076|37.353|0|najwyższa góra Afryki, 5895 m
-c|Fudżi|JP|35.361|138.727|0|najwyższa góra Japonii, 3776 m
+n|Mount Everest|NP|27.988|86.925|0|najwyższa góra świata, 8849 m
+n|Wielki Kanion|US|36.057|-112.144|0|ok. 1,8 km głębokości
+n|Uluru|AU|-25.345|131.036|0|święta skała Aborygenów, 348 m nad okolicą
+n|Niagara|CA|43.077|-79.075|0|wodospad na granicy Kanady i USA
+n|Wodospady Wiktorii|ZW|-17.924|25.857|0|ok. 1,7 km szerokości i 108 m wysokości
+n|Wodospady Iguazú|AR|-25.695|-54.437|0|ok. 275 kaskad na granicy z Brazylią
+n|Kilimandżaro|TZ|-3.076|37.353|0|najwyższa góra Afryki, 5895 m
+n|Fudżi|JP|35.361|138.727|0|najwyższa góra Japonii, 3776 m
+c|Wawel|PL|50.054|19.935|0|rezydencja i miejsce pochówku królów Polski
+c|Biskupin|PL|52.788|17.745|0|drewniana osada obronna sprzed ok. 2700 lat
+c|Zamek Królewski w Warszawie|PL|52.248|21.015|0|zburzony w 1944 r., odbudowany w latach 70. i 80.
+c|Zamek Książ|PL|50.842|16.292|0|jeden z największych zamków w Polsce
+c|Kościół Pokoju w Świdnicy|PL|50.846|16.492|0|XVII-wieczny, jeden z największych drewnianych kościołów Europy
+c|Stare Miasto w Zamościu|PL|50.717|23.253|0|renesansowe miasto założone w 1580 r.
+c|Zamek w Łańcucie|PL|50.068|22.234|0|rezydencja Lubomirskich i Potockich, znana z kolekcji powozów
+c|Hala Stulecia|PL|51.107|17.077|0|żelbetowa hala we Wrocławiu z 1913 r.
+c|Pompeje|IT|40.749|14.485|0|miasto zasypane przez Wezuwiusza w 79 r.
+c|Krzywa Wieża w Pizie|IT|43.723|10.397|0|zaczęła się przechylać już w czasie budowy w XII w.
+c|Bazylika św. Piotra|VA|41.902|12.453|0|jeden z największych kościołów świata
+c|Plac św. Marka|IT|45.434|12.339|0|serce dawnej Republiki Weneckiej
+c|Katedra w Mediolanie|IT|45.464|9.192|0|budowana przez prawie 600 lat
+c|Troja|TR|39.957|26.239|0|miasto z „Iliady”, odkopane przez Schliemanna
+c|Göbekli Tepe|TR|37.223|38.922|0|kamienne kręgi sprzed ponad 11 000 lat
+c|Kartagina|TN|36.853|10.323|0|rywalka Rzymu, zburzona w 146 r. p.n.e.
+c|Alhambra|ES|37.176|-3.588|0|pałac i twierdza ostatnich muzułmańskich władców Hiszpanii
+c|Meczet-katedra w Kordobie|ES|37.879|-4.779|0|wielki meczet z VIII w., od XIII w. katedra
+c|Akwedukt w Segowii|ES|40.948|-4.118|0|rzymski, postawiony bez zaprawy
+c|Wersal|FR|48.805|2.120|0|pałac Ludwika XIV
+c|Mont-Saint-Michel|FR|48.636|-1.511|0|opactwo na wyspie, którą odcina przypływ
+c|Notre-Dame|FR|48.853|2.350|0|otwarta ponownie w 2024 r., pięć lat po pożarze
+c|Carcassonne|FR|43.206|2.364|0|średniowieczne miasto z podwójnym murem
+c|Pont du Gard|FR|43.947|4.535|0|rzymski akwedukt, ok. 49 m wysokości
+c|Lascaux|FR|45.054|1.168|0|jaskinia z malowidłami sprzed ok. 17 000 lat lub więcej
+c|Tower of London|GB|51.508|-0.076|0|twierdza, więzienie i skarbiec klejnotów koronnych
+c|Mur Hadriana|GB|55.013|-2.331|0|granica rzymskiej Brytanii, budowany od 122 r.
+c|Zamek w Edynburgu|GB|55.949|-3.200|0|twierdza na wygasłym wulkanie
+c|Newgrange|IE|53.695|-6.475|0|grobowiec starszy od piramid w Gizie
+c|Neuschwanstein|DE|47.558|10.750|0|bajkowy zamek Ludwika II Bawarskiego z XIX w.
+c|Brama Brandenburska|DE|52.516|13.378|0|z 1791 r., symbol Berlina
+c|Katedra w Kolonii|DE|50.941|6.958|0|157 m; budowę zaczęto w 1248, skończono w 1880 r.
+c|Hradczany|CZ|50.090|14.400|0|siedziba królów Czech, dziś prezydenta
+c|Schönbrunn|AT|48.185|16.312|0|letnia rezydencja Habsburgów
+c|Parlament w Budapeszcie|HU|47.507|19.046|0|neogotycki, 96 m wysokości
+c|Zamek Bran|RO|45.515|25.367|0|kojarzony z Drakulą, choć słabo z nim związany
+c|Kreml|RU|55.752|37.617|0|dawna siedziba carów, dziś prezydenta Rosji
+c|Ermitaż|RU|59.940|30.314|0|muzeum w dawnym Pałacu Zimowym carów
+c|Ławra Peczerska|UA|50.434|30.557|0|klasztor w Kijowie z XI w., z jaskiniami
+c|Meteory|GR|39.722|21.631|0|klasztory na szczytach skał
+c|Knossos|GR|35.298|25.163|0|pałac minojski, według mitu z labiryntem Minotaura
+c|Delfy|GR|38.482|22.501|0|siedziba najsłynniejszej wyroczni starożytności
+c|Mykeny|GR|37.731|22.756|0|gród z Bramą Lwic, według mitu Agamemnona
+c|Dubrownik|HR|42.641|18.108|0|dawna republika kupiecka z zachowanymi murami
+c|Pałac Dioklecjana|HR|43.508|16.440|0|pałac cesarza z ok. 300 r., dziś centrum Splitu
+c|Abu Simbel|EG|22.337|31.626|0|świątynie Ramzesa II, przeniesione w latach 60.
+c|Dolina Królów|EG|25.740|32.601|0|grobowce faraonów, w tym Tutanchamona
+c|Karnak|EG|25.719|32.657|0|ogromny zespół świątyń Amona
+c|Persepolis|IR|29.935|52.891|0|stolica Persji spalona za Aleksandra Wielkiego
+c|Palmyra|SY|34.551|38.268|0|miasto na pustyni, częściowo zniszczone w 2015 r.
+c|Baalbek|LB|34.007|36.204|0|jedne z największych rzymskich świątyń
+c|Ur|IQ|30.962|46.103|0|sumeryjskie miasto z zigguratem
+c|Lalibela|ET|12.032|39.041|0|kościoły wykute w skale
+c|Timbuktu|ML|16.773|-3.009|0|dawne centrum handlu i nauki na skraju Sahary
+c|Wielkie Zimbabwe|ZW|-20.267|30.933|0|kamienne miasto, od którego nazwano państwo
+c|Zakazane Miasto|CN|39.916|116.397|0|pałac cesarzy Chin od 1420 r. do początku XX w.
+c|Terakotowa Armia|CN|34.384|109.278|0|tysiące glinianych żołnierzy z III w. p.n.e.
+c|Potala|CN|29.658|91.117|0|dawna siedziba dalajlamów w Lhasie
+c|Budda z Leshan|CN|29.545|103.773|0|kamienny posąg z VIII w., 71 m
+c|Bagan|MM|21.172|94.860|0|ponad 2000 świątyń i pagód
+c|Złota Świątynia|IN|31.620|74.877|0|najważniejsza świątynia sikhów
+c|Hampi|IN|15.335|76.460|0|ruiny stolicy państwa Widźajanagar
+c|Mohendżo-Daro|PK|27.329|68.139|0|miasto cywilizacji doliny Indusu sprzed ok. 4500 lat
+c|Sigirija|LK|7.957|80.760|0|pałac z V w. na szczycie skały
+c|Zamek Himeji|JP|34.839|134.694|0|najlepiej zachowany z wielkich zamków Japonii
+c|Teotihuacán|MX|19.692|-98.844|0|miasto z Piramidą Słońca, starsze od Azteków
+c|Tikal|GT|17.222|-89.623|0|miasto Majów w dżungli
+c|Linie z Nazca|PE|-14.739|-75.130|0|ogromne rysunki widoczne z góry
+c|Tiahuanaco|BO|-16.555|-68.673|0|miasto sprzed Inków, z Bramą Słońca
+c|Mesa Verde|US|37.184|-108.488|0|domy dawnych Pueblo pod skalnym nawisem
+c|Mount Rushmore|US|43.879|-103.459|0|głowy czterech prezydentów, ok. 18 m wysokości
+c|Golden Gate|US|37.820|-122.478|0|most z 1937 r.
+c|L'Anse aux Meadows|CA|51.596|-55.533|0|osada wikingów w Ameryce z ok. 1000 r.
+n|Rysy|PL|49.180|20.088|0|najwyższy szczyt Polski, 2499 m
+n|Puszcza Białowieska|PL|52.70|23.87|0|jeden z ostatnich pierwotnych lasów nizinnych Europy
+n|Ruchome wydmy koło Łeby|PL|54.755|17.440|0|przesuwają się o kilka metrów rocznie
+n|Mont Blanc|FR|45.833|6.865|0|najwyższy szczyt Alp, ok. 4806 m
+n|Matterhorn|CH|45.976|7.658|0|4478 m; pierwszy raz zdobyty w 1865 r.
+n|Wezuwiusz|IT|40.821|14.426|0|wulkan, który zniszczył Pompeje; ostatnia erupcja w 1944 r.
+n|Etna|IT|37.751|14.994|0|jeden z najaktywniejszych wulkanów świata, ponad 3300 m
+n|Fiord Geiranger|NO|62.10|7.09|0|jeden z najsłynniejszych fiordów Norwegii
+n|Grobla Olbrzyma|GB|55.241|-6.512|0|ok. 40 000 bazaltowych słupów
+n|Jeziora Plitwickie|HR|44.880|15.616|0|16 jezior połączonych wodospadami
+n|Geysir|IS|64.310|-20.302|0|od niego wzięło się słowo „gejzer”
+n|Pamukkale|TR|37.924|29.119|0|białe tarasy z gorącymi źródłami
+n|Kapadocja|TR|38.643|34.828|0|skalne kominy i podziemne miasta
+n|Morze Martwe|JO|31.50|35.50|0|najniżej położony brzeg na Ziemi, ok. 430 m p.p.m.
+n|Bajkał|RU|53.50|108.20|0|najgłębsze jezioro świata, 1642 m
+n|K2|PK|35.881|76.514|0|druga góra świata, 8611 m
+n|Zatoka Hạ Long|VN|20.910|107.184|0|ok. 1600 wapiennych wysepek
+n|Zhangjiajie|CN|29.32|110.43|0|las piaskowcowych słupów
+n|Krakatau|ID|-6.102|105.423|0|wybuch z 1883 r. słyszano tysiące kilometrów dalej
+n|Rów Mariański|FM|11.373|142.592|0|najgłębsze miejsce oceanu, ok. 10 900 m
+n|Wielka Rafa Koralowa|AU|-18.286|147.700|0|ok. 2300 km długości
+n|Milford Sound|NZ|-44.672|167.925|0|fiord wśród gór Nowej Zelandii
+n|Góra Stołowa|ZA|-33.963|18.403|0|płaski szczyt nad Kapsztadem, 1086 m
+n|Ngorongoro|TZ|-3.170|35.580|0|krater wulkanu pełen dzikich zwierząt
+n|Erg Chebbi|MA|31.150|-3.980|0|wydmy Sahary do ok. 150 m wysokości
+n|Galapagos|EC|-0.670|-90.550|0|wyspy żółwi i zięb Darwina
+n|Salar de Uyuni|BO|-20.134|-67.489|0|największe solnisko świata
+n|Aconcagua|AR|-32.653|-70.011|0|najwyższa góra poza Azją, 6961 m
+n|Perito Moreno|AR|-50.496|-73.138|0|lodowiec, który cieli się do jeziora
+n|Salto Ángel|VE|5.968|-62.536|0|najwyższy wodospad świata, 979 m
+n|Great Blue Hole|BZ|17.316|-87.535|0|podwodna studnia o średnicy ok. 300 m
+n|Yellowstone|US|44.460|-110.828|0|gejzery nad superwulkanem; punkt to Old Faithful
+n|Monument Valley|US|36.998|-110.098|0|skały znane z westernów
+n|Generał Sherman|US|36.582|-118.751|0|sekwoja, największe drzewo świata pod względem objętości
+n|Denali|US|63.069|-151.007|0|najwyższa góra Ameryki Północnej, 6190 m
+n|Mauna Kea|US|19.821|-155.468|0|od dna oceanu ma ponad 10 000 m
 r|La Rinconada|PE|-14.631|-69.446|0.05|najwyżej położone miasto świata, ok. 5100 m n.p.m.
 r|El Alto|BO|-16.505|-68.163|0.9|najwyżej położone wielkie miasto, ok. 4150 m n.p.m.
 r|La Paz|BO|najwyżej położona siedziba rządu, ok. 3600 m n.p.m.
@@ -950,7 +1059,8 @@ r|Suwałki|PL|polski biegun zimna`;
   const WSZYSTKIE = dolaczCiekawostki([...wczytaj(MIASTA, false), ...wczytaj(MIASTA_LOKALNE, true)]).map((m, nr) => ({ ...m, nr }));
 
   // Będąc w mieście, kierunek do jego środka nic nie mówi. Próg zależy od wielkości miasta.
-  const zaBlisko = m => m.km < (m.mln >= 1 ? 8 : 3);
+  // Zabytek to jeden budynek, więc widać go z bliska; 0,2 km to zapas na błąd GPS.
+  const zaBlisko = m => m.km < (m.tylkoFiltr ? 0.2 : m.mln >= 1 ? 8 : 3);
   const LOKALNE_DO_KM = 1000; // przy większym zasięgu małe miasta zasłaniałyby dalekie
 
   function miastaZMiejsca(miejsce) {
@@ -995,7 +1105,7 @@ r|Suwałki|PL|polski biegun zimna`;
     return norm360(Math.atan2(y, x) / RAD);
   }
 
-  /* Filtr miast: rodzaj to litera cechy (s, w, o, d, c, r), "PL" = tylko Polska albo "" = każde; odMln to najmniejsza wielkość. */
+  /* Filtr miast: rodzaj to litera cechy (s, w, o, d, c, n, r), "PL" = tylko Polska albo "" = każde; odMln to najmniejsza wielkość. */
   const BEZ_FILTRA = { rodzaj: "", odMln: 0 };
   const pasuje = (m, f) => m.mln >= f.odMln && (!m.tylkoFiltr || (f.rodzaj && f.rodzaj !== "PL")) && (!f.rodzaj || (f.rodzaj === "PL" ? m.kraj === "PL" : m.cechy.includes(f.rodzaj)));
 
@@ -1488,7 +1598,7 @@ r|Suwałki|PL|polski biegun zimna`;
     w.push({ opis: "Filtry: małe stolice województw także przy pełnym zasięgu, wielkość i rodzaj się łączą", ok: ma(zF("w", 0), "Opole") && zF("w", 0).length === 17 && zF("s", 1).every(x => x.mln >= 1 && x.cechy.includes("s")) && ma(zF("s", 1), "Berlin") && !ma(zF("s", 1), "Berno") && zF("PL", 0).every(x => x.kraj === "PL"), szczegoly: `${zF("s", 1).length} stolic od 1 mln` });
     w.push({ opis: "Filtry: wielkość obowiązuje też miasta wypełniające puste miejsca", ok: zapasoweWZasiegu(m, 0, 20000, { rodzaj: "", odMln: 0.1 }).every(x => x.mln >= 0.1) && !zapasoweWZasiegu(m, 0, 20000, { rodzaj: "s", odMln: 0 }).length, szczegoly: "od 100 tys." });
     const zOpisem = WSZYSTKIE.filter(x => x.opisy), liczba = c => ile(c).length;
-    w.push({ opis: "Ciekawostki: wszystkie miejsca znalezione, każde z opisem", ok: !nieznaneCiekawostki.length && zOpisem.every(x => Object.values(x.opisy).every(o => o.length > 8 && !/^[\d.-]+$/.test(o))) && ["d", "c", "r"].every(c => liczba(c) >= 20 && ile(c).every(x => x.opisy[c])), szczegoly: `${liczba("d")} dawnych stolic, ${liczba("c")} cudów, ${liczba("r")} rekordzistów ${nieznaneCiekawostki.join()}` });
+    w.push({ opis: "Ciekawostki: wszystkie miejsca znalezione, każde z opisem", ok: !nieznaneCiekawostki.length && zOpisem.every(x => Object.values(x.opisy).every(o => o.length > 8 && !/^[\d.-]+$/.test(o))) && ["d", "c", "n", "r"].every(c => liczba(c) >= 20 && ile(c).every(x => x.opisy[c])), szczegoly: `${liczba("d")} dawnych stolic, ${liczba("c")} zabytków, ${liczba("n")} cudów natury, ${liczba("r")} rekordzistów ${nieznaneCiekawostki.join()}` });
     w.push({ opis: "Ciekawostki: Machu Picchu widać tylko z filtrem", ok: ma(zF("c", 0), "Machu Picchu") && !ma(zF("", 0), "Machu Picchu") && !ma(zF("PL", 0), "Zamek w Malborku") && ma(zF("d", 0), "Gniezno"), szczegoly: "Machu Picchu, Malbork, Gniezno" });
     w.push({ opis: "Lista miast bez powtórzeń i błędnych danych", ok: new Set(WSZYSTKIE.map(x => x.nazwa + x.kraj + x.lat)).size === WSZYSTKIE.length && WSZYSTKIE.every(x => Math.abs(x.lat) < 90 && Math.abs(x.lon) <= 180 && x.mln >= 0 && /^[A-Z]{2}$/.test(x.kraj)), szczegoly: `${WSZYSTKIE.length} miast` });
     blisko("Stożek ±5° w odległości 1000 km", polSzerokosciKm("stozek", 5, 1000), 86.8, 1, "km");
@@ -1531,7 +1641,7 @@ r|Suwałki|PL|polski biegun zimna`;
   const zasieg = { od: 0, do: PROGI_KM.length - 1 }; // numery progów
   // obraz: ustawienie kamery w chwili zatrzymania obrazu, null gdy obraz jest na żywo albo go nie ma
   const PROGI_MLN = [0, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
-  const RODZAJE = { s: "stolice państw", w: "stolice województw", PL: "tylko Polska", o: "gospodarze letnich igrzysk (1896-2024)", d: "dawne stolice", c: "cuda świata", r: "rekordziści" };
+  const RODZAJE = { s: "stolice państw", w: "stolice województw", PL: "tylko Polska", o: "gospodarze letnich igrzysk (1896-2024)", d: "dawne stolice", c: "zabytki i słynne budowle", n: "cuda natury", r: "rekordziści" };
   const filtr = { rodzaj: "", odMln: 0 };
   let zamrozone = null;  // { baza, przesuniecie, srodekSuwaka, dokladnosc, obraz, wybrane }
   // wybrane: { nr, przesuniecie } miasta, które ma zostać głównym, dopóki użytkownik nie przesunie linii
@@ -1544,7 +1654,7 @@ r|Suwałki|PL|polski biegun zimna`;
 
   /* ---- Pomocnicze ---- */
   const zl = (ile, x) => x.toLocaleString("pl-PL", { minimumFractionDigits: ile, maximumFractionDigits: ile });
-  const km = x => (x >= 1000 ? Math.round(x / 10) * 10 : Math.round(x)).toLocaleString("pl-PL", { useGrouping: true }) + " km";
+  const km = x => x < 3 ? zl(1, x) + " km" : (x >= 1000 ? Math.round(x / 10) * 10 : Math.round(x)).toLocaleString("pl-PL", { useGrouping: true }) + " km";
   const strona = x => x < 0 ? "w lewo" : "w prawo";
   const ustaw = (id, tekst) => { const e = el(id); if (e.textContent !== tekst) e.textContent = tekst; };
   const STRONY = ["północ", "północny wschód", "wschód", "południowy wschód", "południe", "południowy zachód", "zachód", "północny zachód"];
@@ -1867,7 +1977,7 @@ r|Suwałki|PL|polski biegun zimna`;
   }
 
   /** Czy włączony filtr ma opisy miejsc. */
-  const maOpis = () => ["d", "c", "r"].includes(filtr.rodzaj);
+  const maOpis = () => ["d", "c", "n", "r"].includes(filtr.rodzaj);
   /** Ciekawostka o mieście: przy filtrze jego własna, po zamrożeniu dowolna. Na żywo bez filtra nie, bo strona by skakała. */
   function ciekawostka(m) {
     if (!m || !m.opisy) return "";

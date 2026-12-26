@@ -136,11 +136,13 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   przez pakiet npm `all-the-cities` (ma też wszystkie miejscowości od 1000 mieszkańców).
 - Etap 2, krok 5: stuknięcie miasta na liście zamraża kierunek i ustawia linię dokładnie na nim
   (`stuknietoMiasto`; lista nie przerysowuje się pod palcem). Filtry z opisami: dawne stolice,
-  cuda świata, rekordziści (`CIEKAWOSTKI`, litery d, c, r); nowe miejsca mają `tylkoFiltr`
+  zabytki, cuda natury, rekordziści (`CIEKAWOSTKI`, litery d, c, n, r; ok. 200 miejsc, opisy
+  z pamięci modelu, współrzędne porównane z najbliższą miejscowością w GeoNames); nowe miejsca mają `tylkoFiltr`
   i bez filtra ich nie widać. Na uwagę użytkownika zamrożenie nie zmienia już trybu na linię
   (km w bok zamieniały dalekie wyróżnione miejsce na bliższe) i zostawia wyróżnione miasto
   (`zamrozone.wybrane`). Stuknięcie nazwy na obrazie też ustawia linię (`stuknietoObraz`).
-  Sprawdzone na iPhonie: opisy i filtr cudów; niesprawdzone: stukanie na liście i obrazie.
+  Sprawdzone na iPhonie: opisy i filtr cudów; zamrożenie i stukanie potwierdzone.
+  Niesprawdzone: rozbudowane zabytki i cuda natury.
 - Krok 6 (następny, po teście kroku 5, osobno z powodu płynności): więcej miejscowości,
   propozycja: świat od 200 tys., Polska od 10 tys. mieszkańców.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem
