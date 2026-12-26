@@ -137,7 +137,10 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 - Etap 2, krok 5: stuknięcie miasta na liście zamraża kierunek i ustawia linię dokładnie na nim
   (`stuknietoMiasto`; lista nie przerysowuje się pod palcem). Filtry z opisami: dawne stolice,
   cuda świata, rekordziści (`CIEKAWOSTKI`, litery d, c, r); nowe miejsca mają `tylkoFiltr`
-  i bez filtra ich nie widać. Opublikowane, niesprawdzone na iPhonie.
+  i bez filtra ich nie widać. Na uwagę użytkownika zamrożenie nie zmienia już trybu na linię
+  (km w bok zamieniały dalekie wyróżnione miejsce na bliższe) i zostawia wyróżnione miasto
+  (`zamrozone.wybrane`). Stuknięcie nazwy na obrazie też ustawia linię (`stuknietoObraz`).
+  Sprawdzone na iPhonie: opisy i filtr cudów; niesprawdzone: stukanie na liście i obrazie.
 - Krok 6 (następny, po teście kroku 5, osobno z powodu płynności): więcej miejscowości,
   propozycja: świat od 200 tys., Polska od 10 tys. mieszkańców.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem

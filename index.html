@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Hi1UTkxmdAa69LDFoKkOJGzoT+ICPnTOFFmI4Jlic+g=' 'sha256-7ZWcxQDGIivTMhK/U6HaZiWMOv72Tk0NWYit7uKw0OI='; style-src 'sha256-2LX2d9H/L+FG3G4VEqa3TyjtmI93DwzOH8aFc+3yS9Y='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Hi1UTkxmdAa69LDFoKkOJGzoT+ICPnTOFFmI4Jlic+g=' 'sha256-OqNll2YBMkHQNo71JzjFeYciw1ZWHns/Z0caDz5lPHA='; style-src 'sha256-2LX2d9H/L+FG3G4VEqa3TyjtmI93DwzOH8aFc+3yS9Y='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -265,7 +265,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 b4549e</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 4a9a78</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -1533,7 +1533,8 @@ r|Suwałki|PL|polski biegun zimna`;
   const PROGI_MLN = [0, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
   const RODZAJE = { s: "stolice państw", w: "stolice województw", PL: "tylko Polska", o: "gospodarze letnich igrzysk (1896-2024)", d: "dawne stolice", c: "cuda świata", r: "rekordziści" };
   const filtr = { rodzaj: "", odMln: 0 };
-  let zamrozone = null;  // { baza, przesuniecie, srodekSuwaka, trybPrzed, dokladnosc, obraz }
+  let zamrozone = null;  // { baza, przesuniecie, srodekSuwaka, dokladnosc, obraz, wybrane }
+  // wybrane: { nr, przesuniecie } miasta, które ma zostać głównym, dopóki użytkownik nie przesunie linii
   let historia = [];     // ostatnie kierunki, żeby zamrozić ten sprzed stuknięcia
 
   const kompas = O.nowyKompas(wczytajBlad()), stabilizator = O.nowyStabilizator(), celownik = O.nowyCelownik();
@@ -1847,7 +1848,9 @@ r|Suwałki|PL|polski biegun zimna`;
       if (poprzedniPodpis) { poprzedniPodpis = ""; rysujWykres([], null); }
       return;
     }
-    const w = O.wybierzMiasta(miastaWZasiegu(), kierunek, wybor.tryb, wybor[wybor.tryb]), m = w.glowne;
+    const w = O.wybierzMiasta(miastaWZasiegu(), kierunek, wybor.tryb, wybor[wybor.tryb]);
+    const wybrane = zamrozone && zamrozone.wybrane.przesuniecie === zamrozone.przesuniecie && w.wZakresie.find(x => x.nr === zamrozone.wybrane.nr);
+    const m = wybrane || w.glowne;
     if (!m) {
       ustaw("miasto", "Brak miast"); ustaw("kraj", ""); ustaw("ciekawostka", ""); ustaw("odleglosc", ""); ustaw("obok", `W tę stronę nie ma miast w wybranym zasięgu${opisFiltra() ? ` z filtrem: ${opisFiltra()}` : ""}.`);
       rysujMape(kierunek, [], null);
@@ -1953,7 +1956,6 @@ r|Suwałki|PL|polski biegun zimna`;
 
   function przelaczZamrozenie() {
     if (zamrozone) {
-      wybor.tryb = zamrozone.trybPrzed;
       zamrozone = null;
       if (strumien) odtwarzaj();
     } else {
@@ -1961,11 +1963,10 @@ r|Suwałki|PL|polski biegun zimna`;
       // Stuknięcie porusza telefonem, więc bierzemy kierunek sprzed chwili.
       const t = performance.now(), przed = historia.filter(h => t - h.czas > 200 && t - h.czas < 600);
       const baza = O.sredniKierunek((przed.length ? przed : historia).map(h => h.kierunek));
-      zamrozone = { baza, przesuniecie: 0, srodekSuwaka: 0, trybPrzed: wybor.tryb, dokladnosc, obraz: null };
+      zamrozone = { baza, przesuniecie: 0, srodekSuwaka: 0, dokladnosc, obraz: null, wybrane: { nr: pokazane.nrGlownego, przesuniecie: 0 } };
       // Podpisy muszą pasować do zatrzymanej klatki, a ta jest z teraz, nie sprzed stuknięcia.
       if (strumien) zamrozone.obraz = ustawienieKamery();
       el("obraz").pause(); // obraz na żywo pod zamrożonym kierunkiem wprowadzałby w błąd
-      wybor.tryb = "linia";
       el("suwak").value = 0;
       ustaw("wynikKalibracji", "");
     }
@@ -1981,6 +1982,7 @@ r|Suwałki|PL|polski biegun zimna`;
   /** Ustawia zamrożoną linię na mieście, a suwak ±10° wokół niej. */
   function naMiasto(m) {
     zamrozone.srodekSuwaka = O.roznica(m.azymut - zamrozone.baza, 0);
+    zamrozone.wybrane = { nr: m.nr, przesuniecie: zamrozone.srodekSuwaka };
     przesun(m.azymut - zamrozone.baza);
   }
   function stuknietoMiasto(nr) {
@@ -1991,10 +1993,22 @@ r|Suwałki|PL|polski biegun zimna`;
     naMiasto(m);
     scrollTo(0, 0); // lista jest na samym dole, a kierunek, obraz i nazwa na górze
   }
+  /** Nazwy na obrazie są rysowane od nowa w każdej klatce, więc trafienie sprawdzamy po współrzędnych. */
+  function stuknietoObraz(e) {
+    const ZAPAS = 10;
+    let trafione = null, najblizej = Infinity;
+    for (const g of el("naObrazie").querySelectorAll("[data-nr]")) {
+      const r = g.querySelector("rect").getBoundingClientRect();
+      if (e.clientX < r.left - ZAPAS || e.clientX > r.right + ZAPAS || e.clientY < r.top - ZAPAS || e.clientY > r.bottom + ZAPAS) continue;
+      const d = Math.abs(e.clientY - (r.top + r.bottom) / 2);
+      if (d <= najblizej) { najblizej = d; trafione = g; }
+    }
+    if (trafione) stuknietoMiasto(Number(trafione.dataset.nr));
+  }
   function doMiasta(strona) {
     if (!zamrozone) return;
     const m = O.nastepneMiasto(miastaWZasiegu(), O.norm360(zamrozone.baza + zamrozone.przesuniecie), strona);
-    if (m) przesun(m.azymut - zamrozone.baza);
+    if (m) naMiasto(m);
   }
 
   function svg(typ, atrybuty, tekst) {
@@ -2168,7 +2182,7 @@ r|Suwałki|PL|polski biegun zimna`;
     if (!strumien || !wKadrze) return;
     const n = wKadrze.podpisane;
     ustaw("opisObrazu", (!wKadrze.wszystkie ? `W kadrze nie ma miast z wybranego zasięgu${opisFiltra() ? " i filtra" : ""}.`
-      : `Podpisane miasta: ${n} z ${wKadrze.wszystkie} w kadrze${n < wKadrze.wszystkie ? ", głównie największe" : ""}. Bliższe zwykle niżej, dalsze wyżej.${dopelnienie.size ? " Gdzie byłoby pusto, dochodzą mniejsze miasta z Polski i okolic." : ""} Pomarańczowe jest najbliżej ${zamrozone ? "kreski" : "krzyżyka"}, a gdy brak mu miejsca w swoim wierszu, stoi tuż pod środkiem.`)
+      : `Podpisane miasta: ${n} z ${wKadrze.wszystkie} w kadrze${n < wKadrze.wszystkie ? ", głównie największe" : ""}. Stuknij nazwę, żeby ustawić na niej linię. Bliższe zwykle niżej, dalsze wyżej.${dopelnienie.size ? " Gdzie byłoby pusto, dochodzą mniejsze miasta z Polski i okolic." : ""} Pomarańczowe jest najbliżej ${zamrozone ? "kreski" : "krzyżyka"}, a gdy brak mu miejsca w swoim wierszu, stoi tuż pod środkiem.`)
       + ` Przerywana linia to horyzont. Kąt widzenia kamery (${O.KAT_KAMERY}°) to szacunek, więc nazwy przy brzegach mogą być przesunięte o parę stopni.`);
   }
 
@@ -2330,12 +2344,15 @@ r|Suwałki|PL|polski biegun zimna`;
       const duze = new Set([...lista].sort((a, b) => (b === glowne) - (a === glowne) || b.mln - a.mln).slice(0, MAKS_NA_LISCIE));
       pokazane = lista.filter(m => duze.has(m));
     }
+    // Wyróżnione miejsce jest na liście zawsze, żeby dało się je stuknąć.
+    const poza = glowne && !lista.some(m => m.nr === glowne.nr);
+    if (poza) pokazane = [glowne, ...pokazane];
     const wiersze = pokazane.map(m => {
       const li = document.createElement("li"), guzik = document.createElement("button"), n = document.createElement("span"), d = document.createElement("span"), b = document.createElement("span");
       n.textContent = m.nazwa; d.textContent = km(m.km);
       if (glowne && m.nr === glowne.nr) n.className = "wybrane";
       b.className = "cichy";
-      b.textContent = [kraj(m.kraj), polozenie(m)].filter(Boolean).join(" · ");
+      b.textContent = [kraj(m.kraj), polozenie(m), poza && m === glowne ? (wybor.tryb === "stozek" ? "poza stożkiem" : "poza pasem") : ""].filter(Boolean).join(" · ");
       guzik.dataset.nr = m.nr;
       guzik.append(n, d, b);
       const opis = maOpis() && m.opisy[filtr.rodzaj];
@@ -2343,8 +2360,8 @@ r|Suwałki|PL|polski biegun zimna`;
       li.append(guzik);
       return li;
     });
-    const uwaga = !lista.length ? "Brak miast. Poszerz obszar, zasięg lub filtr albo zmień kierunek."
-      : pokazane.length < lista.length ? `Lista pokazuje ${MAKS_NA_LISCIE} największych z ${lista.length}.` : "";
+    const uwaga = !lista.length ? (poza ? "Innych miast tu nie ma." : "Brak miast.") + " Poszerz obszar, zasięg lub filtr albo zmień kierunek."
+      : lista.length > MAKS_NA_LISCIE ? `Lista pokazuje ${MAKS_NA_LISCIE} największych z ${lista.length}.` : "";
     if (uwaga) { const li = document.createElement("li"); li.textContent = uwaga; wiersze.push(li); }
     el("lista").replaceChildren(...wiersze);
   }
@@ -2390,6 +2407,7 @@ r|Suwałki|PL|polski biegun zimna`;
     const b = e.target.closest("button");
     if (b) { wybor[wybor.tryb] = Number(b.dataset.szer); pokazTryb(); rysuj(); }
   });
+  el("wizjer").addEventListener("click", stuknietoObraz);
   el("lista").addEventListener("pointerdown", () => { palecNaLiscieDo = performance.now() + 1500; });
   for (const z of ["pointerup", "pointercancel"]) addEventListener(z, () => { if (palecNaLiscieDo) palecNaLiscieDo = performance.now() + 400; });
   el("lista").addEventListener("click", e => {

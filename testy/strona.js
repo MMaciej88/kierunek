@@ -104,7 +104,7 @@ const TESTY = {
     sprawdz("Zamrożenie bierze kierunek sprzed stuknięcia", Math.abs(roznica(przed, po)) <= 1, `${przed}° i ${po}°`);
     await p.click('#kroki [data-o="0.1"]');
     sprawdz("Krok 0,1°", Math.abs(roznica(await p.stopnie(), po) - 0.1) < 0.11);
-    await p.click("#nastepne");
+    await p.click('[data-tryb="linia"]'); await p.click("#nastepne");
     sprawdz("Następne miasto leży dokładnie na linii", (await p.tekst("obok")).includes("dokładnie na linii"), await p.tekst("miasto"));
     await p.locator("#do").fill("3");
     sprawdz("Zasięg ogranicza główny wynik", /^\d+ km$/.test(await p.tekst("odleglosc")) ? parseInt(await p.tekst("odleglosc")) <= 250 : (await p.tekst("miasto")) === "Brak miast", `${await p.tekst("miasto")} ${await p.tekst("odleglosc")}`);
@@ -376,7 +376,7 @@ const TESTY = {
     };
     for (const i of [2, 5]) {
       const nazwa = await stuknij(i);
-      sprawdz("Lista: stuknięcie na żywo zamraża i trafia w miasto", (await p.tekst("zamroz")) === "Wróć do celowania" && (await p.tekst("miasto")) === nazwa && (await p.tekst("obok")).startsWith("dokładnie na linii"), `${nazwa}: ${await p.tekst("miasto")}, ${await p.tekst("obok")}`);
+      sprawdz("Lista: stuknięcie na żywo zamraża i trafia w miasto", (await p.tekst("zamroz")) === "Wróć do celowania" && (await p.tekst("miasto")) === nazwa && (await p.tekst("obok")).startsWith("dokładnie na wprost"), `${nazwa}: ${await p.tekst("miasto")}, ${await p.tekst("obok")}`);
       sprawdz("Lista: po stuknięciu widać wynik", await p.evaluate(() => { const r = document.querySelector("#miasto").getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight; }));
       if (i === 2) await p.click("#zamroz");
     }
@@ -386,6 +386,22 @@ const TESTY = {
     const cud = await stuknij(0);
     sprawdz("Cuda świata: miejsce z listy, z ciekawostką", (await p.tekst("miasto")) === cud && (await p.tekst("ciekawostka")).length > 8, `${cud}: ${await p.tekst("ciekawostka")}`);
     if (process.env.ZRZUT_LISTY) { await p.waitForTimeout(300); await p.screenshot({ path: process.env.ZRZUT_LISTY, fullPage: true }); }
+    // Zgłoszone przez użytkownika: zamrożenie zamieniało dalekiego Chrystusa na bliższą Sagradę i nie było go na liście.
+    for (const [o, gdzie] of [[197, "w stożku"], [189, "poza stożkiem"]]) {
+      await p.click("#zamroz"); await p.ruch(o, 90, 1500, { drzenie: 0.2 });
+      const przed = await p.tekst("miasto"), tekst = await p.tekst("obok"); await p.click("#zamroz"); await p.waitForTimeout(200);
+      const naLiscie = await p.locator("#lista button span:first-child").allTextContents();
+      sprawdz(`Zamrożenie zostawia wyróżnione miejsce i ma je na liście (${gdzie})`, przed === "Chrystus Odkupiciel" && tekst.includes("poza stożkiem") === (gdzie !== "w stożku") && (await p.tekst("miasto")) === przed && naLiscie.includes(przed), `${tekst}; potem ${await p.tekst("miasto")}; lista: ${naLiscie.join(", ")}`);
+    }
+    // Stuknięcie nazwy na obrazie na żywo.
+    await p.click("#zamroz"); await p.evaluate(() => scrollTo(0, 0));
+    const ruch = p.ruch(182, 90, 1500, { drzenie: 0.5 }); await p.waitForTimeout(700);
+    const cel1 = await p.evaluate(() => { const g = [...document.querySelectorAll("#naObrazie [data-nr]")].find(g => !g.classList.contains("glowne")), r = g.querySelector("rect").getBoundingClientRect(); return [g.textContent, r.x + r.width / 2, r.y + r.height / 2]; });
+    await p.mouse.move(cel1[1], cel1[2]); await p.mouse.down(); await p.waitForTimeout(80); await p.mouse.up(); await ruch;
+    sprawdz("Stuknięcie nazwy na obrazie ustawia na niej linię", cel1[0].startsWith(await p.tekst("miasto")) && (await p.tekst("obok")).startsWith("dokładnie na wprost"), `${cel1[0]}: ${await p.tekst("miasto")}`);
+    await p.click("#zamroz"); await p.mouse.click(60, 200); await p.waitForTimeout(150);
+    sprawdz("Stuknięcie obrazu poza nazwą nic nie robi", (await p.tekst("zamroz")) === "Zamroź kierunek");
+    await p.ruch(180, 90, 800);
     for (const [r, opis] of [["d", "dawne stolice"], ["r", "rekordziści"]]) {
       await p.click(`[data-rodzaj="${r}"]`); await p.ruch(180, 90, 300);
       sprawdz(`Filtr: ${opis}`, (await p.tekst("opisFiltra")) === opis && (await p.tekst("ciekawostka")).length > 8, `${await p.tekst("miasto")}: ${await p.tekst("ciekawostka")}`);
