@@ -127,15 +127,19 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 - Kąt widzenia kamery `KAT_KAMERY` = 40° to szacunek, Safari go nie podaje. Czekamy na pomiar
   użytkownika (odłożony, potrzebne większe pomieszczenie lub dwór): lampa przy lewej, potem prawej krawędzi obrazu bez 3×, zamrozić, różnica stopni.
   Błąd kompasu przesuwa wszystkie nazwy naraz.
-- Etap 2, krok 4: filtr miast (`filtr`, `pasuje`), opublikowany, niesprawdzony na iPhonie.
+- Etap 2, krok 4: filtr miast (`filtr`, `pasuje`), na iPhonie oceniony jako ok.
   Rodzaj (stolice państw, stolice województw, tylko Polska, letnie igrzyska) i najmniejsza
   wielkość (przyciski i suwak) łączą się i działają wszędzie: wynik, obraz, mapa, lista.
   Rodzaj to litera w szóstym polu miasta (s, w, o). Nie jest zapamiętywany po odświeżeniu.
   197 stolic: ONZ, Watykan, Palestyna, Kosowo, Tajwan; po jednej na państwo (Boliwia: Sucre,
   RPA: Pretoria, Izrael: Jerozolima, Palestyna: Ramallah). Brakujące miasta brano z GeoNames
   przez pakiet npm `all-the-cities` (ma też wszystkie miejscowości od 1000 mieszkańców).
-- Użytkownik chce więcej miejscowości i filtrów-ciekawostek (np. miasta historyczne);
-  propozycje przedstawione, wybór należy do niego. Potem test kroku 4 na iPhonie.
+- Etap 2, krok 5: stuknięcie miasta na liście zamraża kierunek i ustawia linię dokładnie na nim
+  (`stuknietoMiasto`; lista nie przerysowuje się pod palcem). Filtry z opisami: dawne stolice,
+  cuda świata, rekordziści (`CIEKAWOSTKI`, litery d, c, r); nowe miejsca mają `tylkoFiltr`
+  i bez filtra ich nie widać. Opublikowane, niesprawdzone na iPhonie.
+- Krok 6 (następny, po teście kroku 5, osobno z powodu płynności): więcej miejscowości,
+  propozycja: świat od 200 tys., Polska od 10 tys. mieszkańców.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem
   w środku, potem miasta na obrazie i filtry. Test na iPhonie po każdym kroku.
 - Kalibracja na znany punkt odłożona. Lista miast odrzucona (nie widać środka
@@ -176,7 +180,7 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 
 1. Kalibracja na znany punkt (współrzędne); decyzja po pomiarze ze Słońcem.
 2. Mapa: stuknięcie w miasto, powiększanie palcami.
-3. Więcej miejscowości i filtry-ciekawostki.
+3. Kolejne filtry-ciekawostki: miasta starożytne, zimowe igrzyska, antypody.
 4. Filtr kontynentów (pomysł użytkownika).
 5. Nagranie czujników do pliku (bez lokalizacji), wysyłane tylko przez użytkownika.
 6. Ikona i praca bez internetu; wymaga dodatkowych plików.

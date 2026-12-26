@@ -361,6 +361,37 @@ const TESTY = {
     sprawdz("Filtr: „Wyłącz filtr” przywraca wszystkie", await kropki() >= wszystkie && (await p.tekst("opisFiltra")) === "wszystkie");
     sprawdz("Filtr: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
   },
+  async lista(b) {
+    const p = await strona(b, { zgody: ["geolocation", "camera"] });
+    await p.evaluate(() => { const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md); md.getUserMedia = w => { delete w.video.facingMode; return gum(w); }; });
+    await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, ...wPionie);
+    // Stuknięcie na żywo, przy drżącej ręce i przytrzymaniu palca przez 250 ms.
+    const stuknij = async i => {
+      const g = p.locator("#lista button").nth(i); await g.scrollIntoViewIfNeeded();
+      const r = await g.boundingBox(), ruch = p.ruch(180, 90, 1300, { drzenie: 0.8 });
+      await p.waitForTimeout(400);
+      const nazwa = await p.evaluate(([x, y]) => document.elementFromPoint(x, y).closest("button").querySelector("span").textContent, [r.x + 60, r.y + r.height / 2]);
+      await p.mouse.move(r.x + 60, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(250); await p.mouse.up(); await ruch;
+      return nazwa;
+    };
+    for (const i of [2, 5]) {
+      const nazwa = await stuknij(i);
+      sprawdz("Lista: stuknięcie na żywo zamraża i trafia w miasto", (await p.tekst("zamroz")) === "Wróć do celowania" && (await p.tekst("miasto")) === nazwa && (await p.tekst("obok")).startsWith("dokładnie na linii"), `${nazwa}: ${await p.tekst("miasto")}, ${await p.tekst("obok")}`);
+      sprawdz("Lista: po stuknięciu widać wynik", await p.evaluate(() => { const r = document.querySelector("#miasto").getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight; }));
+      if (i === 2) await p.click("#zamroz");
+    }
+    const drugie = await stuknij(1);
+    sprawdz("Lista: stuknięcie po zamrożeniu przestawia linię, suwak w środku", (await p.tekst("miasto")) === drugie && Number(await p.locator("#suwak").inputValue()) === 0, drugie);
+    await p.click("#zamroz"); await p.click("#sekcjaFiltra summary"); await p.click('[data-rodzaj="c"]'); await p.click("#kamera"); await p.ruch(180, 90, 1300);
+    const cud = await stuknij(0);
+    sprawdz("Cuda świata: miejsce z listy, z ciekawostką", (await p.tekst("miasto")) === cud && (await p.tekst("ciekawostka")).length > 8, `${cud}: ${await p.tekst("ciekawostka")}`);
+    if (process.env.ZRZUT_LISTY) { await p.waitForTimeout(300); await p.screenshot({ path: process.env.ZRZUT_LISTY, fullPage: true }); }
+    for (const [r, opis] of [["d", "dawne stolice"], ["r", "rekordziści"]]) {
+      await p.click(`[data-rodzaj="${r}"]`); await p.ruch(180, 90, 300);
+      sprawdz(`Filtr: ${opis}`, (await p.tekst("opisFiltra")) === opis && (await p.tekst("ciekawostka")).length > 8, `${await p.tekst("miasto")}: ${await p.tekst("ciekawostka")}`);
+    }
+    sprawdz("Lista: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
+  },
   async odmowy(b) {
     const [ruch, miejsce, kompas, brak] = await Promise.all([
       strona(b, { czujniki: "denied" }), strona(b, { zgody: [] }), strona(b), strona(b)]);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-qymndBXwpLcrQ/LEoCEqkKVbYhSYudDiJ9UCa5TllD4=' 'sha256-AE046pdph2rRh0aMYAayrj1g1eAezcI7dcjNpChnJ1w='; style-src 'sha256-PZcAsZqzIRNWrNQKoCs1oAcih667PjMafKVZaKKeEPk='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Hi1UTkxmdAa69LDFoKkOJGzoT+ICPnTOFFmI4Jlic+g=' 'sha256-7ZWcxQDGIivTMhK/U6HaZiWMOv72Tk0NWYit7uKw0OI='; style-src 'sha256-2LX2d9H/L+FG3G4VEqa3TyjtmI93DwzOH8aFc+3yS9Y='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -55,7 +55,9 @@ svg .kreska { stroke: var(--linia); }
 svg .kropka { fill: var(--tekst); stroke: var(--tlo); stroke-width: 1; }
 svg .wybrane { fill: var(--akcent); font-weight: 700; }
 #lista { list-style: none; margin-top: .25rem; }
-#lista li { display: grid; grid-template-columns: 1fr auto; padding: .35rem 0; border-bottom: 1px solid var(--linia); }
+#lista li { border-bottom: 1px solid var(--linia); }
+#lista button { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: .45rem 0; border-radius: 0; background: none; font-weight: 400; text-align: left; }
+#wynik.zCiekawostka { min-height: 13rem; } /* miejsce na opis, żeby strona nie skakała przy obracaniu */
 #lista .cichy { grid-column: 1 / -1; }
 #lista .wybrane { color: var(--akcent); font-weight: 700; }
 .przyciski button { padding: 0 .2rem; white-space: nowrap; }
@@ -168,6 +170,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <div id="kraj"></div>
     <div id="odleglosc"></div>
     <div id="obok" class="cichy"></div>
+    <div id="ciekawostka"></div>
   </section>
 
   <button id="zamroz" class="glowny" disabled>Zamroź kierunek</button>
@@ -191,6 +194,8 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <div class="szerokie" id="rodzaje">
       <button data-rodzaj="s">Stolice państw</button><button data-rodzaj="w">Stolice województw</button>
       <button data-rodzaj="PL">Tylko Polska</button><button data-rodzaj="o">Letnie igrzyska</button>
+      <button data-rodzaj="d">Dawne stolice</button><button data-rodzaj="c">Cuda świata</button>
+      <button data-rodzaj="r">Rekordziści</button>
     </div>
     <div class="przyciski" id="wielkosci">
       <button data-mln="0.1">100 tys.</button><button data-mln="0.5">500 tys.</button><button data-mln="1">1 mln</button><button data-mln="5">5 mln</button>
@@ -244,6 +249,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 
   <section id="sekcjaListy" hidden>
     <h2 id="tytulListy"></h2>
+    <p class="cichy">Stuknij miasto, a linia ustawi się dokładnie na nim.</p>
     <ul id="lista"></ul>
   </section>
 
@@ -259,7 +265,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 fdbb7b</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 b4549e</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -557,7 +563,7 @@ Meszhed|IR|36.30|59.61|2.3; Sziraz|IR|29.61|52.53|1.2; Rijad|SA|24.69|46.72|4.2|
 Doha|QA|25.29|51.53|0.3|s; Dubaj|AE|25.08|55.31|3.8; Maskat|OM|23.58|58.41|0.8|s; Sana|YE|15.35|44.21|1.9|s; Astana|KZ|51.18|71.45|1.5|s
 Ałmaty|KZ|43.25|76.91|2.0; Taszkent|UZ|41.26|69.22|2.0|s; Aszchabad|TM|37.95|58.38|1.0|s; Kabul|AF|34.53|69.17|4.4|s; Karaczi|PK|24.86|67.01|11.6
 Lahaur|PK|31.56|74.35|13.0; Delhi|IN|28.65|77.23|11.0|s; Mumbaj|IN|19.07|72.88|12.7; Bengaluru|IN|12.97|77.59|8.5; Ćennaj|IN|13.09|80.28|4.7
-Kolkata|IN|22.56|88.36|4.6; Hajdarabad|IN|17.38|78.46|7.0; Ahmadabad|IN|23.03|72.59|6.4; Kolombo|LK|6.94|79.85|0.6|s; Katmandu|NP|27.70|85.32|1.4|s
+Kalkuta|IN|22.56|88.36|4.6; Hajdarabad|IN|17.38|78.46|7.0; Ahmadabad|IN|23.03|72.59|6.4; Kolombo|LK|6.94|79.85|0.6|s; Katmandu|NP|27.70|85.32|1.4|s
 Dhaka|BD|23.71|90.41|10.4|s; Pekin|CN|39.91|116.40|19.0|so; Szanghaj|CN|31.22|121.46|24.9; Kanton|CN|23.12|113.25|16.1; Chongqing|CN|29.56|106.56|7.5
 Chengdu|CN|30.67|104.07|13.6; Wuhan|CN|30.58|114.27|10.4; Xi'an|CN|34.26|108.93|9.6; Harbin|CN|45.75|126.65|5.2; Urumczi|CN|43.80|87.60|3.0
 Lhasa|CN|29.65|91.10|0.1; Kunming|CN|25.04|102.72|3.9; Hongkong|HK|22.28|114.17|7.4; Tajpej|TW|25.05|121.53|7.9|s; Ułan Bator|MN|47.91|106.88|0.8|s
@@ -822,7 +828,126 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     const [nazwa, kraj, lat, lon, mln, cechy = ""] = w.trim().split("|");
     return { nazwa, kraj, lat: +lat, lon: +lon, mln: +mln, cechy, lokalne };
   });
-  const WSZYSTKIE = [...wczytaj(MIASTA, false), ...wczytaj(MIASTA_LOKALNE, true)].map((m, nr) => ({ ...m, nr }));
+  /* Ciekawostki: litera filtra|nazwa|kod kraju|opis dla miast z list wyżej, a dla nowych miejsc
+     litera|nazwa|kod kraju|szerokość|długość|mln mieszkańców|opis. d = dawna stolica, c = cud świata, r = rekordzista.
+     Nowe miejsca widać tylko przy włączonym filtrze, bo często nie są miastami. */
+  const CIEKAWOSTKI = `
+d|Kraków|PL|stolica Polski do ok. 1600 r.
+d|Gniezno|PL|jedna z pierwszych stolic Polski, X-XI w.
+d|Płock|PL|siedziba władców Polski w latach 1079-1138
+d|Lublin|PL|tymczasowa siedziba władz Polski w 1918 i 1944 r.
+d|Kioto|JP|stolica Japonii od 794 do 1868 r.
+d|Nara|JP|34.69|135.80|0.35|stolica Japonii w latach 710-784
+d|Petersburg|RU|stolica Rosji od 1712 do 1918 r., z krótką przerwą
+d|Stambuł|TR|stolica Bizancjum, potem imperium osmańskiego
+d|Rio de Janeiro|BR|stolica Brazylii do 1960 r., potem Brasília
+d|Salvador|BR|pierwsza stolica Brazylii, do 1763 r.
+d|Bonn|DE|50.73|7.10|0.31|stolica RFN od 1949 do 1990 r.
+d|Filadelfia|US|stolica USA w latach 1790-1800
+d|Nowy Jork|US|stolica USA w latach 1785-1790
+d|Kalkuta|IN|stolica Indii Brytyjskich do 1911 r.
+d|Karaczi|PK|pierwsza stolica Pakistanu, do 1959 r.
+d|Lagos|NG|stolica Nigerii do 1991 r.
+d|Ałmaty|KZ|stolica Kazachstanu do 1997 r.
+d|Rangun|MM|stolica Birmy do 2005 r.
+d|Abidżan|CI|stolica Wybrzeża Kości Słoniowej do 1983 r.
+d|Turyn|IT|pierwsza stolica zjednoczonych Włoch, 1861-1865
+d|Florencja|IT|43.77|11.25|0.35|stolica Włoch w latach 1865-1871
+d|Toledo|ES|39.86|-4.02|0.08|stolica królestwa Wizygotów, VI-VIII w.
+d|Valladolid|ES|41.66|-4.72|0.32|stolica Hiszpanii w latach 1601-1606
+d|Coimbra|PT|40.21|-8.42|0.11|stolica Portugalii w XII i XIII w.
+d|Winchester|GB|51.07|-1.32|0.04|stolica Wessexu, najważniejsze miasto Anglii przed Londynem
+d|Turku|FI|60.45|22.27|0.18|stolica Finlandii do 1812 r.
+d|Kowno|LT|tymczasowa stolica Litwy między wojnami
+d|Charków|UA|stolica radzieckiej Ukrainy do 1934 r.
+d|Wielkie Tyrnowo|BG|43.08|25.63|0.07|stolica Bułgarii od XII do XIV w.
+d|Cetynia|ME|42.39|18.91|0.02|dawna królewska stolica Czarnogóry
+d|Kutaisi|GE|42.27|42.69|0.18|stolica Gruzji w XI i na początku XII w.
+d|Melbourne|AU|siedziba władz Australii w latach 1901-1927
+d|Nankin|CN|stolica kilku dynastii i Republiki Chińskiej
+d|Xi'an|CN|dawne Chang'an, stolica Chin za wielu dynastii
+d|Huế|VN|stolica cesarskiego Wietnamu, 1802-1945
+d|Ayutthaya|TH|14.35|100.57|0.08|stolica Syjamu do 1767 r.
+d|Samarkanda|UZ|stolica imperium Timura (Tamerlana)
+d|Isfahan|IR|stolica Persji Safawidów w XVII w.
+d|Fez|MA|kilkakrotnie stolica Maroka
+d|Cuzco|PE|-13.52|-71.97|0.31|stolica imperium Inków
+d|Roskilde|DK|55.64|12.08|0.05|stolica Danii do XV w.
+d|Trondheim|NO|63.43|10.40|0.15|siedziba królów Norwegii w czasach wikingów
+d|Bratysława|SK|stolica Węgier w latach 1536-1783
+d|Jassy|RO|47.17|27.60|0.32|stolica Hospodarstwa Mołdawskiego do 1859 r.
+c|Piramida Cheopsa|EG|29.979|31.134|0|jedyny zachowany cud świata starożytnego
+c|Wiszące ogrody Babilonu|IQ|32.54|44.42|0|cud świata starożytnego; nie wiadomo, czy istniały
+c|Świątynia Artemidy|TR|37.950|27.364|0|cud świata starożytnego w Efezie; stoi jedna kolumna
+c|Posąg Zeusa w Olimpii|GR|37.638|21.630|0|cud świata starożytnego, zniszczony; ok. 12 m wysokości
+c|Mauzoleum w Halikarnasie|TR|37.038|27.424|0|cud świata starożytnego, dziś ruiny w Bodrum
+c|Kolos Rodyjski|GR|36.451|28.228|0|cud świata starożytnego; runął podczas trzęsienia ziemi
+c|Latarnia na Faros|EG|31.214|29.885|0|cud świata starożytnego; ponad 100 m wysokości
+c|Wielki Mur Chiński|CN|40.360|116.020|0|jeden z nowych siedmiu cudów; punkt to odcinek Badaling
+c|Petra|JO|30.329|35.444|0|miasto Nabatejczyków wykute w skale
+c|Chrystus Odkupiciel|BR|-22.952|-43.210|0|posąg z 1931 r., 30 m bez cokołu
+c|Machu Picchu|PE|-13.163|-72.545|0|miasto Inków z XV w., ok. 2430 m n.p.m.
+c|Chichén Itzá|MX|20.684|-88.568|0|miasto Majów z piramidą Kukulkana
+c|Koloseum|IT|41.890|12.492|0|amfiteatr otwarty w 80 r.
+c|Tadż Mahal|IN|27.175|78.042|0|XVII-wieczne mauzoleum z białego marmuru
+c|Stonehenge|GB|51.179|-1.826|0|kamienny krąg sprzed ok. 4500 lat
+c|Angkor Wat|KH|13.412|103.867|0|największa budowla sakralna świata, XII w.
+c|Akropol|GR|37.971|23.726|0|Partenon ukończono w V w. p.n.e.
+c|Wyspa Wielkanocna|CL|-27.126|-109.277|0|prawie 900 kamiennych posągów moai
+c|Statua Wolności|US|40.689|-74.045|0|dar Francji, odsłonięta w 1886 r.
+c|Wieża Eiffla|FR|48.858|2.294|0|330 m; do 1930 r. najwyższa budowla świata
+c|Sagrada Família|ES|41.404|2.174|0|kościół Gaudíego, budowany od 1882 r.
+c|Hagia Sophia|TR|41.008|28.980|0|świątynia z 537 r.
+c|Borobudur|ID|-7.608|110.204|0|największa świątynia buddyjska świata
+c|Opera w Sydney|AU|-33.857|151.215|0|otwarta w 1973 r.
+c|Burdż Chalifa|AE|25.197|55.274|0|najwyższy budynek świata, 828 m
+c|Zamek w Malborku|PL|54.040|19.028|0|zamek krzyżacki, największy na świecie pod względem powierzchni
+c|Kopalnia w Wieliczce|PL|49.983|20.055|0|sól wydobywano tu od XIII w. do 1996 r.
+c|Mount Everest|NP|27.988|86.925|0|najwyższa góra świata, 8849 m
+c|Wielki Kanion|US|36.057|-112.144|0|ok. 1,8 km głębokości
+c|Uluru|AU|-25.345|131.036|0|święta skała Aborygenów, 348 m nad okolicą
+c|Niagara|CA|43.077|-79.075|0|wodospad na granicy Kanady i USA
+c|Wodospady Wiktorii|ZW|-17.924|25.857|0|ok. 1,7 km szerokości i 108 m wysokości
+c|Wodospady Iguazú|AR|-25.695|-54.437|0|ok. 275 kaskad na granicy z Brazylią
+c|Kilimandżaro|TZ|-3.076|37.353|0|najwyższa góra Afryki, 5895 m
+c|Fudżi|JP|35.361|138.727|0|najwyższa góra Japonii, 3776 m
+r|La Rinconada|PE|-14.631|-69.446|0.05|najwyżej położone miasto świata, ok. 5100 m n.p.m.
+r|El Alto|BO|-16.505|-68.163|0.9|najwyżej położone wielkie miasto, ok. 4150 m n.p.m.
+r|La Paz|BO|najwyżej położona siedziba rządu, ok. 3600 m n.p.m.
+r|Quito|EC|jedna z najwyżej położonych stolic, ok. 2850 m n.p.m.
+r|Jerycho|PS|31.857|35.460|0.02|najniżej położone miasto świata, ok. 250 m p.p.m.
+r|Alert|CA|82.50|-62.35|0|najdalej na północ stale zamieszkane miejsce
+r|Longyearbyen|NO|78.223|15.647|0.002|najdalej na północ miejscowość ponad 1000 mieszkańców
+r|Murmańsk|RU|największe miasto za kołem podbiegunowym
+r|Reykjavik|IS|najdalej na północ stolica niepodległego państwa
+r|Wellington|NZ|najdalej na południe stolica niepodległego państwa
+r|Ushuaia|AR|miasto „na końcu świata”, przy południowym krańcu Ameryki
+r|Puerto Williams|CL|-54.933|-67.616|0.002|najdalej na południe miejscowość ponad 1000 mieszkańców
+r|Ojmiakon|RU|63.46|142.79|0.001|biegun zimna wśród miejscowości: −67,7°C w 1933 r.
+r|Jakuck|RU|najzimniejsze duże miasto świata, w styczniu średnio ok. −39°C
+r|Furnace Creek|US|36.457|-116.866|0|rekord ciepła 56,7°C z 1913 r., przez część badaczy podważany
+r|Mawsynram|IN|25.297|91.583|0|najbardziej deszczowe miejsce, ok. 11 900 mm rocznie
+r|Arica|CL|-18.475|-70.304|0.2|najsuchsze miasto świata, poniżej 1 mm deszczu rocznie
+r|Edynburg Siedmiu Mórz|SH|-37.068|-12.311|0|najbardziej odludna osada, wyspa Tristan da Cunha
+r|Dżakarta|ID|najludniejsza aglomeracja świata według ONZ (2025)
+r|Damaszek|SY|jedno z najstarszych stale zamieszkanych miast
+r|Watykan|VA|najmniejsze państwo świata, ok. 0,44 km²
+r|Monako|MC|najgęściej zaludnione państwo świata
+r|Zakopane|PL|najwyżej położone miasto w Polsce
+r|Suwałki|PL|polski biegun zimna`;
+  const nieznaneCiekawostki = []; // literówki w nazwach; pilnuje tego test
+  function dolaczCiekawostki(miasta) {
+    for (const wiersz of CIEKAWOSTKI.trim().split("\n")) {
+      const p = wiersz.split("|"), [litera, nazwa, kraj] = p, opis = p[p.length - 1];
+      let m = miasta.find(x => x.nazwa === nazwa && x.kraj === kraj);
+      if (!m && p.length === 7) miasta.push(m = { nazwa, kraj, lat: +p[3], lon: +p[4], mln: +p[5], cechy: "", lokalne: false, tylkoFiltr: true });
+      if (!m) { nieznaneCiekawostki.push(nazwa); continue; }
+      m.cechy += litera;
+      m.opisy = { ...m.opisy, [litera]: opis };
+    }
+    return miasta;
+  }
+  const WSZYSTKIE = dolaczCiekawostki([...wczytaj(MIASTA, false), ...wczytaj(MIASTA_LOKALNE, true)]).map((m, nr) => ({ ...m, nr }));
 
   // Będąc w mieście, kierunek do jego środka nic nie mówi. Próg zależy od wielkości miasta.
   const zaBlisko = m => m.km < (m.mln >= 1 ? 8 : 3);
@@ -870,9 +995,9 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     return norm360(Math.atan2(y, x) / RAD);
   }
 
-  /* Filtr miast: rodzaj to litera cechy (s, w, o), "PL" = tylko Polska albo "" = każde; odMln to najmniejsza wielkość. */
+  /* Filtr miast: rodzaj to litera cechy (s, w, o, d, c, r), "PL" = tylko Polska albo "" = każde; odMln to najmniejsza wielkość. */
   const BEZ_FILTRA = { rodzaj: "", odMln: 0 };
-  const pasuje = (m, f) => m.mln >= f.odMln && (!f.rodzaj || (f.rodzaj === "PL" ? m.kraj === "PL" : m.cechy.includes(f.rodzaj)));
+  const pasuje = (m, f) => m.mln >= f.odMln && (!m.tylkoFiltr || (f.rodzaj && f.rodzaj !== "PL")) && (!f.rodzaj || (f.rodzaj === "PL" ? m.kraj === "PL" : m.cechy.includes(f.rodzaj)));
 
   /** Mniejsze miasta z zasięgu, które wZasiegu pomija, bo zasięg jest duży. */
   function zapasoweWZasiegu(miasta, od, doKm, filtr = BEZ_FILTRA) {
@@ -1362,6 +1487,9 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     const zF = (rodzaj, odMln, doKm = 20000) => wZasiegu(m, 0, doKm, { rodzaj, odMln });
     w.push({ opis: "Filtry: małe stolice województw także przy pełnym zasięgu, wielkość i rodzaj się łączą", ok: ma(zF("w", 0), "Opole") && zF("w", 0).length === 17 && zF("s", 1).every(x => x.mln >= 1 && x.cechy.includes("s")) && ma(zF("s", 1), "Berlin") && !ma(zF("s", 1), "Berno") && zF("PL", 0).every(x => x.kraj === "PL"), szczegoly: `${zF("s", 1).length} stolic od 1 mln` });
     w.push({ opis: "Filtry: wielkość obowiązuje też miasta wypełniające puste miejsca", ok: zapasoweWZasiegu(m, 0, 20000, { rodzaj: "", odMln: 0.1 }).every(x => x.mln >= 0.1) && !zapasoweWZasiegu(m, 0, 20000, { rodzaj: "s", odMln: 0 }).length, szczegoly: "od 100 tys." });
+    const zOpisem = WSZYSTKIE.filter(x => x.opisy), liczba = c => ile(c).length;
+    w.push({ opis: "Ciekawostki: wszystkie miejsca znalezione, każde z opisem", ok: !nieznaneCiekawostki.length && zOpisem.every(x => Object.values(x.opisy).every(o => o.length > 8 && !/^[\d.-]+$/.test(o))) && ["d", "c", "r"].every(c => liczba(c) >= 20 && ile(c).every(x => x.opisy[c])), szczegoly: `${liczba("d")} dawnych stolic, ${liczba("c")} cudów, ${liczba("r")} rekordzistów ${nieznaneCiekawostki.join()}` });
+    w.push({ opis: "Ciekawostki: Machu Picchu widać tylko z filtrem", ok: ma(zF("c", 0), "Machu Picchu") && !ma(zF("", 0), "Machu Picchu") && !ma(zF("PL", 0), "Zamek w Malborku") && ma(zF("d", 0), "Gniezno"), szczegoly: "Machu Picchu, Malbork, Gniezno" });
     w.push({ opis: "Lista miast bez powtórzeń i błędnych danych", ok: new Set(WSZYSTKIE.map(x => x.nazwa + x.kraj + x.lat)).size === WSZYSTKIE.length && WSZYSTKIE.every(x => Math.abs(x.lat) < 90 && Math.abs(x.lon) <= 180 && x.mln >= 0 && /^[A-Z]{2}$/.test(x.kraj)), szczegoly: `${WSZYSTKIE.length} miast` });
     blisko("Stożek ±5° w odległości 1000 km", polSzerokosciKm("stozek", 5, 1000), 86.8, 1, "km");
     let k3 = 0; const odwiedzone = new Set();
@@ -1403,7 +1531,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   const zasieg = { od: 0, do: PROGI_KM.length - 1 }; // numery progów
   // obraz: ustawienie kamery w chwili zatrzymania obrazu, null gdy obraz jest na żywo albo go nie ma
   const PROGI_MLN = [0, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
-  const RODZAJE = { s: "stolice państw", w: "stolice województw", PL: "tylko Polska", o: "gospodarze letnich igrzysk (1896-2024)" };
+  const RODZAJE = { s: "stolice państw", w: "stolice województw", PL: "tylko Polska", o: "gospodarze letnich igrzysk (1896-2024)", d: "dawne stolice", c: "cuda świata", r: "rekordziści" };
   const filtr = { rodzaj: "", odMln: 0 };
   let zamrozone = null;  // { baza, przesuniecie, srodekSuwaka, trybPrzed, dokladnosc, obraz }
   let historia = [];     // ostatnie kierunki, żeby zamrozić ten sprzed stuknięcia
@@ -1714,14 +1842,14 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     }
     if (!pelny) {
       rysujMape(kierunek, [], null);
-      ustaw("miasto", ""); ustaw("kraj", ""); ustaw("odleglosc", "");
+      ustaw("miasto", ""); ustaw("kraj", ""); ustaw("ciekawostka", ""); ustaw("odleglosc", "");
       ustaw("obok", jest && el("bladMiejsca").hidden ? "Ustalam, gdzie jesteś…" : "");
       if (poprzedniPodpis) { poprzedniPodpis = ""; rysujWykres([], null); }
       return;
     }
     const w = O.wybierzMiasta(miastaWZasiegu(), kierunek, wybor.tryb, wybor[wybor.tryb]), m = w.glowne;
     if (!m) {
-      ustaw("miasto", "Brak miast"); ustaw("kraj", ""); ustaw("odleglosc", ""); ustaw("obok", `W tę stronę nie ma miast w wybranym zasięgu${opisFiltra() ? ` z filtrem: ${opisFiltra()}` : ""}.`);
+      ustaw("miasto", "Brak miast"); ustaw("kraj", ""); ustaw("ciekawostka", ""); ustaw("odleglosc", ""); ustaw("obok", `W tę stronę nie ma miast w wybranym zasięgu${opisFiltra() ? ` z filtrem: ${opisFiltra()}` : ""}.`);
       rysujMape(kierunek, [], null);
       return rysujMiasta([], null, teraz);
     }
@@ -1730,8 +1858,17 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     ustaw("odleglosc", km(m.km));
     ustaw("kraj", kraj(m.kraj));
     ustaw("obok", polozenie(m) + (m.pasuje ? "" : wybor.tryb === "stozek" ? ", poza stożkiem" : ", poza pasem") + (opisFiltra() ? ` · filtr: ${opisFiltra()}` : ""));
+    ustaw("ciekawostka", ciekawostka(m));
     rysujMape(kierunek, w.wZakresie, m);
     rysujMiasta(w.wZakresie, m, teraz);
+  }
+
+  /** Czy włączony filtr ma opisy miejsc. */
+  const maOpis = () => ["d", "c", "r"].includes(filtr.rodzaj);
+  /** Ciekawostka o mieście: przy filtrze jego własna, po zamrożeniu dowolna. Na żywo bez filtra nie, bo strona by skakała. */
+  function ciekawostka(m) {
+    if (!m || !m.opisy) return "";
+    return maOpis() ? m.opisy[filtr.rodzaj] : zamrozone ? Object.values(m.opisy)[0] : "";
   }
 
   const nazwyKrajow = (() => { try { return new Intl.DisplayNames(["pl"], { type: "region" }); } catch { return null; } })();
@@ -1797,6 +1934,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     ustaw("wielkoscTekst", t);
     ustaw("opisFiltra", opisFiltra() || "wszystkie");
     el("bezFiltra").hidden = !opisFiltra();
+    el("wynik").classList.toggle("zCiekawostka", maOpis());
     poprzedniPodpis = podpisTla = "";
   }
 
@@ -1840,6 +1978,19 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     zamrozone.przesuniecie = O.roznica(ile, 0);
     rysuj();
   }
+  /** Ustawia zamrożoną linię na mieście, a suwak ±10° wokół niej. */
+  function naMiasto(m) {
+    zamrozone.srodekSuwaka = O.roznica(m.azymut - zamrozone.baza, 0);
+    przesun(m.azymut - zamrozone.baza);
+  }
+  function stuknietoMiasto(nr) {
+    const m = miasta && miastaWZasiegu().find(x => x.nr === nr);
+    if (!m) return;
+    if (!zamrozone) przelaczZamrozenie();
+    if (!zamrozone) return;
+    naMiasto(m);
+    scrollTo(0, 0); // lista jest na samym dole, a kierunek, obraz i nazwa na górze
+  }
   function doMiasta(strona) {
     if (!zamrozone) return;
     const m = O.nastepneMiasto(miastaWZasiegu(), O.norm360(zamrozone.baza + zamrozone.przesuniecie), strona);
@@ -1854,7 +2005,9 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   }
 
   let poprzedniPodpis = "", rysowanoO = 0;
+  let palecNaLiscieDo = 0; // przerysowanie listy pod palcem zgubiłoby stuknięcie
   function rysujMiasta(lista, glowne, teraz) {
+    if (teraz < palecNaLiscieDo) return;
     const podpis = [wybor.tryb, wybor[wybor.tryb], glowne && glowne.nr, zasieg.od, zasieg.do, ...lista.map(m => m.nr + ":" + polozenie(m))].join();
     if (podpis === poprzedniPodpis || (poprzedniPodpis && !zamrozone && teraz - rysowanoO < LISTA_MS)) return;
     poprzedniPodpis = podpis; rysowanoO = teraz;
@@ -2178,12 +2331,16 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       pokazane = lista.filter(m => duze.has(m));
     }
     const wiersze = pokazane.map(m => {
-      const li = document.createElement("li"), n = document.createElement("span"), d = document.createElement("span"), b = document.createElement("span");
+      const li = document.createElement("li"), guzik = document.createElement("button"), n = document.createElement("span"), d = document.createElement("span"), b = document.createElement("span");
       n.textContent = m.nazwa; d.textContent = km(m.km);
       if (glowne && m.nr === glowne.nr) n.className = "wybrane";
       b.className = "cichy";
       b.textContent = [kraj(m.kraj), polozenie(m)].filter(Boolean).join(" · ");
-      li.append(n, d, b);
+      guzik.dataset.nr = m.nr;
+      guzik.append(n, d, b);
+      const opis = maOpis() && m.opisy[filtr.rodzaj];
+      if (opis) { const o = document.createElement("span"); o.className = "cichy"; o.textContent = opis; guzik.append(o); }
+      li.append(guzik);
       return li;
     });
     const uwaga = !lista.length ? "Brak miast. Poszerz obszar, zasięg lub filtr albo zmień kierunek."
@@ -2232,6 +2389,13 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   el("szerokosci").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (b) { wybor[wybor.tryb] = Number(b.dataset.szer); pokazTryb(); rysuj(); }
+  });
+  el("lista").addEventListener("pointerdown", () => { palecNaLiscieDo = performance.now() + 1500; });
+  for (const z of ["pointerup", "pointercancel"]) addEventListener(z, () => { if (palecNaLiscieDo) palecNaLiscieDo = performance.now() + 400; });
+  el("lista").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    palecNaLiscieDo = 0;
+    if (b) stuknietoMiasto(Number(b.dataset.nr));
   });
   el("rodzaje").addEventListener("click", e => {
     const b = e.target.closest("button");
