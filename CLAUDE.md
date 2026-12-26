@@ -1,0 +1,41 @@
+# Kierunek
+
+Hobbystyczna aplikacja webowa na iPhone'a (Safari). Celuję telefonem w dowolnym
+kierunku i widzę, jakie miasta tam leżą i jak daleko są.
+
+## Zasady
+
+- Hosting: GitHub Pages, repozytorium publiczne.
+- Żadnych kluczy, adresów ani współrzędnych użytkownika w kodzie.
+- W commitach używaj adresu `149164163+MMaciej88@users.noreply.github.com`,
+  nigdy prywatnego e-maila użytkownika. Dotyczy autora i committera; w świeżym
+  klonie ustaw go przez `git config user.email`.
+- Dane z kamery, GPS i czujników zostają w telefonie. Wyjątki dopiero
+  w etapach 4 i 5, po zgodzie użytkownika.
+- CSP blokujące połączenia, bez statystyk i obcych skryptów.
+- Obliczenia oddzielone od wyświetlania (później drugi widok na TV).
+
+## Etapy
+
+1. Kompas i miasta.
+2. Kamera, filtry i tryb "przez Ziemię".
+3. Słońce, Księżyc, planety, ISS.
+4. Globus na TV przez WebRTC.
+5. Samoloty.
+
+Pracuj tylko nad etapem, o który prosi użytkownik.
+
+## Etap 1: wymagania
+
+- Jeden plik `index.html`, bez npm i bibliotek.
+- Przycisk Start, zgoda na czujniki ruchu i lokalizację.
+- Kierunek w stopniach i podawana przez iPhone'a dokładność kompasu.
+- Kierunek oznacza to, w co celuje tylna kamera przy telefonie trzymanym
+  pionowo, a nie górną krawędź telefonu.
+- Uwzględniona różnica między północą magnetyczną a geograficzną
+  albo wyjaśnione, czemu nie trzeba.
+- Miasto najbliższe kierunkowi, odległość po powierzchni Ziemi.
+  Na start ok. 100 dużych miast.
+- Ręczna korekta kompasu, zapamiętana w telefonie.
+- Czytelny komunikat przy odmowie zgody lub braku czujnika.
+- Test obliczeń: Warszawa-Rio to ok. 10 400 km, azymut ok. 236 stopni.
