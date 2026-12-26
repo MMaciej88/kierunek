@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-TvKjXP9MRzNwhYX6R1+VVjzumPTeF0ODNSY6ZDRLe4E=' 'sha256-EdsLTVttrFelM2UnxZ/buPaO8e4wv7lzVjmiie7zZOw='; style-src 'sha256-fGrUL8dqROs0Hu7kzcSB9DisqUppsZVhbioKoOtpwhU='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-TvKjXP9MRzNwhYX6R1+VVjzumPTeF0ODNSY6ZDRLe4E=' 'sha256-ZTjHPiUkzQtzIWL9ph26nlJz5rZvS+FiqN6X0zYm6Mk='; style-src 'sha256-0agtdE3UrrflzirZqYOfj7BnDT4cGgEF3oZPwsIy7fo='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -79,13 +79,15 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 #celownik path { fill: none; stroke: #000; stroke-width: 4; opacity: .55; }
 #celownik .srodek { stroke: #fff; stroke-width: 1.5; opacity: 1; }
 #stopnieKamery {
-  position: absolute; left: 50%; bottom: .5rem; transform: translateX(-50%); padding: .1rem .7rem; border-radius: .6rem;
+  position: absolute; left: 50%; bottom: .5rem; transform: translateX(-50%); padding: .1rem .7rem; border-radius: .6rem; white-space: nowrap;
   background: rgb(0 0 0 / .6); color: #fff; font-size: 1.4rem; font-weight: 700;
 }
 #kamera:has(+ [hidden]) { grid-column: 1 / -1; }
 /* Z kamerą przycisk zamrożenia jest tuż pod obrazem, żeby nie przewijać po wycelowaniu. */
 #ekranKompas.zKamera { display: flex; flex-direction: column; }
 .zKamera > #wynik, .zKamera > #zamroz ~ * { order: 1; }
+/* Kierunek jest wtedy na obrazie, więc nie powtarzamy go nad nim. */
+.zKamera > .kierunek, .zKamera > #strona { display: none; }
 .zKamera > #zamroz { margin: 0; }
 .zKamera > #stanKamery { margin: 0; }
 #testy li { list-style: none; padding: .4rem 0; border-bottom: 1px solid var(--linia); }
@@ -117,7 +119,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
       <path d="M0 60H50M70 60H120M60 0V50M60 70V120M59 60H61"/>
       <path class="srodek" d="M0 60H50M70 60H120M60 0V50M60 70V120M59 60H61"/>
     </svg>
-    <div id="stopnieKamery" aria-hidden="true"></div>
+    <div id="stopnieKamery"></div>
   </section>
   <p id="wskazowka"></p>
   <div class="szerokie" id="przyciskiKamery">
@@ -201,7 +203,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 e201cd</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 e0fc6b</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -1211,8 +1213,8 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       : `Kierunek od północy geograficznej. Poprawka magnetyczna w Twoim miejscu: ${deklinacja < 0 ? "−" : "+"}${zl(1, Math.abs(deklinacja))}°.`
         + (O.rokDziesietny(new Date()) >= O.WMM_DO ? " Model pola magnetycznego jest przeterminowany." : ""));
     ustaw("stopnie", !jest ? "—" : zamrozone ? `${zl(1, Math.round(kierunek * 10) % 3600 / 10)}°` : `${Math.round(kierunek) % 360}°`);
-    ustaw("stopnieKamery", el("stopnie").textContent);
     ustaw("strona", jest ? STRONY[Math.round(kierunek / 45) % 8] : "");
+    ustaw("stopnieKamery", `${el("stopnie").textContent} ${el("strona").textContent}`.trim());
 
     el("zamroz").disabled = !pelny || !!stol;
     ustaw("zamroz", zamrozone ? "Wróć do celowania" : "Zamroź kierunek");

@@ -46,7 +46,7 @@ async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash =
   await p.goto(ADRES + hash);
   p.ruch = (...a) => p.evaluate(a => window.ruch(...a), a);
   p.tekst = id => p.locator("#" + id).innerText();
-  p.stopnie = async () => liczba(await p.tekst("stopnie"));
+  p.stopnie = async () => liczba((await p.tekst((await p.locator("#wizjer").isVisible()) ? "stopnieKamery" : "stopnie")).split(" ")[0]);
   return p;
 }
 const wPionie = [90, 700];
@@ -143,11 +143,11 @@ const TESTY = {
     await p.ruch(180, 90, 600);
     if (process.env.ZRZUT_KAMERY) await p.screenshot({ path: process.env.ZRZUT_KAMERY });
     // Na iPhonie użytkownika pasek Safari zasłania wszystko poniżej ok. 585 punktów.
-    const dol = await p.evaluate(() => ["#zamroz", "#miasto"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().bottom + scrollY)));
-    sprawdz("Z kamerą zamrożenie i miasto są nad paskiem Safari", dol.every(y => y <= 585), dol.join(" i "));
+    const dol = await p.evaluate(() => ["#zamroz", "#miasto", "#odleglosc"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().bottom + scrollY)));
+    sprawdz("Z kamerą zamrożenie, miasto i odległość są nad paskiem Safari", dol.every(y => y <= 585), dol.join(" i "));
     await p.click("#zblizenie"); const bliski = await srodki();
     sprawdz("Krzyżyk w środku obrazu, także przy 3×", wSrodku(zwykly) && wSrodku(bliski) && Math.abs(bliski[1][2] / zwykly[1][2] - 3) < 0.01);
-    sprawdz("Kierunek na obrazie taki sam jak nad nim", (await p.tekst("stopnieKamery")) === (await p.tekst("stopnie")), await p.tekst("stopnieKamery"));
+    sprawdz("Z kamerą kierunek jest na ekranie raz, na obrazie", /^\d+° \p{L}+/u.test(await p.tekst("stopnieKamery")) && !(await p.locator("#stopnie").isVisible()), await p.tekst("stopnieKamery"));
     // Powolny ruch o 1,2° mieści się w progu stabilizatora, a celownik ma go uwzględnić.
     await p.ruch(180, 90, 1500); await p.click("#zamroz"); const a = await p.stopnie(); await p.click("#zamroz");
     await p.ruch(180, 90, 1500); await p.ruch(181.2, 90, 1000, { drzenie: 0.3 }); await p.click("#zamroz"); const c = await p.stopnie();
