@@ -60,6 +60,10 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
 .przyciski { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: .6rem 0; }
 .szerokie { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .6rem; }
 .szerokie button { padding: 0 .4rem; }
+.komunikat h2 { margin: 0 0 .4rem; }
+#kalKat { font-size: 1.6rem; font-weight: 700; min-height: 2.3rem; }
+summary { padding: .9rem 0; margin-top: 1rem; }
+#diagnostyka { white-space: pre-line; }
 #testy li { list-style: none; padding: .4rem 0; border-bottom: 1px solid var(--linia); }
 </style>
 </head>
@@ -85,6 +89,15 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
   <div id="strona" class="cichy"></div>
   <p id="wskazowka"></p>
 
+  <p id="wynikKalibracji" role="status"></p>
+
+  <section id="kalibracja" class="komunikat" hidden>
+    <h2>Kalibracja na stole: <span id="kalKrok"></span></h2>
+    <p id="kalOpis"></p>
+    <p id="kalKat"></p>
+    <button id="kalAnuluj">Przerwij</button>
+  </section>
+
   <section id="wynik">
     <div id="miasto"></div>
     <div id="odleglosc"></div>
@@ -92,7 +105,7 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
   </section>
 
   <section id="sekcjaLinii" class="niewidoczne">
-    <h2>Na linii, do 300 km w bok</h2>
+    <h2>Na linii: do 15° i 300 km w bok</h2>
     <svg id="wykres" viewBox="0 0 360 128" role="img" aria-label="Linia po powierzchni Ziemi od Ciebie do 20 000 km, z miastami po drodze"></svg>
   </section>
 
@@ -101,8 +114,10 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
     <button data-o="-5">−5°</button><button data-o="-1">−1°</button><button data-o="1">+1°</button><button data-o="5">+5°</button>
   </div>
   <div class="szerokie">
+    <button id="kalStol">Kalibruj na stole</button>
+    <button id="kalSlonce">Celuję w Słońce</button>
+    <button id="kalibruj">Szybka kalibracja</button>
     <button id="zeruj">Wyzeruj korektę</button>
-    <button id="kalibruj">Skalibruj ponownie</button>
   </div>
   <p id="polnoc" class="cichy"></p>
 
@@ -110,6 +125,11 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
     <h2>Miasta na linii</h2>
     <ul id="lista"></ul>
   </section>
+
+  <details>
+    <summary>Dane z czujników</summary>
+    <p id="diagnostyka" class="cichy"></p>
+  </details>
 </main>
 
 <main id="ekranTestow" hidden>
@@ -166,7 +186,14 @@ const Obliczenia = (() => {
     const sg = Math.sin(gamma * RAD), cg = Math.cos(gamma * RAD);
     // Tylna kamera patrzy wzdłuż osi -Z telefonu: składowe wschód, północ, góra.
     const wschod = -(ca * sg + sa * sb * cg), polnoc = -(sa * sg - ca * sb * cg), gora = -cb * cg;
+    // Na płasko kamera patrzy w podłogę i przechył o 2° zmienia jej kierunek o kilkanaście
+    // stopni. Dlatego na płasko celuje górna krawędź, a przy podnoszeniu płynnie przejmuje kamera.
+    const u = Math.max(0, Math.min(1, (cb * cg - 0.5) / 0.4)), waga = u * u * (3 - 2 * u);
+    const dk = Math.hypot(wschod, polnoc) || 1, dg = Math.abs(cb) || 1;
+    const celW = (1 - waga) * wschod / dk - waga * sa * cb / dg;
+    const celP = (1 - waga) * polnoc / dk + waga * ca * cb / dg;
     return {
+      azymutCelowania: norm360(Math.atan2(celW, celP) / RAD),
       azymutKamery: norm360(Math.atan2(wschod, polnoc) / RAD),
       wzniesienieKamery: Math.asin(Math.max(-1, Math.min(1, gora))) / RAD,
       azymutGory: norm360(Math.atan2(-sa * cb, ca * cb) / RAD),
@@ -175,31 +202,46 @@ const Obliczenia = (() => {
     };
   }
 
+  const PLASKO = 0.9; // cosinus przechyłu, ok. 25°
+
+  /** Czy telefon leży nieruchomo; zwraca czas bezruchu w ms. */
+  function nowySpokoj() {
+    let wzor = null, od = 0;
+    return (p, czas) => {
+      if (!wzor || Math.abs(roznica(p.azymutGory, wzor.azymutGory)) > 3
+        || Math.abs(p.wzniesienieGory - wzor.wzniesienieGory) > 3) { wzor = p; od = czas; }
+      return czas - od;
+    };
+  }
+
   /**
-   * Łączy kompas z żyroskopem. iPhone podaje kierunek magnetyczny górnej krawędzi, a ten
-   * jest pewny tylko, gdy telefon nie stoi pionowo. Dlatego przy pochylonym i nieruchomym
-   * telefonie mierzymy przesunięcie żyroskopu względem kompasu, a w pionie go używamy.
+   * Łączy kompas z żyroskopem. iPhone podaje kierunek magnetyczny górnej krawędzi. Mierzymy
+   * przesunięcie żyroskopu względem kompasu tylko na płasko i w bezruchu, a potem kierunek
+   * prowadzi sam żyroskop. o: alpha, beta, gamma, kompas (stopnie), dokladnosc (<0 = brak), czas (ms)
    */
   function nowyKompas() {
     const POTRZEBNE = 15, ODSTEP_MS = 50, SPOKOJ_MS = 400;
-    let przesuniecie, probki, odstajace, wzorzec, wzorzecOd, ostatniaProbka, skalibrowanoO;
+    let przesuniecie, probki, odstajace, spokoj, ostatniaProbka, skalibrowanoO;
+    let blad = null;        // własny błąd telefonu, poznany w dokładnej kalibracji
+    let zablokowany = false; // po dokładnej kalibracji kompas już nic nie zmienia
     function kalibrujPonownie() {
-      przesuniecie = null; probki = 0; odstajace = 0; wzorzec = null;
-      wzorzecOd = 0; ostatniaProbka = -Infinity; skalibrowanoO = null;
+      przesuniecie = null; probki = 0; odstajace = 0; spokoj = nowySpokoj();
+      ostatniaProbka = -Infinity; skalibrowanoO = null; zablokowany = false;
     }
     kalibrujPonownie();
 
-    /** o: alpha, beta, gamma, kompas (stopnie), dokladnosc (stopnie, <0 = brak), czas (ms) */
+    function ustawDokladnie(wynik, czas) {
+      przesuniecie = wynik.przesuniecie; blad = wynik.blad; skalibrowanoO = czas; zablokowany = true;
+    }
+
     function pomiar(o) {
       const p = polozenieTelefonu(o.alpha, o.beta, o.gamma);
-      const pochylony = Math.abs(p.wzniesienieGory) <= 45 && p.ekranWGore >= 0.6;
-      if (wzorzec === null || Math.abs(roznica(p.azymutGory, wzorzec)) > 4) {
-        wzorzec = p.azymutGory; wzorzecOd = o.czas;
-      }
-      const spokojny = o.czas - wzorzecOd >= SPOKOJ_MS;
-      if (pochylony && spokojny && o.dokladnosc >= 0 && o.czas - ostatniaProbka >= ODSTEP_MS) {
+      const plaski = p.ekranWGore >= PLASKO;
+      const spokojny = spokoj(p, o.czas) >= SPOKOJ_MS;
+      if (!zablokowany && plaski && spokojny && o.dokladnosc >= 0 && o.czas - ostatniaProbka >= ODSTEP_MS) {
         ostatniaProbka = o.czas;
-        const nowe = roznica(o.kompas, p.azymutGory);
+        const poprawka = blad ? blad.sila * Math.cos((o.kompas - blad.faza) * RAD) : 0;
+        const nowe = roznica(o.kompas - poprawka, p.azymutGory);
         const odchylka = przesuniecie === null ? 0 : roznica(nowe, przesuniecie);
         if (Math.abs(odchylka) > 25) {
           // Pojedynczy skok ignorujemy; trwały oznacza, że żyroskop zmienił układ.
@@ -213,13 +255,86 @@ const Obliczenia = (() => {
       }
       const gotowy = skalibrowanoO !== null;
       return {
-        gotowy, pochylony,
-        kierunekMagnetyczny: gotowy ? norm360(p.azymutKamery + przesuniecie) : null,
+        gotowy, plaski, dokladny: zablokowany,
+        kierunekMagnetyczny: gotowy ? norm360(p.azymutCelowania + przesuniecie) : null,
         wzniesienie: p.wzniesienieKamery,
         odKalibracjiMs: gotowy ? o.czas - skalibrowanoO : null
       };
     }
-    return { pomiar, kalibrujPonownie };
+    return { pomiar, kalibrujPonownie, ustawDokladnie };
+  }
+
+  /**
+   * Dokładna kalibracja: telefon leży kolejno w czterech położeniach co ćwierć obrotu.
+   * Własny błąd kompasu (magnesy w telefonie i etui) obraca się razem z telefonem, więc
+   * w pełnym kole się znosi. Kąt obrotu mierzy żyroskop. Mierzymy w bezruchu, bo kompas
+   * reaguje z opóźnieniem. Zakłóceń z pokoju to nie usuwa: one się z telefonem nie obracają.
+   */
+  function nowaKalibracjaNaStole() {
+    const USPOKOJENIE_MS = 800, POMIAR_MS = 1000, TOLERANCJA = 15;
+    const spokoj = nowySpokoj(), punkty = [null, null, null, null];
+    let start = null, seria = [];
+    const ile = () => punkty.filter(Boolean).length;
+
+    function pomiar(o) {
+      const p = polozenieTelefonu(o.alpha, o.beta, o.gamma);
+      const bezruch = spokoj(p, o.czas);
+      const stan = (faza, reszta) => ({ faza, zrobione: ile(), ...reszta });
+      if (p.ekranWGore < PLASKO) { seria = []; return stan("poloz"); }
+      if (!(o.dokladnosc >= 0)) { seria = []; return stan("brakKompasu"); }
+      const obrot = start === null ? 0 : norm360(p.azymutGory - start);
+      const nr = Math.round(obrot / 90) % 4, odCelu = roznica(obrot, nr * 90);
+      if (punkty[nr] || Math.abs(odCelu) > TOLERANCJA) {
+        seria = [];
+        const braki = [0, 1, 2, 3].filter(i => !punkty[i]).map(i => roznica(i * 90, obrot));
+        const doCelu = braki.reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a);
+        return stan("obroc", { doCelu });
+      }
+      if (bezruch < USPOKOJENIE_MS) { seria = []; return stan("stoj"); }
+      seria.push({ czas: o.czas, gora: p.azymutGory, d: roznica(o.kompas, p.azymutGory) });
+      if (o.czas - seria[0].czas < POMIAR_MS) return stan("stoj");
+      const d0 = seria[0].d;
+      punkty[nr] = {
+        gora: seria[seria.length - 1].gora,
+        d: d0 + seria.reduce((a, x) => a + roznica(x.d, d0), 0) / seria.length
+      };
+      if (start === null) start = punkty[nr].gora;
+      seria = [];
+      return ile() === 4 ? stan("koniec", { wynik: dopasuj(punkty) }) : stan("obroc", { doCelu: 90 });
+    }
+    return { pomiar };
+  }
+
+  /** Najmniejsze kwadraty: d = c + a cos(gora) + b sin(gora). c to szukane przesunięcie. */
+  function dopasuj(punkty) {
+    const d0 = punkty[0].d;
+    const w = punkty.map(p => [1, Math.cos(p.gora * RAD), Math.sin(p.gora * RAD), roznica(p.d, d0)]);
+    const M = [0, 1, 2].map(i => [0, 1, 2, 3].map(j => w.reduce((s, x) => s + x[i] * x[j], 0)));
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) if (k !== i) {
+      const q = M[k][i] / M[i][i];
+      for (let j = i; j < 4; j++) M[k][j] -= q * M[i][j];
+    }
+    const [c, a, b] = [0, 1, 2].map(i => M[i][3] / M[i][i]);
+    const przesuniecie = roznica(d0 + c, 0);
+    return {
+      przesuniecie,
+      blad: { sila: Math.hypot(a, b), faza: norm360(Math.atan2(b, a) / RAD + przesuniecie) },
+      niezgodnosc: Math.max(...w.map(x => Math.abs(x[3] - c - a * x[1] - b * x[2])))
+    };
+  }
+
+  /* ---- Słońce: wzory przybliżone z Astronomical Almanac, błąd poniżej 0,1° ---- */
+  function slonce(miejsce, data) {
+    const n = data.getTime() / 86400000 + 2440587.5 - 2451545;
+    const g = (357.528 + 0.9856003 * n) * RAD;
+    const L = (280.46 + 0.9856474 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
+    const e = (23.439 - 0.0000004 * n) * RAD;
+    const rekt = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dekl = Math.asin(Math.sin(e) * Math.sin(L));
+    const h = (280.46062 + 360.98564737 * n + miejsce.lon) * RAD - rekt, f = miejsce.lat * RAD;
+    return {
+      azymut: norm360(Math.atan2(-Math.sin(h) * Math.cos(dekl), Math.cos(f) * Math.sin(dekl) - Math.sin(f) * Math.cos(dekl) * Math.cos(h)) / RAD),
+      wysokosc: Math.asin(Math.sin(f) * Math.sin(dekl) + Math.cos(f) * Math.cos(dekl) * Math.cos(h)) / RAD
+    };
   }
 
   /* ---- Północ magnetyczna a geograficzna: World Magnetic Model 2025 (NOAA/BGS) ----
@@ -361,9 +476,11 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     return wynik;
   }
 
-  function miastaNaLinii(miasta, kierunek, maksWBokKm) {
+  /** Blisko decyduje kąt, daleko kilometry w bok. */
+  function miastaNaLinii(miasta, kierunek, maksWBokKm, maksKat) {
     return miasta.map(m => ({ ...m, ...wzgledemLinii(m.km, m.azymut, kierunek) }))
-      .filter(m => m.wzdluzKm > 0 && Math.abs(m.wBokKm) <= maksWBokKm)
+      .filter(m => m.wzdluzKm > 0 && Math.abs(m.wBokKm) <= maksWBokKm
+        && (m.km > POL_OBWODU_KM / 2 || Math.abs(roznica(m.azymut, kierunek)) <= maksKat))
       .sort((a, b) => a.km - b.km);
   }
 
@@ -384,26 +501,44 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
 
     // Żyroskop przesunięty o 100°: kalibracja przy pochyleniu, potem pion i obrót o 50° w prawo.
     const k = nowyKompas(); let t = 0, stan;
-    for (; t < 2000; t += 20) stan = k.pomiar({ alpha: 100, beta: 35, gamma: 0, kompas: 0, dokladnosc: 10, czas: t });
-    blisko("Kalibracja przy pochyleniu", stan.gotowy ? stan.kierunekMagnetyczny : NaN, 0, 0.1, "°");
+    for (; t < 2000; t += 20) stan = k.pomiar({ alpha: 100, beta: 5, gamma: 0, kompas: 0, dokladnosc: 10, czas: t });
+    blisko("Szybka kalibracja na płasko", stan.gotowy ? stan.kierunekMagnetyczny : NaN, 0, 0.1, "°");
     for (let i = 0; i <= 50; i++, t += 20)
       stan = k.pomiar({ alpha: 100 - i, beta: 90, gamma: 0, kompas: 180, dokladnosc: 10, czas: t });
     blisko("W pionie prowadzi żyroskop", stan.kierunekMagnetyczny, 50, 0.1, "°");
+
+    // Podnoszenie krzywo leżącego telefonu (przechył 2°) nie może przesuwać wskazania.
+    let maks = 0;
+    for (let be = 0; be <= 90; be += 5) maks = Math.max(maks, Math.abs(roznica(polozenieTelefonu(0, be, 2).azymutCelowania, 0)));
+    blisko("Podnoszenie z przechyłem 2°: największe przesunięcie", maks, 0, 3, "°");
+
+    // Telefon z błędem własnym 12°, obracany niedokładnie o ćwierć obrotu. Prawdziwe przesunięcie: 40°.
+    const s4 = nowaKalibracjaNaStole(); let ws = null; t = 0;
+    for (const obrot of [0, 95, 172, 278]) for (let i = 0; i < 150 && !ws; i++, t += 16) {
+      const mag = norm360(obrot + 40);
+      ws = s4.pomiar({ alpha: norm360(-obrot), beta: 1, gamma: 1, kompas: norm360(mag + 12 * Math.cos((mag - 70) * RAD)), dokladnosc: 14, czas: t }).wynik;
+    }
+    blisko("Kalibracja na stole usuwa błąd własny 12°", ws ? ws.przesuniecie : NaN, 40, 0.5, "°");
+
+    const sl = slonce(WAW, new Date(Date.UTC(2026, 11, 26, 12)));
+    blisko("Słońce: Warszawa 26.12.2026, 12:00 UTC, azymut", sl.azymut, 199.55, 0.1, "°");
+    blisko("Słońce: wysokość", sl.wysokosc, 12.24, 0.1, "°");
 
     // Wartości wzorcowe z niezależnej implementacji WMM2025 (pygeomag).
     blisko("Deklinacja: Warszawa 2027", deklinacja(52.2297, 21.0122, 2027), 7.06, 0.05, "°");
     blisko("Deklinacja: Rio 2028,5", deklinacja(-22.9, -43.2, 2028.5), -23.04, 0.05, "°");
 
     const m = miastaZMiejsca(WAW);
+    w.push({ opis: "Na linii nie ma miast bliskich, ale w innym kierunku", ok: !miastaNaLinii(m, 236.18, 300, 15).some(x => x.nazwa === "Kraków"), szczegoly: "Kraków jest 38° obok" });
     const n = najblizszeKierunkowi(m, 236.18);
     w.push({ opis: "Z Warszawy w kierunku 236,18° jest Rio", ok: n.nazwa === "Rio de Janeiro", szczegoly: n.nazwa });
-    const l = miastaNaLinii(m, 236.18, 300);
+    const l = miastaNaLinii(m, 236.18, 300, 15);
     w.push({ opis: "Rio leży na tej linii", ok: l.some(x => x.nazwa === "Rio de Janeiro"), szczegoly: l.map(x => x.nazwa).join(", ") });
     w.push({ opis: "W Warszawie nie pokazuje Warszawy", ok: !m.some(x => x.nazwa === "Warszawa"), szczegoly: `${m.length} z ${MIASTA.length} miast` });
     return w;
   }
 
-  return { WMM_DO, POL_OBWODU_KM, norm360, roznica, nowyKompas, deklinacja, rokDziesietny,
+  return { WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, deklinacja, rokDziesietny,
     miastaZMiejsca, najblizszeKierunkowi, miastaNaLinii, testy };
 })();
 </script>
@@ -415,10 +550,11 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
   const O = Obliczenia;
   const el = id => document.getElementById(id);
   const KLUCZ = "kierunek.korekta"; // jedyna rzecz zapisywana w telefonie
-  const NA_LINII_KM = 300, ODSWIEZANIE_MS = 100;
+  const NA_LINII_KM = 300, NA_LINII_KAT = 15, ODSWIEZANIE_MS = 100;
 
   const kompas = O.nowyKompas();
-  let stan = null, dokladnosc = -1, miasta = null, deklinacja = null;
+  let stol = null, stanStolu = null, surowe = null;
+  let stan = null, dokladnosc = -1, miasta = null, miejsce = null, deklinacja = null;
   let korekta = wczytajKorekte(), obserwacja = null, zegarCzujnikow = 0, zegarEkranu = 0;
 
   /* ---- Pomocnicze ---- */
@@ -487,10 +623,15 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     }
     clearTimeout(zegarCzujnikow);
     dokladnosc = e.webkitCompassAccuracy;
-    stan = kompas.pomiar({
+    surowe = {
       alpha: e.alpha, beta: e.beta, gamma: e.gamma,
       kompas: e.webkitCompassHeading, dokladnosc, czas: performance.now()
-    });
+    };
+    if (stol) {
+      stanStolu = stol.pomiar(surowe);
+      if (stanStolu.faza === "koniec") zakonczStol(stanStolu.wynik);
+    }
+    stan = kompas.pomiar(surowe);
   }
 
   function sledzMiejsce() {
@@ -499,7 +640,7 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     el("bladMiejsca").hidden = true;
     if (!navigator.geolocation) return bladMiejsca("Ta przeglądarka nie podaje lokalizacji.");
     obserwacja = navigator.geolocation.watchPosition(p => {
-      const miejsce = { lat: p.coords.latitude, lon: p.coords.longitude };
+      miejsce = { lat: p.coords.latitude, lon: p.coords.longitude };
       el("bladMiejsca").hidden = true;
       miasta = O.miastaZMiejsca(miejsce);
       deklinacja = O.deklinacja(miejsce.lat, miejsce.lon, O.rokDziesietny(new Date()));
@@ -516,29 +657,95 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     ustaw("bladMiejscaTekst", tekst);
   }
 
+  /* ---- Kalibracja ---- */
+  let zegarKomunikatu = 0;
+  function komunikatKalibracji(tekst) {
+    clearTimeout(zegarKomunikatu);
+    ustaw("wynikKalibracji", tekst);
+    if (!tekst) return;
+    scrollTo(0, 0);
+    zegarKomunikatu = setTimeout(() => ustaw("wynikKalibracji", ""), 20000);
+  }
+
+  function zakonczStol(w) {
+    stol = null;
+    if (w.niezgodnosc > 6 || w.blad.sila > 30) {
+      komunikatKalibracji("Nie udało się: pomiary do siebie nie pasują. W pobliżu jest pewnie metal lub elektronika. Przesuń się w inne miejsce i powtórz.");
+      return;
+    }
+    kompas.ustawDokladnie(w, performance.now());
+    zmienKorekte(0);
+    komunikatKalibracji(`Gotowe. Własny błąd telefonu do ${zl(0, w.blad.sila)}° jest usunięty, korekta wyzerowana. Możesz podnieść telefon.`);
+  }
+
+  function rysujStol() {
+    el("kalibracja").hidden = !stol;
+    el("wynik").hidden = !!stol;
+    if (!stol) return;
+    const s = stanStolu || { faza: "poloz", zrobione: 0 };
+    ustaw("kalKrok", `${Math.min(4, s.zrobione + 1)} z 4`);
+    ustaw("kalOpis", {
+      poloz: "Połóż telefon płasko na stole, ekranem do góry, z dala od metalu i laptopa.",
+      stoj: "Nie ruszaj telefonu…",
+      brakKompasu: "iPhone nie ma teraz odczytu kompasu. Zakreśl nim ósemkę i połóż go z powrotem.",
+      obroc: "Obróć leżący telefon o ćwierć obrotu, w tym samym miejscu. Najłatwiej równać do krawędzi stołu."
+    }[s.faza]);
+    ustaw("kalKat", s.faza === "obroc" ? `jeszcze ${Math.round(Math.abs(s.doCelu))}° ${strona(s.doCelu)}` : "");
+  }
+
+  function kalibrujNaSlonce() {
+    if (!stan || !stan.gotowy) return komunikatKalibracji("Najpierw połóż telefon płasko na sekundę, żeby pojawił się kierunek.");
+    if (!miejsce) return komunikatKalibracji("Do obliczenia położenia Słońca potrzebna jest lokalizacja.");
+    const s = O.slonce(miejsce, new Date());
+    if (s.wysokosc < 0) return komunikatKalibracji("Słońce jest teraz pod horyzontem.");
+    if (s.wysokosc > 60) return komunikatKalibracji("Słońce jest za wysoko, żeby dokładnie wyznaczyć kierunek. Spróbuj rano lub po południu.");
+    if (Math.abs(stan.wzniesienie - s.wysokosc) > 8) {
+      return komunikatKalibracji(`Nie celujesz w Słońce: jest ${zl(0, s.wysokosc)}° nad horyzontem, a telefon patrzy na ${zl(0, stan.wzniesienie)}°. Nie patrz w nie; ustaw telefon tak, żeby jego cień padał na Twoją twarz.`);
+    }
+    zmienKorekte(Math.round(O.roznica(s.azymut, stan.kierunekMagnetyczny + deklinacja)));
+    komunikatKalibracji(`Ustawiono na Słońce (${zl(0, s.azymut)}°). W innym miejscu powtórz.`);
+  }
+
+  function rysujDiagnostyke() {
+    if (!surowe) return;
+    const p = O.polozenieTelefonu(surowe.alpha, surowe.beta, surowe.gamma), n = x => zl(1, x) + "°";
+    ustaw("diagnostyka", [
+      `kompas (surowy, magnetyczny): ${n(surowe.kompas)} ±${n(surowe.dokladnosc)}`,
+      `pochylenie: ${n(surowe.beta)}, przechył: ${n(surowe.gamma)}`,
+      `żyroskop, górna krawędź: ${n(p.azymutGory)}`,
+      `żyroskop, kamera: ${n(p.azymutKamery)}`,
+      `wynik magnetyczny: ${stan && stan.gotowy ? n(stan.kierunekMagnetyczny) : "—"}`,
+      `kalibracja: ${!stan || !stan.gotowy ? "brak" : (stan.dokladny ? "na stole" : "szybka") + ", " + Math.round(stan.odKalibracjiMs / 1000) + " s temu"}`
+    ].join("\n"));
+  }
+
   /* ---- Rysowanie ---- */
   function wskazowka() {
     if (!stan) return "Czekam na czujniki…";
-    if (!(dokladnosc >= 0)) return "iPhone nie ma teraz odczytu kompasu. Odsuń go od metalu i magnesów i zakreśl nim ósemkę.";
-    if (!stan.gotowy) return stan.pochylony
+    if (stol) return "";
+    if (!(dokladnosc >= 0) && !stan.gotowy) return "iPhone nie ma teraz odczytu kompasu. Odsuń go od metalu i magnesów i zakreśl nim ósemkę.";
+    if (!stan.gotowy) return stan.plaski
       ? "Kalibruję. Trzymaj telefon nieruchomo…"
-      : "Pochyl telefon ekranem do góry, jak przy czytaniu, i przytrzymaj sekundę.";
-    if (Math.abs(stan.wzniesienie) > 65) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
-    if (dokladnosc > 20) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
-    if (stan.odKalibracjiMs > 60000) return "Ostatnia kalibracja ponad minutę temu. Pochyl telefon na sekundę, żeby ją odświeżyć.";
+      : "Połóż telefon płasko, ekranem do góry, na sekundę.";
+    if (Math.abs(stan.wzniesienie) > 50) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
+    if (dokladnosc > 20 && !stan.dokladny) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
+    if (stan.dokladny && stan.odKalibracjiMs > 600000) return "Od kalibracji minęło ponad 10 minut. Powtórz ją, jeśli wskazania się rozjechały.";
+    if (!stan.dokladny && stan.odKalibracjiMs > 120000) return "Od kalibracji minęły ponad 2 minuty. Połóż telefon płasko na sekundę, żeby ją odświeżyć.";
     return "";
   }
 
   function rysuj() {
     ustaw("wskazowka", wskazowka());
+    rysujStol();
+    rysujDiagnostyke();
     ustaw("dokladnosc", dokladnosc >= 0 ? `dokładność kompasu ±${Math.round(dokladnosc)}°` : "");
     ustaw("polnoc", deklinacja === null
       ? "Bez lokalizacji kierunek jest liczony od północy magnetycznej."
       : `Kierunek od północy geograficznej. Poprawka magnetyczna w Twoim miejscu: ${deklinacja < 0 ? "−" : "+"}${zl(1, Math.abs(deklinacja))}°.`
         + (O.rokDziesietny(new Date()) >= O.WMM_DO ? " Model pola magnetycznego jest przeterminowany." : ""));
 
-    // Prosto w dół lub w górę kierunek poziomy nie ma sensu.
-    const jest = stan && stan.gotowy && Math.abs(stan.wzniesienie) <= 80;
+    // Prosto w górę kierunek poziomy nie ma sensu; w dół (na płasko) celuje górna krawędź.
+    const jest = stan && stan.gotowy && stan.wzniesienie <= 80;
     const kierunek = jest ? O.norm360(stan.kierunekMagnetyczny + (deklinacja ?? 0) + korekta) : null;
     ustaw("stopnie", jest ? `${Math.round(kierunek) % 360}°` : "—");
     ustaw("strona", jest ? STRONY[Math.round(kierunek / 45) % 8] : "");
@@ -555,7 +762,7 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     ustaw("miasto", m.nazwa);
     ustaw("odleglosc", km(m.km));
     ustaw("obok", Math.abs(m.obok) < 0.05 ? "dokładnie na wprost" : `${zl(1, Math.abs(m.obok))}° ${strona(m.obok)} od kierunku`);
-    rysujLinie(O.miastaNaLinii(miasta, kierunek, NA_LINII_KM), m.nazwa);
+    rysujLinie(O.miastaNaLinii(miasta, kierunek, NA_LINII_KM, NA_LINII_KAT), m.nazwa);
   }
 
   function svg(typ, atrybuty, tekst) {
@@ -633,9 +840,15 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     if (b) zmienKorekte(korekta + Number(b.dataset.o));
   });
   el("zeruj").addEventListener("click", () => zmienKorekte(0));
-  el("kalibruj").addEventListener("click", () => { kompas.kalibrujPonownie(); stan = null; rysuj(); });
+  el("kalibruj").addEventListener("click", () => { kompas.kalibrujPonownie(); stan = null; komunikatKalibracji(""); rysuj(); });
+  el("kalStol").addEventListener("click", () => {
+    stol = O.nowaKalibracjaNaStole(); stanStolu = null;
+    komunikatKalibracji(""); rysuj(); scrollTo(0, 0);
+  });
+  el("kalAnuluj").addEventListener("click", () => { stol = null; rysuj(); });
+  el("kalSlonce").addEventListener("click", kalibrujNaSlonce);
   // Po powrocie z tła żyroskop może mieć inny układ odniesienia.
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { kompas.kalibrujPonownie(); stan = null; } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { kompas.kalibrujPonownie(); stan = null; stol = null; } });
   addEventListener("hashchange", pokazTesty);
   pokazTesty();
 })();

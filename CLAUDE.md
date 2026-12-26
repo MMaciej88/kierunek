@@ -64,9 +64,14 @@ Kompas i okna zgody da się sprawdzić tylko na prawdziwym iPhonie.
 
 ## Stan prac
 
-- Etap 1: opublikowany, testy `#test` przechodzą. Czeka na test użytkownika na
-  iPhonie: błąd kierunku w stopniach, pokazywana dokładność, czy kierunek
-  skacze przy podnoszeniu telefonu do pionu.
-- Safari podaje kierunek magnetyczny górnej krawędzi telefonu. Dlatego kompas
-  kalibruje się przy pochylonym telefonie, a w pionie prowadzi żyroskop
-  (`nowyKompas` w `index.html`). Sprawdzone tylko na udawanych danych.
+- Etap 1: opublikowany, testy `#test` przechodzą. Na iPhonie użytkownika działa
+  kalibracja i celowanie, iPhone podaje ±14°.
+- Zgłoszony błąd: przy podnoszeniu telefonu (krawędź na stole) kierunek rósł
+  o ok. 10°. Prawdopodobna przyczyna: mały przechył na płasko mocno zmienia
+  azymut kamery. Poprawione (`azymutCelowania`), czeka na potwierdzenie.
+- Safari podaje kierunek magnetyczny górnej krawędzi telefonu. Kompas czytamy
+  tylko na płasko i w bezruchu, potem prowadzi żyroskop (`nowyKompas`).
+- "Kalibruj na stole": 4 położenia co ćwierć obrotu, usuwa własny błąd telefonu,
+  ale nie zakłócenia z otoczenia. "Celuję w Słońce" usuwa oba, ustawia korektę.
+  Obie metody sprawdzone tylko na udawanych danych.
+- Miasta na linii: do 300 km w bok i do 15° od kierunku.
