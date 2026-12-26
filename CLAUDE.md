@@ -74,4 +74,6 @@ Kompas i okna zgody da się sprawdzić tylko na prawdziwym iPhonie.
 - "Kalibruj na stole": 4 położenia co ćwierć obrotu, usuwa własny błąd telefonu,
   ale nie zakłócenia z otoczenia. "Celuję w Słońce" usuwa oba, ustawia korektę.
   Obie metody sprawdzone tylko na udawanych danych.
+- Po powrocie z tła żyroskop trzeba zerować (sekunda na płasko). Własny błąd
+  kompasu ze stołu jest pamiętany 24 h w `localStorage`.
 - Miasta na linii: do 300 km w bok i do 15° od kierunku.

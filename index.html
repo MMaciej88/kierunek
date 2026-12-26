@@ -219,10 +219,10 @@ const Obliczenia = (() => {
    * przesunięcie żyroskopu względem kompasu tylko na płasko i w bezruchu, a potem kierunek
    * prowadzi sam żyroskop. o: alpha, beta, gamma, kompas (stopnie), dokladnosc (<0 = brak), czas (ms)
    */
-  function nowyKompas() {
+  function nowyKompas(zapamietanyBlad = null) {
     const POTRZEBNE = 15, ODSTEP_MS = 50, SPOKOJ_MS = 400;
     let przesuniecie, probki, odstajace, spokoj, ostatniaProbka, skalibrowanoO;
-    let blad = null;        // własny błąd telefonu, poznany w dokładnej kalibracji
+    let blad = zapamietanyBlad; // własny błąd telefonu z kalibracji na stole; przetrwa szybką kalibrację
     let zablokowany = false; // po dokładnej kalibracji kompas już nic nie zmienia
     function kalibrujPonownie() {
       przesuniecie = null; probki = 0; odstajace = 0; spokoj = nowySpokoj();
@@ -240,8 +240,10 @@ const Obliczenia = (() => {
       const spokojny = spokoj(p, o.czas) >= SPOKOJ_MS;
       if (!zablokowany && plaski && spokojny && o.dokladnosc >= 0 && o.czas - ostatniaProbka >= ODSTEP_MS) {
         ostatniaProbka = o.czas;
-        const poprawka = blad ? blad.sila * Math.cos((o.kompas - blad.faza) * RAD) : 0;
-        const nowe = roznica(o.kompas - poprawka, p.azymutGory);
+        // Błąd zależy od prawdziwego kierunku, a znamy tylko odczyt, stąd kilka przybliżeń.
+        let prawdziwy = o.kompas;
+        if (blad) for (let i = 0; i < 8; i++) prawdziwy = o.kompas - blad.sila * Math.cos((prawdziwy - blad.faza) * RAD);
+        const nowe = roznica(prawdziwy, p.azymutGory);
         const odchylka = przesuniecie === null ? 0 : roznica(nowe, przesuniecie);
         if (Math.abs(odchylka) > 25) {
           // Pojedynczy skok ignorujemy; trwały oznacza, że żyroskop zmienił układ.
@@ -255,7 +257,7 @@ const Obliczenia = (() => {
       }
       const gotowy = skalibrowanoO !== null;
       return {
-        gotowy, plaski, dokladny: zablokowany,
+        gotowy, plaski, dokladny: zablokowany, znaBlad: blad !== null,
         kierunekMagnetyczny: gotowy ? norm360(p.azymutCelowania + przesuniecie) : null,
         wzniesienie: p.wzniesienieKamery,
         odKalibracjiMs: gotowy ? o.czas - skalibrowanoO : null
@@ -520,6 +522,11 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     }
     blisko("Kalibracja na stole usuwa błąd własny 12°", ws ? ws.przesuniecie : NaN, 40, 0.5, "°");
 
+    // Powrót z tła: żyroskop ma nowy układ (prawdziwe przesunięcie 200°), błąd telefonu jest pamiętany.
+    const k2 = nowyKompas(ws && ws.blad); let st2;
+    for (t = 0; t < 1500; t += 16) st2 = k2.pomiar({ alpha: 0, beta: 1, gamma: 0, kompas: norm360(200 + 12 * Math.cos(130 * RAD)), dokladnosc: 14, czas: t });
+    blisko("Powrót na stronę: sekunda na płasko wystarcza", st2.gotowy ? st2.kierunekMagnetyczny : NaN, 200, 0.5, "°");
+
     const sl = slonce(WAW, new Date(Date.UTC(2026, 11, 26, 12)));
     blisko("Słońce: Warszawa 26.12.2026, 12:00 UTC, azymut", sl.azymut, 199.55, 0.1, "°");
     blisko("Słońce: wysokość", sl.wysokosc, 12.24, 0.1, "°");
@@ -549,10 +556,12 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
 (() => {
   const O = Obliczenia;
   const el = id => document.getElementById(id);
-  const KLUCZ = "kierunek.korekta"; // jedyna rzecz zapisywana w telefonie
+  // Tylko te dwie rzeczy są zapisywane, i tylko w telefonie.
+  const KLUCZ = "kierunek.korekta", KLUCZ_BLEDU = "kierunek.bladKompasu";
+  const WAZNOSC_BLEDU_MS = 24 * 3600 * 1000; // iPhone sam dostraja kompas, więc stary pomiar traci sens
   const NA_LINII_KM = 300, NA_LINII_KAT = 15, ODSWIEZANIE_MS = 100;
 
-  const kompas = O.nowyKompas();
+  const kompas = O.nowyKompas(wczytajBlad());
   let stol = null, stanStolu = null, surowe = null;
   let stan = null, dokladnosc = -1, miasta = null, miejsce = null, deklinacja = null;
   let korekta = wczytajKorekte(), obserwacja = null, zegarCzujnikow = 0, zegarEkranu = 0;
@@ -569,6 +578,13 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
       const x = Number(localStorage.getItem(KLUCZ));
       return Number.isFinite(x) && Math.abs(x) <= 180 ? Math.round(x) : 0;
     } catch { return 0; }
+  }
+  function wczytajBlad() {
+    try {
+      const b = JSON.parse(localStorage.getItem(KLUCZ_BLEDU)), wiek = Date.now() - b.czas;
+      return Number.isFinite(b.faza) && b.sila >= 0 && b.sila <= 30 && wiek >= 0 && wiek < WAZNOSC_BLEDU_MS
+        ? { sila: b.sila, faza: b.faza } : null;
+    } catch { return null; }
   }
   function zmienKorekte(x) {
     korekta = O.roznica(x, 0);
@@ -674,6 +690,7 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
       return;
     }
     kompas.ustawDokladnie(w, performance.now());
+    try { localStorage.setItem(KLUCZ_BLEDU, JSON.stringify({ ...w.blad, czas: Date.now() })); } catch { /* zostaje do zamknięcia strony */ }
     zmienKorekte(0);
     komunikatKalibracji(`Gotowe. Własny błąd telefonu do ${zl(0, w.blad.sila)}° jest usunięty, korekta wyzerowana. Możesz podnieść telefon.`);
   }
@@ -711,11 +728,12 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     const p = O.polozenieTelefonu(surowe.alpha, surowe.beta, surowe.gamma), n = x => zl(1, x) + "°";
     ustaw("diagnostyka", [
       `kompas (surowy, magnetyczny): ${n(surowe.kompas)} ±${n(surowe.dokladnosc)}`,
+      `kompas (jak w aplikacji Kompas z północą geograficzną): ${deklinacja === null ? "—" : n(O.norm360(surowe.kompas + deklinacja))}`,
       `pochylenie: ${n(surowe.beta)}, przechył: ${n(surowe.gamma)}`,
       `żyroskop, górna krawędź: ${n(p.azymutGory)}`,
       `żyroskop, kamera: ${n(p.azymutKamery)}`,
       `wynik magnetyczny: ${stan && stan.gotowy ? n(stan.kierunekMagnetyczny) : "—"}`,
-      `kalibracja: ${!stan || !stan.gotowy ? "brak" : (stan.dokladny ? "na stole" : "szybka") + ", " + Math.round(stan.odKalibracjiMs / 1000) + " s temu"}`
+      `kalibracja: ${!stan || !stan.gotowy ? "brak" : (stan.dokladny ? "na stole" : stan.znaBlad ? "szybka z poprawką ze stołu" : "szybka") + ", " + Math.round(stan.odKalibracjiMs / 1000) + " s temu"}`
     ].join("\n"));
   }
 
@@ -726,6 +744,7 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
     if (!(dokladnosc >= 0) && !stan.gotowy) return "iPhone nie ma teraz odczytu kompasu. Odsuń go od metalu i magnesów i zakreśl nim ósemkę.";
     if (!stan.gotowy) return stan.plaski
       ? "Kalibruję. Trzymaj telefon nieruchomo…"
+      : stan.znaBlad ? "Połóż telefon płasko na sekundę. Kalibracja ze stołu jest zapamiętana, nie trzeba jej powtarzać."
       : "Połóż telefon płasko, ekranem do góry, na sekundę.";
     if (Math.abs(stan.wzniesienie) > 50) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
     if (dokladnosc > 20 && !stan.dokladny) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
