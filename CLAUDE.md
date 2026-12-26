@@ -58,7 +58,7 @@ Pracuj tylko nad etapem, o który prosi użytkownik.
 Po każdej zmianie `index.html`, przed publikacją:
 
     node testy/przygotuj.js   # numer wersji i sumy CSP; bez tego strona nie ruszy
-    node testy/strona.js      # strona w przeglądarce, ok. 15 s
+    node testy/strona.js      # strona w przeglądarce, ok. 20 s
     sh testy/repo.sh          # wersja, sekrety, adresy e-mail
 
 Po publikacji: `node testy/strona.js --na-zywo`. Obliczenia można też sprawdzić,
@@ -95,7 +95,19 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 
 ## Stan prac
 
-Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny: etap 2.
+Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w toku.
+
+- Etap 2, krok 1: podgląd z tylnej kamery z krzyżykiem i 3× (cyfrowo, przez CSS).
+  Opublikowany, na iPhonie niesprawdzony. Niepewne: czy Safari pokaże obraz przy
+  tym CSP (`media-src mediastream: blob:`) i czy kamera jest równoległa do czujników.
+- Przy włączonej kamerze zamrożenie uśrednia surowy kierunek, nie stabilizowany,
+  bo stabilizator może stać do 1,5° obok celu. Obraz zatrzymuje się razem z nim.
+- Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem
+  w środku, potem miasta na obrazie i filtry. Test na iPhonie po każdym kroku.
+- Kalibracja na znany punkt odłożona. Lista miast odrzucona (nie widać środka
+  miasta); jeśli wróci, to na wklejone współrzędne komina lub wieży. Najpierw pomiar:
+  po "Kalibruj na stole" trzy razy "Celuję w Słońce". Do ok. 4° rezygnujemy,
+  powyżej 5° trzy razy w tę samą stronę wracamy do pomysłu.
 
 - Potwierdzone na iPhonie: surowy kompas zgadza się z aplikacją Kompas (ta pokazuje
   u użytkownika północ magnetyczną, stąd różnica ok. 6°), kalibracja na stole
@@ -128,7 +140,7 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny
 
 ## Pomysły (kolejność proponowana, do decyzji użytkownika)
 
-1. Kalibracja na znany punkt z listy miast, bez Słońca; zmierzy prawdziwy błąd.
+1. Kalibracja na znany punkt (współrzędne); decyzja po pomiarze ze Słońcem.
 2. Mapa azymutalna z użytkownikiem w środku: każdy kierunek jest prostą.
 3. Filtr wielkości miasta.
 4. Nagranie czujników do pliku (bez lokalizacji), wysyłane tylko przez użytkownika.

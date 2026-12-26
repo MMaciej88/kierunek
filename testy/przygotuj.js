@@ -11,10 +11,11 @@ const suma = tekst => `'sha256-${createHash("sha256").update(tekst).digest("base
 const bloki = (html, znacznik) => [...html.matchAll(new RegExp(`<${znacznik}>([\\s\\S]*?)</${znacznik}>`, "g"))].map(m => suma(m[1]));
 
 function przygotuj(html, dzien) {
+  // media-src: podgląd z kamery; oba schematy są lokalne, nie otwierają żadnego połączenia.
   const csp = [
     "default-src 'none'", "connect-src 'none'",
     `script-src ${bloki(html, "script").join(" ")}`, `style-src ${bloki(html, "style").join(" ")}`,
-    "img-src data:", "base-uri 'none'", "form-action 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'"
+    "img-src data:", "media-src mediastream: blob:", "base-uri 'none'", "form-action 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'"
   ].join("; ");
   const z = html.replace(RE_CSP, (_, a, b) => a + csp + b);
   const skrot = createHash("sha256").update(z.replace(RE_WERSJA, "")).digest("hex").slice(0, 6);

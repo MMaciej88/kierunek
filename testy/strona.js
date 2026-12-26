@@ -2,6 +2,7 @@
 // telefon leży krzywo, ręka drży, kompas ma własny błąd i szum.
 //   node testy/strona.js            plik z dysku
 //   node testy/strona.js --na-zywo  opublikowana strona
+//   TYLKO=kamera node testy/strona.js   jedna grupa testów, do szukania błędu
 // Wymaga Playwrighta z Chromium (w sesji Claude Code jest już zainstalowany).
 "use strict";
 const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
@@ -110,6 +111,65 @@ const TESTY = {
     sprawdz("Strona mieści się na szerokość", await p.evaluate(() => document.documentElement.scrollWidth) <= 375);
     sprawdz("Brak błędów w konsoli", !p.problemy.length, p.problemy.join("; "));
   },
+  async kamera(b) {
+    const p = await strona(b, { zgody: ["geolocation", "camera"] });
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md);
+      window.tory = [];
+      // Udawana kamera nie zna facingMode; sprawdzamy, o co strona prosi, i resztę oddajemy przeglądarce.
+      md.getUserMedia = async w => {
+        window.prosba = JSON.parse(JSON.stringify(w)); delete w.video.facingMode;
+        const s = await gum(w); window.tory.push(...s.getTracks()); return s;
+      };
+    });
+    // Bez waitForFunction, bo ono używa eval, a CSP strony go blokuje.
+    const jestObraz = async () => {
+      for (let i = 0; i < 40; i++) {
+        if (await p.evaluate(() => document.querySelector("#obraz").videoWidth > 0)) return;
+        await p.waitForTimeout(100);
+      }
+      throw new Error(`Brak obrazu z kamery: ${await p.tekst("stanKamery")} ${p.problemy.join("; ")}`);
+    };
+    await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, ...wPionie);
+    sprawdz("Kamera nie włącza się sama", await p.evaluate(() => !window.prosba) && !(await p.locator("#wizjer").isVisible()));
+    await p.click("#kamera"); await jestObraz();
+    const prosba = await p.evaluate(() => window.prosba);
+    sprawdz("Tylko tylna kamera, bez mikrofonu", prosba.audio === false && prosba.video.facingMode.exact === "environment");
+    const srodki = () => p.evaluate(() => ["#wizjer", "#obraz", "#celownik"].map(s => {
+      const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width];
+    }));
+    const wSrodku = s => s.every(x => Math.hypot(x[0] - s[0][0], x[1] - s[0][1]) < 0.6);
+    const zwykly = await srodki();
+    await p.ruch(180, 90, 600);
+    if (process.env.ZRZUT_KAMERY) await p.screenshot({ path: process.env.ZRZUT_KAMERY });
+    await p.click("#zblizenie"); const bliski = await srodki();
+    sprawdz("Krzyżyk w środku obrazu, także przy 3×", wSrodku(zwykly) && wSrodku(bliski) && Math.abs(bliski[1][2] / zwykly[1][2] - 3) < 0.01);
+    sprawdz("Kierunek na obrazie taki sam jak nad nim", (await p.tekst("stopnieKamery")) === (await p.tekst("stopnie")), await p.tekst("stopnieKamery"));
+    // Powolny ruch o 1,2° mieści się w progu stabilizatora, a celownik ma go uwzględnić.
+    await p.ruch(180, 90, 1500); await p.click("#zamroz"); const a = await p.stopnie(); await p.click("#zamroz");
+    await p.ruch(180, 90, 1500); await p.ruch(181.2, 90, 1000, { drzenie: 0.3 }); await p.click("#zamroz"); const c = await p.stopnie();
+    sprawdz("Zamrożenie z celownikiem widzi przesunięcie o 1,2°", Math.abs(roznica(c, a) - 1.2) <= 0.4, `${a}° i ${c}°`);
+    const stoi = () => p.evaluate(() => document.querySelector("#obraz").paused);
+    const zamr = await stoi(); await p.click("#zamroz"); await p.waitForTimeout(100);
+    sprawdz("Obraz staje przy zamrożeniu i rusza po nim", zamr && !(await stoi()));
+    sprawdz("Strona z kamerą mieści się na szerokość", await p.evaluate(() => document.documentElement.scrollWidth) <= 375);
+    const zatrzymane = () => p.evaluate(() => window.tory.length > 0 && window.tory.every(t => t.readyState === "ended") && !document.querySelector("#obraz").srcObject);
+    await p.click("#kamera");
+    sprawdz("Przycisk wyłącza kamerę", await zatrzymane());
+    await p.click("#kamera"); await jestObraz();
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+    sprawdz("Wyjście ze strony wyłącza kamerę i mówi o tym", await zatrzymane() && (await p.tekst("stanKamery")).includes("zeszła z ekranu"));
+    // Zgoda udzielona dopiero po wyjściu ze strony nie może włączyć kamery.
+    await p.evaluate(() => { document.querySelector("#kamera").click(); document.dispatchEvent(new Event("visibilitychange")); });
+    await p.waitForTimeout(700);
+    sprawdz("Spóźniona zgoda nie włącza kamery", await zatrzymane() && !(await p.locator("#wizjer").isVisible()));
+    sprawdz("Kamera: brak żądań i błędów", p.zadania.every(u => u.startsWith(ADRES) || u.startsWith("blob:")) && !p.problemy.length, p.problemy.join("; "));
+
+    const odmowa = await strona(b);
+    await odmowa.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("", "NotAllowedError"); }; });
+    await odmowa.click("#start"); await odmowa.ruch(0, 0, 1700); await odmowa.click("#kamera");
+    sprawdz("Komunikat: odmowa kamery, kierunek działa", (await odmowa.tekst("stanKamery")).includes("Nie ma zgody") && (await odmowa.tekst("stopnie")) !== "—");
+  },
   async odmowy(b) {
     const [ruch, miejsce, kompas, brak] = await Promise.all([
       strona(b, { czujniki: "denied" }), strona(b, { zgody: [] }), strona(b), strona(b)]);
@@ -123,8 +183,12 @@ const TESTY = {
 };
 
 (async () => {
-  const b = await chromium.launch(NA_ZYWO && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
-  await Promise.all(Object.entries(TESTY).map(([n, f]) => f(b).catch(e => sprawdz(n, false, e.message.split("\n")[0]))));
+  const b = await chromium.launch({
+    channel: "chromium", // pełny Chromium; okrojony (headless shell) nie obsługuje kamery
+    args: ["--use-fake-device-for-media-stream"],
+    ...(NA_ZYWO && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {})
+  });
+  await Promise.all(Object.entries(TESTY).filter(([n]) => !process.env.TYLKO || n === process.env.TYLKO).map(([n, f]) => f(b).catch(e => sprawdz(n, false, e.message.split("\n")[0]))));
   await b.close();
   console.log(bledy ? `Błędów: ${bledy}` : "Wszystko w porządku");
   process.exit(bledy ? 1 : 0);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-TvKjXP9MRzNwhYX6R1+VVjzumPTeF0ODNSY6ZDRLe4E=' 'sha256-pv4p2bffJFACPaGHI75+epwg1219imTMh+dJHC2Dj6g='; style-src 'sha256-iIqvtSgXEKbXaUWO6LUezDEdVH2NiFF4C0mKJ/AkrQY='; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-TvKjXP9MRzNwhYX6R1+VVjzumPTeF0ODNSY6ZDRLe4E=' 'sha256-cfWpfRlTEYT059nf+oBsM/AdVbsuU964fCMVs+nYW+s='; style-src 'sha256-Exl/l0M/bdqLOnllf/svsCIdpkvfavF/QegFusFKWdI='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -72,6 +72,17 @@ button[aria-pressed="true"] { background: var(--tekst); color: var(--tlo); }
 .zasieg { gap: 1.25rem; margin: 0; }
 input[type="range"] { width: 100%; height: 2.9rem; margin: 0; accent-color: var(--akcent); }
 svg .obszar { fill: var(--akcent); opacity: .22; }
+#wizjer { position: relative; overflow: hidden; height: 44vh; margin: .5rem 0; border-radius: .6rem; background: #000; }
+#obraz { display: block; width: 100%; height: 100%; object-fit: cover; }
+#wizjer.blisko #obraz { transform: scale(3); }
+#celownik { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; pointer-events: none; }
+#celownik path { fill: none; stroke: #000; stroke-width: 4; opacity: .55; }
+#celownik .srodek { stroke: #fff; stroke-width: 1.5; opacity: 1; }
+#stopnieKamery {
+  position: absolute; left: 50%; bottom: .5rem; transform: translateX(-50%); padding: .1rem .7rem; border-radius: .6rem;
+  background: rgb(0 0 0 / .6); color: #fff; font-size: 1.4rem; font-weight: 700;
+}
+#kamera:has(+ [hidden]) { grid-column: 1 / -1; }
 #testy li { list-style: none; padding: .4rem 0; border-bottom: 1px solid var(--linia); }
 </style>
 </head>
@@ -82,7 +93,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <p>Wyceluj telefonem i zobacz, jakie miasta leżą w tę stronę.</p>
   <button id="start" class="glowny">Start</button>
   <div id="bladStart" class="komunikat" role="alert" hidden></div>
-  <p class="cichy">iPhone zapyta o czujniki ruchu i lokalizację. Te dane zostają w telefonie.</p>
+  <p class="cichy">iPhone zapyta o czujniki ruchu i lokalizację. Te dane zostają w telefonie. Kamerę włączasz osobno, obraz nie jest nagrywany ani wysyłany.</p>
 </main>
 
 <main id="ekranKompas" hidden>
@@ -95,7 +106,20 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <div id="dokladnosc" class="cichy"></div>
   </div>
   <div id="strona" class="cichy"></div>
+  <section id="wizjer" hidden>
+    <video id="obraz" autoplay muted playsinline aria-label="Obraz z tylnej kamery"></video>
+    <svg id="celownik" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M0 60H50M70 60H120M60 0V50M60 70V120M59 60H61"/>
+      <path class="srodek" d="M0 60H50M70 60H120M60 0V50M60 70V120M59 60H61"/>
+    </svg>
+    <div id="stopnieKamery" aria-hidden="true"></div>
+  </section>
   <p id="wskazowka"></p>
+  <div class="szerokie" id="przyciskiKamery">
+    <button id="kamera">Włącz kamerę z celownikiem</button>
+    <button id="zblizenie" aria-pressed="false" hidden>Powiększ 3×</button>
+  </div>
+  <p id="stanKamery" class="cichy" role="status"></p>
 
   <p id="wynikKalibracji" role="status"></p>
 
@@ -172,7 +196,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 d18ce4</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 4022ed</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -951,6 +975,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   function bladStartu(tekst) {
     clearTimeout(zegarCzujnikow);
     clearInterval(zegarEkranu);
+    wylaczKamere();
     removeEventListener("deviceorientation", odczyt);
     if (obserwacja !== null) { navigator.geolocation.clearWatch(obserwacja); obserwacja = null; }
     el("ekranKompas").hidden = true;
@@ -1024,6 +1049,51 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     el("bladMiejsca").hidden = false;
     ustaw("bladMiejscaTekst", tekst);
   }
+
+  /* ---- Kamera: tylko podgląd, bez nagrywania, zapisu i odczytu obrazu ---- */
+  let strumien = null, probaKamery = 0, zegarKamery = 0;
+  function wylaczKamere(powod = "") {
+    probaKamery++; // unieważnia pytanie o zgodę, na które jeszcze nie ma odpowiedzi
+    clearTimeout(zegarKamery);
+    if (strumien) for (const t of strumien.getTracks()) t.stop();
+    strumien = null;
+    el("obraz").srcObject = null;
+    el("wizjer").hidden = el("zblizenie").hidden = true;
+    el("kamera").disabled = false;
+    ustaw("kamera", "Włącz kamerę z celownikiem");
+    ustaw("stanKamery", powod);
+  }
+
+  async function wlaczKamere() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return wylaczKamere("Ta przeglądarka nie udostępnia kamery.");
+    const proba = ++probaKamery;
+    el("kamera").disabled = true;
+    ustaw("stanKamery", "Czekam na kamerę…");
+    let nowy;
+    try {
+      nowy = await navigator.mediaDevices.getUserMedia({
+        audio: false, video: { facingMode: { exact: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      });
+    } catch (e) {
+      if (proba !== probaKamery) return;
+      return wylaczKamere(e.name === "NotAllowedError"
+        ? "Nie ma zgody na kamerę. Bez niej reszta działa jak dotąd. Zgodę zmienisz w menu strony obok adresu w Safari albo w Ustawienia → Aplikacje → Safari → Aparat."
+        : e.name === "OverconstrainedError" || e.name === "NotFoundError" ? "Nie widzę tylnej kamery w tym urządzeniu."
+        : "Kamera nie ruszyła. Może używa jej inna aplikacja. Spróbuj ponownie.");
+    }
+    if (proba !== probaKamery) { for (const t of nowy.getTracks()) t.stop(); return; }
+    strumien = nowy;
+    for (const t of nowy.getTracks()) t.addEventListener("ended", () => { if (strumien === nowy) wylaczKamere("iPhone wyłączył kamerę. Włącz ją ponownie."); });
+    el("obraz").srcObject = nowy;
+    el("wizjer").hidden = el("zblizenie").hidden = false;
+    el("kamera").disabled = false;
+    ustaw("kamera", "Wyłącz kamerę");
+    ustaw("stanKamery", "");
+    zegarKamery = setTimeout(() => { if (!el("obraz").videoWidth) wylaczKamere("Kamera jest włączona, ale nie daje obrazu. Spróbuj ponownie."); }, 5000);
+    if (!zamrozone) odtwarzaj();
+    rysuj();
+  }
+  const odtwarzaj = () => el("obraz").play().catch(() => { /* brak obrazu zgłosi zegar kamery */ });
 
   /* ---- Kalibracja ---- */
   let zegarKomunikatu = 0;
@@ -1109,26 +1179,32 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     // Prosto w górę kierunek poziomy nie ma sensu; w dół (na płasko) celuje górna krawędź.
     if (!stan || !stan.gotowy || stan.wzniesienie > 80) { stabilizator.zeruj(); return null; }
     // Poprawki dodajemy po stabilizacji, żeby korekta o 1° działała od razu.
-    return O.norm360(stabilizator.dodaj(stan.kierunekMagnetyczny, performance.now()) + (deklinacja ?? 0) + korekta);
+    const poprawka = (deklinacja ?? 0) + korekta;
+    return {
+      stabilny: O.norm360(stabilizator.dodaj(stan.kierunekMagnetyczny, performance.now()) + poprawka),
+      surowy: O.norm360(stan.kierunekMagnetyczny + poprawka)
+    };
   }
 
   function rysuj() {
     rysujStol();
     rysujDiagnostyke();
-    const teraz = performance.now(), zywy = kierunekNaZywo();
-    if (zywy === null) historia = [];
-    else historia = [...historia.filter(h => teraz - h.czas < 1000), { czas: teraz, kierunek: zywy }];
+    const teraz = performance.now(), odczytany = kierunekNaZywo(), zywy = odczytany && odczytany.stabilny;
+    // Stabilizator może stać do 1,5° obok celu, więc przy celowniku zamrażamy średnią z surowych.
+    if (!odczytany) historia = [];
+    else historia = [...historia.filter(h => teraz - h.czas < 1000), { czas: teraz, kierunek: strumien ? odczytany.surowy : zywy }];
 
     const kierunek = zamrozone ? O.norm360(zamrozone.baza + zamrozone.przesuniecie) : zywy;
     const jest = kierunek !== null, pelny = jest && miasta !== null;
     const dokl = zamrozone ? zamrozone.dokladnosc : dokladnosc;
-    ustaw("wskazowka", zamrozone ? "Zamrożone. Możesz opuścić telefon i przesuwać kierunek." : wskazowka());
+    ustaw("wskazowka", zamrozone ? (strumien ? "Zamrożone razem z obrazem. " : "Zamrożone. ") + "Możesz opuścić telefon i przesuwać kierunek." : wskazowka());
     ustaw("dokladnosc", dokl >= 0 ? `dokładność kompasu ±${Math.round(dokl)}°` : "");
     ustaw("polnoc", deklinacja === null
       ? "Bez lokalizacji kierunek jest liczony od północy magnetycznej."
       : `Kierunek od północy geograficznej. Poprawka magnetyczna w Twoim miejscu: ${deklinacja < 0 ? "−" : "+"}${zl(1, Math.abs(deklinacja))}°.`
         + (O.rokDziesietny(new Date()) >= O.WMM_DO ? " Model pola magnetycznego jest przeterminowany." : ""));
     ustaw("stopnie", !jest ? "—" : zamrozone ? `${zl(1, Math.round(kierunek * 10) % 3600 / 10)}°` : `${Math.round(kierunek) % 360}°`);
+    ustaw("stopnieKamery", el("stopnie").textContent);
     ustaw("strona", jest ? STRONY[Math.round(kierunek / 45) % 8] : "");
 
     el("zamroz").disabled = !pelny || !!stol;
@@ -1206,12 +1282,14 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     if (zamrozone) {
       wybor.tryb = zamrozone.trybPrzed;
       zamrozone = null;
+      if (strumien) odtwarzaj();
     } else {
       if (!historia.length || !miasta) return;
       // Stuknięcie porusza telefonem, więc bierzemy kierunek sprzed chwili.
       const t = performance.now(), przed = historia.filter(h => t - h.czas > 200 && t - h.czas < 600);
       const baza = O.sredniKierunek((przed.length ? przed : historia).map(h => h.kierunek));
       zamrozone = { baza, przesuniecie: 0, trybPrzed: wybor.tryb, dokladnosc };
+      el("obraz").pause(); // obraz na żywo pod zamrożonym kierunkiem wprowadzałby w błąd
       wybor.tryb = "linia";
       el("suwak").value = 0;
       ustaw("wynikKalibracji", "");
@@ -1328,6 +1406,8 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   }
 
   el("start").addEventListener("click", start);
+  el("kamera").addEventListener("click", () => strumien ? wylaczKamere() : wlaczKamere());
+  el("zblizenie").addEventListener("click", () => el("zblizenie").setAttribute("aria-pressed", el("wizjer").classList.toggle("blisko")));
   el("ponowMiejsce").addEventListener("click", sledzMiejsce);
   el("przyciskiKorekty").addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -1354,12 +1434,15 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   el("kalibruj").addEventListener("click", () => { kompas.kalibrujPonownie(); stan = null; komunikatKalibracji(""); rysuj(); });
   el("kalStol").addEventListener("click", () => {
     stol = O.nowaKalibracjaNaStole(); stanStolu = null;
+    if (strumien || el("kamera").disabled) wylaczKamere("Kamera wyłączona na czas kalibracji.");
     komunikatKalibracji(""); rysuj(); scrollTo(0, 0);
   });
   el("kalAnuluj").addEventListener("click", () => { stol = null; rysuj(); });
   el("kalSlonce").addEventListener("click", kalibrujNaSlonce);
   // Po powrocie z tła żyroskop może mieć inny układ odniesienia.
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { kompas.kalibrujPonownie(); stan = null; stol = null; } });
+  const wTle = () => { if (strumien || el("kamera").disabled) wylaczKamere("Kamera wyłączona, bo strona zeszła z ekranu."); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { kompas.kalibrujPonownie(); stan = null; stol = null; wTle(); } });
+  addEventListener("pagehide", wTle);
   addEventListener("hashchange", pokazTesty);
   pokazTryb();
   pokazZasieg();
