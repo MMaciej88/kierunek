@@ -110,9 +110,13 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   w `LADY`; rysowane od zasięgu 500 km, bo bliżej są zbyt zgrubne.
 - Etap 2, krok 3: miasta na obrazie z kamery (`rysujNaObrazie`, obliczenia `xPionu`,
   `naHoryzoncie`, `ulozPodpisy`). Na iPhonie potwierdzony zrzutem po zamrożeniu;
-  niesprawdzone: trafianie w horyzont i poprawka wierszy. Na uwagę użytkownika (nazwy skakały
+  stałe wiersze też potwierdzone;
+  niesprawdzone: trafianie w horyzont i wypełnianie pustych miejsc. Na uwagę użytkownika (nazwy skakały
   między wierszami przy obrocie) wiersze są ustalane raz dla całego koła: bliższe niżej,
   a co się nie mieści, nie ma podpisu. Główne miasto bez wiersza stoi tuż pod środkiem.
+  Na prośbę użytkownika obraz nie ma być pusty (cel ok. 6 nazw): gdzie pusto, luźniejsza
+  kolejność odległości, potem małe miasta z `MIASTA_LOKALNE` także przy dużym zasięgu
+  (`dopelnienie`, tylko przy włączonej kamerze, wtedy też na liście i mapie).
   Punkty stoją na linii horyzontu z czujników. Tekst „na lewo/prawo od krzyżyka" liczy się
   z tego samego kierunku co obraz (nie z `nowyCelownik`), inaczej bywał odwrotny.
   Nazwy idą za surowym kierunkiem w każdej klatce, z przechyłem i wzniesieniem telefonu.
@@ -164,5 +168,6 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 1. Kalibracja na znany punkt (współrzędne); decyzja po pomiarze ze Słońcem.
 2. Mapa: stuknięcie w miasto, powiększanie palcami.
 3. Filtr wielkości miasta.
-4. Nagranie czujników do pliku (bez lokalizacji), wysyłane tylko przez użytkownika.
-5. Ikona i praca bez internetu; wymaga dodatkowych plików.
+4. Filtr kontynentów (pomysł użytkownika).
+5. Nagranie czujników do pliku (bez lokalizacji), wysyłane tylko przez użytkownika.
+6. Ikona i praca bez internetu; wymaga dodatkowych plików.

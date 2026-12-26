@@ -195,10 +195,10 @@ const TESTY = {
     await p.click("#kamera");
     await p.ruch(180, 90, 2500, { drzenie: 0.3 });
     const n = await nazwy();
-    sprawdz("Obraz: 4-9 nazw, jedna wyróżniona i ta sama co pod obrazem", n.length >= 4 && n.length <= 9 && n.filter(x => x.glowne).length === 1 && n.find(x => x.glowne).tekst.startsWith(await p.tekst("miasto")), n.map(x => x.tekst).join(", "));
+    sprawdz("Obraz: 4-10 nazw, jedna wyróżniona i ta sama co pod obrazem", n.length >= 4 && n.length <= 10 && n.filter(x => x.glowne).length === 1 && n.find(x => x.glowne).tekst.startsWith(await p.tekst("miasto")), n.map(x => x.tekst).join(", "));
     // Główne może stać w wierszu zarezerwowanym pod środkiem, poza kolejnością.
     const reszta = n.filter(x => !x.glowne);
-    sprawdz("Obraz: dalsze nie są niżej", reszta.every(x => reszta.every(y => x.km <= y.km || x.y <= y.y + 0.1)));
+    sprawdz("Obraz: wyraźnie dalsze nie są niżej", reszta.every(x => reszta.every(y => x.km <= y.km * 1.6 || x.y <= y.y + 0.1)));
     sprawdz("Obraz: nazwy mieszczą się, nie zachodzą i nie zasłaniają środka", n.every((x, i) => x.l >= 0 && x.p <= x.szer && x.g >= 0 && x.d <= x.wys - 36 && n.every(y => y === x || y.d <= x.g + 0.1 || x.d <= y.g + 0.1 || y.p <= x.l || x.p <= y.l) && (x.d < x.wys / 2 - 8 || x.g > x.wys / 2 + 8)));
     sprawdz("Obraz: opis mówi, ile miast pominięto", /Podpisane miasta: \d+ z \d+ w kadrze, głównie największe/.test(await p.tekst("opisObrazu")), (await p.tekst("opisObrazu")).split(".")[0]);
 

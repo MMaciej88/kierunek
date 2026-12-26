@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-SRPARPX3jF/zKU0/mtXKAFOumPiTuEMjPzVAhCGtmnQ=' 'sha256-nv6rGudHjfG35v83cGKjrHrwdy6x2dAvQDW9uAfSSjs='; style-src 'sha256-O7AtKv86J/k2qEYLmENWaRKsUusS+sANc2vXRxi88b8='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-rUDLqCZcK2U/kEbu88ZZi2JAy9RjFUMaOlmw4QAcpNY=' 'sha256-aNycn/0lHK4k4xw7RhbW2sY8Cj7j9kdMXMJltjfMgQE='; style-src 'sha256-O7AtKv86J/k2qEYLmENWaRKsUusS+sANc2vXRxi88b8='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -242,7 +242,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 0f123f</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 82456c</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -840,6 +840,11 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     return norm360(Math.atan2(y, x) / RAD);
   }
 
+  /** Mniejsze miasta z zasięgu, które wZasiegu pomija, bo zasięg jest duży. */
+  function zapasoweWZasiegu(miasta, od, doKm) {
+    return doKm <= LOKALNE_DO_KM ? [] : miasta.filter(m => m.lokalne && m.km >= od && m.km <= doKm);
+  }
+
   /** Miasta w odległości od-do km. Ostatni próg (20 000) oznacza brak ograniczenia. */
   function wZasiegu(miasta, od, doKm) {
     return miasta.filter(m => m.km >= od && (m.km <= doKm || doKm >= 20000) && (!m.lokalne || doKm <= LOKALNE_DO_KM));
@@ -929,28 +934,41 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
 
   /**
    * Stałe wiersze podpisów dla całego koła, więc przy obracaniu telefonu nazwy tylko jadą w bok.
-   * Od największych miast: każde dostaje wiersz (0 = u góry) najbliższy swojej odległości, w którym
-   * nie zachodzi na inne i w obrębie kadru nie łamie zasady „dalsze nie niżej”. Bez wiersza nie ma podpisu.
+   * Każde miasto dostaje wiersz (0 = u góry), w którym nie zachodzi na inne i w obrębie kadru nie
+   * łamie zasady „dalsze nie niżej”. Bez wiersza nie ma podpisu. Cztery przejścia, w każdym od największych:
+   * wszystkie miasta; potem, tylko tam, gdzie jest pusto, te same z luźniejszą kolejnością dla podobnych
+   * odległości; gdzie nadal pusto, `zapasowe`, czyli mniejsze miasta, których normalnie nie widać;
+   * a gdzie zostały najwyżej trzy podpisy, cokolwiek się zmieści, już bez kolejności.
    * polNapisu(m): połowa szerokości podpisu w punktach. Wynik: numer miasta -> wiersz.
    */
-  function ulozPodpisy(miasta, f, szerokosc, ileWierszy, polNapisu) {
+  const LUZ_ODLEGLOSCI = 1.6; // podobne odległości: do 1,6 raza
+  function ulozPodpisy(miasta, zapasowe, f, szerokosc, ileWierszy, polNapisu) {
+    const DOSC = 6; // tyle podpisów ma być w kadrze, jeśli się da
     const kadr = 2 * Math.atan(szerokosc / 2 / f) / RAD, ulozone = [], wynik = new Map();
-    const odDalekich = [...miasta].sort((a, b) => b.km - a.km), idealny = new Map(odDalekich.map((m, i) => [m.nr, Math.floor(i * ileWierszy / miasta.length)]));
-    for (const m of [...miasta].sort((a, b) => b.mln - a.mln)) {
-      const pol = polNapisu(m), chce = idealny.get(m.nr), wolne = Array(ileWierszy).fill(true);
-      for (const u of ulozone) {
-        const d = Math.abs(roznica(m.azymut, u.azymut));
-        if (d > kadr * 1.1) continue;
-        for (let r = 0; r < ileWierszy; r++) if (m.km > u.km ? r > u.wiersz : r < u.wiersz) wolne[r] = false;
-        // Przy brzegu kadru podpis jest dosuwany do środka najwyżej o połowę swojej szerokości.
-        if (d * RAD * f < pol + u.pol + Math.max(pol, u.pol) + 4) wolne[u.wiersz] = false;
+    const obok = (l, m, zakres) => l.filter(u => Math.abs(roznica(m.azymut, u.azymut)) <= zakres);
+    function przejscie(lista, dosc, luz) {
+      for (const m of [...lista].sort((a, b) => b.mln - a.mln)) {
+        if (wynik.has(m.nr) || obok(ulozone, m, kadr / 2).length >= dosc) continue;
+        const pol = polNapisu(m), wolne = Array(ileWierszy).fill(true);
+        // Miejsce w kolejności odległości wśród miast w tę samą stronę.
+        const sasiedzi = obok(miasta, m, kadr / 2), dalsze = sasiedzi.filter(s => s.km > m.km).length;
+        const chce = sasiedzi.length ? (dalsze + 0.5) / (sasiedzi.length + 1) * ileWierszy - 0.5 : (ileWierszy - 1) / 2;
+        for (const u of obok(ulozone, m, kadr * 1.1)) {
+          for (let r = 0; r < ileWierszy; r++) if (m.km > u.km * luz ? r > u.wiersz : m.km * luz < u.km && r < u.wiersz) wolne[r] = false;
+          // Przy brzegu kadru podpis jest dosuwany do środka najwyżej o połowę swojej szerokości.
+          if (Math.abs(roznica(m.azymut, u.azymut)) * RAD * f < pol + u.pol + Math.max(pol, u.pol) + 4) wolne[u.wiersz] = false;
+        }
+        let wiersz = -1;
+        for (let r = 0; r < ileWierszy; r++) if (wolne[r] && (wiersz < 0 || Math.abs(r - chce) < Math.abs(wiersz - chce))) wiersz = r;
+        if (wiersz < 0) continue;
+        ulozone.push({ azymut: m.azymut, km: m.km, pol, wiersz });
+        wynik.set(m.nr, wiersz);
       }
-      let wiersz = -1;
-      for (let r = 0; r < ileWierszy; r++) if (wolne[r] && (wiersz < 0 || Math.abs(r - chce) < Math.abs(wiersz - chce))) wiersz = r;
-      if (wiersz < 0) continue;
-      ulozone.push({ azymut: m.azymut, km: m.km, pol, wiersz });
-      wynik.set(m.nr, wiersz);
     }
+    przejscie(miasta, Infinity, 1);
+    przejscie(miasta, DOSC, LUZ_ODLEGLOSCI);
+    przejscie(zapasowe, DOSC, LUZ_ODLEGLOSCI);
+    przejscie([...miasta, ...zapasowe], 4, Infinity);
     return wynik;
   }
 
@@ -1265,17 +1283,22 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     blisko("Obraz: 3× rozsuwa trzy razy", xPionu(355, 0, prosto, ogniskowa(1080, 1920, 335, 290, 3)) / xPionu(355, 0, prosto, f0), 3, 0.001, "razy");
     blisko("Obraz: kamera 10° w górę, horyzont niżej", naHoryzoncie(350, { ...prosto, wzniesienie: 10 }, f0).y, -81.1, 0.1, "px");
     w.push({ opis: "Obraz: kierunek z tyłu nie ma miejsca na obrazie", ok: naHoryzoncie(170, prosto, f0) === null && xPionu(170, 0, prosto, f0) === null, szczegoly: "180°" });
-    const wsz = wZasiegu(miastaZMiejsca(WAW), 0, 20000), POL = 65, wiersze = ulozPodpisy(wsz, f0, 335, 5, () => POL);
-    let najwiecej = 0, suma = 0, zle = 0;
+    const wsz = wZasiegu(miastaZMiejsca(WAW), 0, 20000), POL = 65, zapas = zapasoweWZasiegu(miastaZMiejsca(WAW), 0, 20000), wiersze = ulozPodpisy(wsz, zapas, f0, 335, 5, () => POL);
+    let najwiecej = 0, najmniej = Infinity, zachodza = 0, pary = 0, odwrotne = 0;
     for (let k = 0; k < 360; k += 3) {
-      const l = wsz.filter(x => wiersze.has(x.nr) && Math.abs(roznica(x.azymut, k)) < 20).map(x => {
+      const l = [...wsz, ...zapas].filter(x => wiersze.has(x.nr) && Math.abs(roznica(x.azymut, k)) < 20).map(x => {
         const x0 = xPionu(x.azymut, 0, { ...prosto, kierunek: k }, f0);
         return { ...x, r: wiersze.get(x.nr), x: Math.max(POL - 167.5, Math.min(167.5 - POL, x0)) };
       });
-      najwiecej = Math.max(najwiecej, l.length); suma += l.length / 120;
-      for (const a of l) for (const b of l) if (a !== b && (a.km > b.km && a.r > b.r || a.r === b.r && Math.abs(a.x - b.x) < 2 * POL)) zle++;
+      najwiecej = Math.max(najwiecej, l.length); najmniej = Math.min(najmniej, l.length);
+      for (const a of l) for (const b of l) if (a !== b) {
+        pary += 0.5; // każda para jest liczona z obu stron
+        if (a.r === b.r && Math.abs(a.x - b.x) < 2 * POL) zachodza++;
+        if (a.km > b.km * LUZ_ODLEGLOSCI && a.r > b.r) odwrotne++;
+      }
     }
-    w.push({ opis: "Obraz: w każdym kierunku nazwy nie zachodzą, a dalsze nie są niżej", ok: zle === 0 && suma >= 4 && najwiecej <= 9, szczegoly: `średnio ${suma.toFixed(1)}, najwięcej ${najwiecej} nazw` });
+    w.push({ opis: "Obraz: w każdym kierunku 4-10 nazw, które nie zachodzą na siebie", ok: zachodza === 0 && najmniej >= 4 && najwiecej <= 10, szczegoly: `od ${najmniej} do ${najwiecej}` });
+    w.push({ opis: "Obraz: wyraźnie dalsze miasta rzadko są niżej (do 3% par, tam gdzie inaczej byłoby pusto)", ok: odwrotne / pary < 0.03, szczegoly: `${odwrotne} z ${pary} par` });
     // Drżenie ±0,4° mieści się w luzie, a po obrocie celownik odstaje najwyżej o pół stopnia.
     const ck = nowyCelownik(), stany = new Set(); ck.dodaj(0);
     for (let i = 0; i < 100; i++) stany.add(ck.dodaj(norm360(0.4 * Math.sin(i))));
@@ -1316,7 +1339,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     return w;
   }
 
-  return { KAT_KAMERY, ogniskowa, naHoryzoncie, xPionu, ulozPodpisy, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, deklinacja, rokDziesietny,
+  return { KAT_KAMERY, ogniskowa, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, deklinacja, rokDziesietny,
     miastaZMiejsca, miastaTutaj, wybierzMiasta, polSzerokosciKm, nastepneMiasto, sredniKierunek, nowyStabilizator, testy };
 })();
 </script>
@@ -1465,6 +1488,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     if (strumien) for (const t of strumien.getTracks()) t.stop();
     strumien = null;
     if (zamrozone) zamrozone.obraz = null;
+    dopelnienie = new Set(); podpisUkladu = podpisTla = "";
     cancelAnimationFrame(klatkaObrazu);
     el("naObrazie").replaceChildren();
     el("opisObrazu").hidden = true;
@@ -1685,7 +1709,13 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   }
 
   /* ---- Tryby, zasięg i zamrożenie ---- */
-  const miastaWZasiegu = () => O.wZasiegu(miasta, PROGI_KM[zasieg.od], PROGI_KM[zasieg.do]);
+  // Z kamerą dochodzą małe miasta, które wypełniają puste miejsca na obrazie. Są wtedy wszędzie:
+  // pod krzyżykiem, na liście i na mapie, żeby widoki się zgadzały.
+  const miastaWZasiegu = () => {
+    const l = O.wZasiegu(miasta, PROGI_KM[zasieg.od], PROGI_KM[zasieg.do]);
+    return strumien && dopelnienie.size ? [...l, ...zapasowe().filter(m => dopelnienie.has(m.nr))] : l;
+  };
+  const zapasowe = () => O.zapasoweWZasiegu(miasta, PROGI_KM[zasieg.od], PROGI_KM[zasieg.do]);
 
   /** ktory: "od" lub "do". Suwaki nie mogą się minąć, więc przesuwany popycha drugi. */
   function zmienZasieg(ktory, nr) {
@@ -1817,6 +1847,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
   /* ---- Miasta na obrazie z kamery ---- */
   const MAKS_WIERSZY = 8, WIERSZ = 19, MAKS_OBROT = 45, MAKS_WZNIESIENIE = 50;
   let klatkaObrazu = 0, podpisObrazu = "", podpisUkladu = "", uklad = new Map();
+  let dopelnienie = new Set(); // numery małych miast podpisanych tam, gdzie byłoby pusto
   let naEkranie = new Set(); // podpisane miasta zostają do samego brzegu, a nowe wchodzą kawałek od niego
   let pokazane = { kierunek: null, nrGlownego: null }, wKadrze = null;
 
@@ -1862,12 +1893,17 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     const f = O.ogniskowa(obraz.videoWidth, obraz.videoHeight, szer, wys, el("wizjer").classList.contains("blisko") ? 3 : 1);
     // Wiersz tuż pod krzyżykiem jest zarezerwowany dla głównego miasta, które nie ma stałego miejsca.
     const rzedy = wiersze(wys), rezerwa = rzedy.splice(rzedy.findIndex(y => y > wys / 2), 1)[0];
-    const X = x => szer / 2 + x, Y = y => wys / 2 - y, dostepne = miastaWZasiegu();
+    const X = x => szer / 2 + x, Y = y => wys / 2 - y;
     const nowyUklad = [miejsce.lat.toFixed(2), miejsce.lon.toFixed(2), zasieg.od, zasieg.do, f.toFixed(1), szer, wys].join();
     if (nowyUklad !== podpisUkladu) {
       podpisUkladu = nowyUklad;
-      uklad = O.ulozPodpisy(dostepne, f, szer, rzedy.length, m => szerokoscNapisu(napisMiasta(m)) / 2 + 5);
+      dopelnienie = new Set();
+      const male = zapasowe();
+      uklad = O.ulozPodpisy(miastaWZasiegu(), male, f, szer, rzedy.length, m => szerokoscNapisu(napisMiasta(m)) / 2 + 5);
+      dopelnienie = new Set(male.filter(m => uklad.has(m.nr)).map(m => m.nr));
+      podpisTla = ""; // mapa ma pokazać te same miasta
     }
+    const dostepne = miastaWZasiegu();
     const wysokosc = m => uklad.has(m.nr) ? rzedy[uklad.get(m.nr)] : rezerwa;
     const widoczne = dostepne.filter(m => {
       const x = O.xPionu(m.azymut, 0, u, f);
@@ -1915,7 +1951,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     if (!strumien || !wKadrze) return;
     const n = wKadrze.podpisane;
     ustaw("opisObrazu", (!wKadrze.wszystkie ? "W kadrze nie ma miast z wybranego zasięgu."
-      : `Podpisane miasta: ${n} z ${wKadrze.wszystkie} w kadrze${n < wKadrze.wszystkie ? ", głównie największe" : ""}. Bliższe niżej, dalsze wyżej. Pomarańczowe jest najbliżej ${zamrozone ? "kreski" : "krzyżyka"}, a gdy brak mu miejsca w swoim wierszu, stoi tuż pod środkiem.`)
+      : `Podpisane miasta: ${n} z ${wKadrze.wszystkie} w kadrze${n < wKadrze.wszystkie ? ", głównie największe" : ""}. Bliższe zwykle niżej, dalsze wyżej.${dopelnienie.size ? " Gdzie byłoby pusto, dochodzą mniejsze miasta z Polski i okolic." : ""} Pomarańczowe jest najbliżej ${zamrozone ? "kreski" : "krzyżyka"}, a gdy brak mu miejsca w swoim wierszu, stoi tuż pod środkiem.`)
       + ` Przerywana linia to horyzont. Kąt widzenia kamery (${O.KAT_KAMERY}°) to szacunek, więc nazwy przy brzegach mogą być przesunięte o parę stopni.`);
   }
 
