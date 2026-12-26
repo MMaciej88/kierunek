@@ -84,8 +84,11 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny
 - "Kalibruj na stole": 4 położenia mniej więcej co ćwierć obrotu. Usuwa własny
   błąd telefonu (pamiętany 24 h w `localStorage`), ale nie zakłócenia z otoczenia.
   "Celuję w Słońce" ustawia korektę i usuwa oba.
-- Stożek, linia, zamrożenie i ok. 1000 miast dodane po zakończeniu etapu 1.
-  Sprawdzone tylko na udawanych danych, czekają na test na iPhonie.
+- Stożek, linia, zamrożenie, zasięg i ok. 1300 miast dodane po etapie 1.
+  Użytkownik używa ich na iPhonie i zgłasza uwagi na bieżąco; szczegółowego
+  testu zamrożenia i suwaków nie potwierdził.
+- Miasto liczymy jako jeden punkt (centrum), granic miast nie mamy. Pomijane jest
+  tylko bliżej niż 3 km od centrum (8 km dla milionowych), z napisem na stronie.
 - Przy ok. 1000 miast surowy kierunek zmieniał wynik od drżenia ręki. Na żywo
   stabilizuje go `nowyStabilizator` (stoi, aż ruch przekroczy 1,5°).
 - Zasięg od-do (suwaki z progami) ogranicza główny wynik, listę, wykres
