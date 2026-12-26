@@ -149,8 +149,9 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   wielkich miast, co strona pisze przy filtrze. Nazwy po polsku z pamięci modelu, tam gdzie
   są w użyciu; część zapisu arabskiego, perskiego i etiopskiego nie ma potwierdzenia w GeoNames.
   Miasta z `MIASTA_LOKALNE` od 200 tys. (np. Radom, Brno) widać teraz przy każdym zasięgu.
-  Przy kamerze główne miasto zostaje, dopóki inne nie jest bliżej o ponad 0,3° (`trzymajGlowne`),
-  bo gęstsza lista skakała od drżenia ręki.
+  Główne miasto na żywo w trybie stożka (`wybierzGlowne`): z miast do 0,3° dalej od kierunku niż
+  najbliższe wygrywa największe, a poprzednie zostaje do 0,6°, o ile większe go nie wyprzedza. Na uwagę
+  użytkownika: wcześniej małe miasto w tym samym kierunku nie pozwalało wycelować w duże.
 - Kolejność ustalona z użytkownikiem: kamera z celownikiem, mapa z użytkownikiem
   w środku, potem miasta na obrazie i filtry. Test na iPhonie po każdym kroku.
 - Kalibracja na znany punkt odłożona. Lista miast odrzucona (nie widać środka
