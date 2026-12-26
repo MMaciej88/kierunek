@@ -862,8 +862,7 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
     w.push({ opis: "Rio nie jest na linii w przeciwną stronę", ok: !ma(wybierzMiasta(m, 56.18, "linia", 300).wZakresie, "Rio de Janeiro"), szczegoly: "kierunek 56,18°" });
     const bliskie = wZasiegu(m, 0, 1000), dalekie = wZasiegu(m, 10000, 20000);
     w.push({ opis: "Zasięg: do 1000 km bez Rio, od 10 000 km bez Berlina", ok: ma(bliskie, "Berlin") && !ma(bliskie, "Rio de Janeiro") && ma(dalekie, "Rio de Janeiro") && !ma(dalekie, "Berlin"), szczegoly: `${bliskie.length} i ${dalekie.length} miast` });
-    const gop = { lat: 50.26, lon: 18.95 }; // ok. 5 km od centrum Katowic
-    w.push({ opis: "Katowice widać z 5 km, a w centrum są podane jako pominięte", ok: ma(miastaZMiejsca(gop), "Katowice") && ma(miastaTutaj({ lat: 50.26, lon: 19.02 }), "Katowice"), szczegoly: "Katowice" });
+    w.push({ opis: "Łódź widać z 5 km, a w centrum jest podana jako pominięta", ok: ma(miastaZMiejsca({ lat: 51.77, lon: 19.40 }), "Łódź") && ma(miastaTutaj({ lat: 51.77, lon: 19.47 }), "Łódź"), szczegoly: "Łódź" });
     w.push({ opis: "Małe miasta tylko przy zasięgu do 1000 km", ok: ma(bliskie, "Radom") && !ma(wZasiegu(m, 0, 1500), "Radom"), szczegoly: "Radom" });
     w.push({ opis: "Lista miast bez powtórzeń i błędnych danych", ok: new Set(WSZYSTKIE.map(x => x.nazwa + x.kraj + x.lat)).size === WSZYSTKIE.length && WSZYSTKIE.every(x => Math.abs(x.lat) < 90 && Math.abs(x.lon) <= 180 && x.mln >= 0 && /^[A-Z]{2}$/.test(x.kraj)), szczegoly: `${WSZYSTKIE.length} miast` });
     blisko("Stożek ±5° w odległości 1000 km", polSzerokosciKm("stozek", 5, 1000), 86.8, 1, "km");

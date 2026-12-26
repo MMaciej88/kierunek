@@ -7,6 +7,7 @@ kierunku i widzę, jakie miasta tam leżą i jak daleko są.
 
 - Hosting: GitHub Pages, repozytorium publiczne.
 - Żadnych kluczy, adresów ani współrzędnych użytkownika w kodzie.
+  Dotyczy też okolicy: w testach, opisach commitów i dokumentacji używaj Warszawy.
 - W commitach używaj adresu `149164163+MMaciej88@users.noreply.github.com`,
   nigdy prywatnego e-maila użytkownika. Dotyczy autora i committera; w świeżym
   klonie ustaw go przez `git config user.email`.
