@@ -95,6 +95,8 @@ const TESTY = {
     await p.ruch(180, 90, 5000, { drzenie: 0.6 });
     const zmiany = await p.evaluate(() => window.zmiany);
     sprawdz("Drżenie ręki 0,6° nie przełącza miast", zmiany <= 1, `${zmiany} zmian w 5 s`);
+    sprawdz("Pod głównym miastem jest kraj", /^\p{Lu}\p{L}/u.test(await p.tekst("kraj")), `${await p.tekst("miasto")}, ${await p.tekst("kraj")}`);
+    if (process.env.ZRZUT) await p.screenshot({ path: process.env.ZRZUT });
     const przed = await p.stopnie();
     const szarpniecie = p.ruch(195, 90, 300); await p.waitForTimeout(60); await p.click("#zamroz"); await szarpniecie;
     const po = await p.stopnie();

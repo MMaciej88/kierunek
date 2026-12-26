@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-TvKjXP9MRzNwhYX6R1+VVjzumPTeF0ODNSY6ZDRLe4E=' 'sha256-8HCLdqH7SlD5PqOIYWlEyQxzPTTEqtY5l75K/ALmOng='; style-src 'sha256-3pBeECvoREK1zV98idPqiWC7htU/aVfRZYlY6PqzKFI='; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-TvKjXP9MRzNwhYX6R1+VVjzumPTeF0ODNSY6ZDRLe4E=' 'sha256-pv4p2bffJFACPaGHI75+epwg1219imTMh+dJHC2Dj6g='; style-src 'sha256-iIqvtSgXEKbXaUWO6LUezDEdVH2NiFF4C0mKJ/AkrQY='; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -43,9 +43,10 @@ button:focus-visible { outline: 3px solid var(--akcent); outline-offset: 2px; }
 #stopnie { font-size: 3.2rem; font-weight: 700; line-height: 1.1; }
 #dokladnosc { text-align: right; }
 #wskazowka { min-height: 2.6rem; margin-top: .25rem; }
-#wynik { margin-top: .75rem; min-height: 7.2rem; }
+#wynik { margin-top: .75rem; min-height: 9rem; }
 #miasto { font-size: 2.2rem; font-weight: 700; line-height: 1.15; color: var(--akcent); overflow-wrap: anywhere; }
-#odleglosc { font-size: 1.5rem; font-weight: 600; }
+#kraj { font-size: 1.15rem; }
+#odleglosc { font-size: 1.5rem; font-weight: 600; margin-top: .2rem; }
 svg { display: block; width: 100%; height: auto; margin-top: .25rem; }
 svg text { font-size: 11px; fill: var(--tekst); }
 svg .skala { fill: var(--cichy); }
@@ -107,6 +108,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 
   <section id="wynik">
     <div id="miasto"></div>
+    <div id="kraj"></div>
     <div id="odleglosc"></div>
     <div id="obok" class="cichy"></div>
   </section>
@@ -170,7 +172,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 40ecc3</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 d18ce4</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -1140,19 +1142,20 @@ Prenzlau|DE|53.317|13.864|0.02; Bogumin|CZ|49.904|18.358|0.02`;
       if (document.activeElement !== el("suwak") || Math.abs(Number(el("suwak").value) - p) > 0.06) el("suwak").value = p;
     }
     if (!pelny) {
-      ustaw("miasto", ""); ustaw("odleglosc", "");
+      ustaw("miasto", ""); ustaw("kraj", ""); ustaw("odleglosc", "");
       ustaw("obok", jest && el("bladMiejsca").hidden ? "Ustalam, gdzie jesteś…" : "");
       if (poprzedniPodpis) { poprzedniPodpis = ""; rysujWykres([], null); }
       return;
     }
     const w = O.wybierzMiasta(miastaWZasiegu(), kierunek, wybor.tryb, wybor[wybor.tryb]), m = w.glowne;
     if (!m) {
-      ustaw("miasto", "Brak miast"); ustaw("odleglosc", ""); ustaw("obok", "W tę stronę nie ma miast w wybranym zasięgu.");
+      ustaw("miasto", "Brak miast"); ustaw("kraj", ""); ustaw("odleglosc", ""); ustaw("obok", "W tę stronę nie ma miast w wybranym zasięgu.");
       return rysujMiasta([], null, teraz);
     }
     ustaw("miasto", m.nazwa);
     ustaw("odleglosc", km(m.km));
-    ustaw("obok", [kraj(m.kraj), polozenie(m) + (m.pasuje ? "" : wybor.tryb === "stozek" ? ", poza stożkiem" : ", poza pasem")].filter(Boolean).join(" · "));
+    ustaw("kraj", kraj(m.kraj));
+    ustaw("obok", polozenie(m) + (m.pasuje ? "" : wybor.tryb === "stozek" ? ", poza stożkiem" : ", poza pasem"));
     rysujMiasta(w.wZakresie, m, teraz);
   }
 

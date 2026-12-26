@@ -101,6 +101,8 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny
   u użytkownika północ magnetyczną, stąd różnica ok. 6°), kalibracja na stole
   jest pamiętana po powrocie na stronę, przy podnoszeniu do pionu kierunek
   zmienia się o 1° (wcześniej o 10°). iPhone podaje dokładność ok. ±13°.
+- Strona z CSP na sumach działa w Safari na iPhonie. Gałąź `main` ma regułę
+  blokującą usunięcie i force-push, konto użytkownika ma 2FA.
 - Niesprawdzone na iPhonie: "Celuję w Słońce" i błąd bezwzględny (brak punktu
   o znanym kierunku).
 - Safari podaje kierunek magnetyczny górnej krawędzi telefonu. Kompas czytamy
