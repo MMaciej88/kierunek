@@ -2,9 +2,9 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<!-- Strona nie może się z niczym łączyć ani niczego doczytać. 'unsafe-inline' dotyczy tylko
-     kodu w tym pliku; strona nie wstawia do HTML żadnych danych z zewnątrz. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
+     o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-TvKjXP9MRzNwhYX6R1+VVjzumPTeF0ODNSY6ZDRLe4E=' 'sha256-8HCLdqH7SlD5PqOIYWlEyQxzPTTEqtY5l75K/ALmOng='; style-src 'sha256-3pBeECvoREK1zV98idPqiWC7htU/aVfRZYlY6PqzKFI='; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -28,6 +28,7 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 h1 { font-size: 2rem; margin: 18vh 0 .75rem; }
 h2 { font-size: 1rem; margin-top: 1.5rem; }
 p + p { margin-top: .6rem; }
+footer { margin-top: 2rem; }
 .cichy { color: var(--cichy); font-size: .9rem; }
 button {
   font: inherit; font-weight: 600; min-height: 2.9rem; padding: 0 1rem; border: 0; border-radius: .6rem;
@@ -168,6 +169,8 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <h2>Testy obliczeń</h2>
   <ul id="testy"></ul>
 </main>
+
+<footer class="cichy">Wersja <span id="wersja">2026-12-26 40ecc3</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>

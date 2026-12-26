@@ -55,8 +55,34 @@ Pracuj tylko nad etapem, o który prosi użytkownik.
 
 ## Testy
 
-Otwórz stronę z `#test` na końcu adresu; wszystkie wiersze mają mieć „✓ OK".
-Kompas i okna zgody da się sprawdzić tylko na prawdziwym iPhonie.
+Po każdej zmianie `index.html`, przed publikacją:
+
+    node testy/przygotuj.js   # numer wersji i sumy CSP; bez tego strona nie ruszy
+    node testy/strona.js      # strona w przeglądarce, ok. 15 s
+    sh testy/repo.sh          # wersja, sekrety, adresy e-mail
+
+Po publikacji: `node testy/strona.js --na-zywo`. Obliczenia można też sprawdzić,
+otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPhone.
+
+## Lekcje
+
+- Testuj na niedoskonałych danych: przechył ok. 1°, drżenie ręki, błąd i szum
+  kompasu. Oba błędy znalezione przez użytkownika wynikły z idealnych symulacji.
+- Po powiększeniu danych (np. liczby miast) sprawdź zachowanie na żywo od nowa.
+- Niczego nie ukrywaj po cichu: jeśli strona coś pomija, ma to napisać.
+- Podawaj użytkownikowi 2-3 konkretne rzeczy do sprawdzenia na iPhonie, z liczbą
+  lub zrzutem. Pytaj o wersję ze stopki, gdy wynik nie pasuje do kodu.
+- Jedna zmiana, potem test na iPhonie, dopiero potem następna.
+
+## Bezpieczeństwo
+
+- CSP dopuszcza tylko skrypty i style o podanych sumach oraz Trusted Types.
+  Nie wracaj do 'unsafe-inline', nie używaj `innerHTML` ani atrybutów `style`/`on...`.
+- Dane z `localStorage` sprawdzaj przy odczycie: adres `mmaciej88.github.io`
+  dzieli pamięć ze wszystkimi stronami użytkownika.
+- Etap 2: bez nagrywania i zapisu obrazu, kamera wyłączana po wyjściu ze strony.
+- Etap 4: jednorazowy kod parowania, wysyłany kierunek i miasta bez pozycji.
+- Etap 5: tylko mocno zaokrąglona pozycja i jeden dozwolony adres w CSP.
 
 ## Podział pracy na wątki
 
@@ -97,3 +123,11 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny
 - Drugi zestaw, `MIASTA_LOKALNE` (ok. 300 mniejszych miast z Polski i okolic),
   działa tylko przy zasięgu do 1000 km, żeby nie zasłaniał dalekich.
 - Zamrożenie bierze kierunek sprzed 0,2-0,6 s, bo stuknięcie porusza telefonem.
+
+## Pomysły (kolejność proponowana, do decyzji użytkownika)
+
+1. Kalibracja na znany punkt z listy miast, bez Słońca; zmierzy prawdziwy błąd.
+2. Mapa azymutalna z użytkownikiem w środku: każdy kierunek jest prostą.
+3. Filtr wielkości miasta.
+4. Nagranie czujników do pliku (bez lokalizacji), wysyłane tylko przez użytkownika.
+5. Ikona i praca bez internetu; wymaga dodatkowych plików.

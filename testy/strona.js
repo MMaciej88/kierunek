@@ -1,0 +1,129 @@
+// Testy strony w przeglądarce, na udawanych, ale niedoskonałych czujnikach:
+// telefon leży krzywo, ręka drży, kompas ma własny błąd i szum.
+//   node testy/strona.js            plik z dysku
+//   node testy/strona.js --na-zywo  opublikowana strona
+// Wymaga Playwrighta z Chromium (w sesji Claude Code jest już zainstalowany).
+"use strict";
+const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const NA_ZYWO = process.argv.includes("--na-zywo");
+const ADRES = NA_ZYWO ? `https://mmaciej88.github.io/kierunek/?v=${Date.now()}` : "http://localhost/";
+const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const WARSZAWA = { latitude: 52.23, longitude: 21.01 };
+const DEKLINACJA = 7.1;      // Warszawa, przełom 2026 i 2027
+const ZYRO_DO_POLNOCY = 40;  // przypadkowy układ żyroskopu
+let bledy = 0;
+const sprawdz = (opis, ok, szczegoly = "") => { if (!ok) bledy++; console.log(`${ok ? "✓" : "✗ BŁĄD"} ${opis}${szczegoly ? ` (${szczegoly})` : ""}`); };
+const roznica = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
+const liczba = t => Number(t.replace(",", ".").replace("°", "").replace("−", "-"));
+
+async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash = "" } = {}) {
+  const c = await b.newContext({ viewport: { width: 375, height: 667 }, permissions: zgody, geolocation: WARSZAWA, locale: "pl-PL" });
+  const p = await c.newPage();
+  p.zadania = []; p.problemy = [];
+  if (!NA_ZYWO) await c.route("**/*", r => r.fulfill({ contentType: "text/html", body: HTML }));
+  p.on("request", r => p.zadania.push(r.url()));
+  p.on("pageerror", e => p.problemy.push(e.message));
+  p.on("console", m => { if (m.type() === "error") p.problemy.push(m.text()); });
+  await p.addInitScript(([czujniki, zyro]) => {
+    window.DeviceOrientationEvent.requestPermission = async () => czujniki;
+    // obrot: prawdziwy obrót telefonu, pochylenie: 0 = płasko, 90 = pion, drzenie w stopniach
+    window.ruch = async (obrot, pochylenie, ms, { drzenie = 0, kompas = true } = {}) => {
+      const start = performance.now();
+      for (let t = 0; t < ms; t = performance.now() - start) {
+        const d = drzenie * (0.7 * Math.sin(t / 110) + 0.4 * Math.sin(t / 900) + 0.6 * (Math.random() - 0.5));
+        const o = obrot + d, mag = o + zyro;
+        const e = new DeviceOrientationEvent("deviceorientation", { alpha: ((720 - o) % 360), beta: pochylenie + 0.5, gamma: 0.7 });
+        if (kompas) {
+          e.webkitCompassHeading = (mag + 12 * Math.cos((mag - 70) * Math.PI / 180) + 2 * (Math.random() - 0.5) + 720) % 360;
+          e.webkitCompassAccuracy = 14;
+        }
+        dispatchEvent(e);
+        await new Promise(r => setTimeout(r, 16));
+      }
+    };
+  }, [czujniki, ZYRO_DO_POLNOCY]);
+  await p.goto(ADRES + hash);
+  p.ruch = (...a) => p.evaluate(a => window.ruch(...a), a);
+  p.tekst = id => p.locator("#" + id).innerText();
+  p.stopnie = async () => liczba(await p.tekst("stopnie"));
+  return p;
+}
+const wPionie = [90, 700];
+const cel = obrot => obrot + ZYRO_DO_POLNOCY + DEKLINACJA;
+
+const TESTY = {
+  async obliczenia(b) {
+    const p = await strona(b, { hash: "#test" }), t = await p.tekst("testy");
+    sprawdz("Testy obliczeń (#test)", !t.includes("✗") && t.includes("✓"), `${(t.match(/✓/g) || []).length} przeszło`);
+  },
+  async bezpieczenstwo(b) {
+    const p = await strona(b);
+    const w = await p.evaluate(async () => {
+      const proby = {};
+      try { await fetch("/x"); proby.fetch = true; } catch { proby.fetch = false; }
+      proby.obraz = await new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = "/x.png"; });
+      const s = document.createElement("script");
+      try { s.text = "window.obcy = 1"; document.body.append(s); } catch { /* Trusted Types */ }
+      try { document.body.insertAdjacentHTML("beforeend", "<b id=obcy2>x</b>"); } catch { /* Trusted Types */ }
+      proby.skrypt = !!window.obcy; proby.html = !!document.querySelector("#obcy2");
+      return proby;
+    });
+    sprawdz("CSP blokuje połączenia, obce skrypty i wstawianie HTML", !Object.values(w).some(Boolean), JSON.stringify(w));
+    sprawdz("Strona pokazuje wersję", HTML.includes(`<span id="wersja">${await p.tekst("wersja")}</span>`), await p.tekst("wersja"));
+  },
+  async kalibracjaIPowrot(b) {
+    const p = await strona(b);
+    await p.click("#start");
+    await p.ruch(0, 0, 1700);
+    await p.click("#kalStol");
+    for (const o of [0, 97, 171, 276]) await p.ruch(o, 0, 2300);
+    sprawdz("Kalibracja na stole kończy się", (await p.tekst("wynikKalibracji")).startsWith("Gotowe"));
+    await p.ruch(0, 0, 900); const plasko = await p.stopnie();
+    for (const poch of [20, 40, 60, 80]) await p.ruch(0, poch, 150);
+    await p.ruch(0, ...wPionie); const pion = await p.stopnie();
+    sprawdz("Podnoszenie nie zmienia kierunku", Math.abs(roznica(plasko, pion)) <= 3, `${plasko}° i ${pion}°`);
+    sprawdz("Kierunek po kalibracji prawdziwy do 3°", Math.abs(roznica(pion, cel(0))) <= 3, `${pion}°, prawda ${cel(0)}°`);
+    await p.reload(); await p.click("#start"); await p.ruch(0, 0, 1900); await p.ruch(0, ...wPionie);
+    sprawdz("Po odświeżeniu wystarcza chwila na płasko", Math.abs(roznica(await p.stopnie(), cel(0))) <= 4, await p.tekst("stopnie"));
+    sprawdz("Brak żądań sieciowych poza stroną", p.zadania.every(u => u.startsWith(ADRES)), `${p.zadania.length}`);
+    sprawdz("Brak błędów w konsoli", !p.problemy.length, p.problemy.join("; "));
+  },
+  async celowanie(b) {
+    const p = await strona(b);
+    await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, 90, 1500);
+    await p.evaluate(() => { window.zmiany = 0; new MutationObserver(() => window.zmiany++).observe(document.querySelector("#miasto"), { childList: true, characterData: true, subtree: true }); });
+    await p.ruch(180, 90, 5000, { drzenie: 0.6 });
+    const zmiany = await p.evaluate(() => window.zmiany);
+    sprawdz("Drżenie ręki 0,6° nie przełącza miast", zmiany <= 1, `${zmiany} zmian w 5 s`);
+    const przed = await p.stopnie();
+    const szarpniecie = p.ruch(195, 90, 300); await p.waitForTimeout(60); await p.click("#zamroz"); await szarpniecie;
+    const po = await p.stopnie();
+    sprawdz("Zamrożenie bierze kierunek sprzed stuknięcia", Math.abs(roznica(przed, po)) <= 1, `${przed}° i ${po}°`);
+    await p.click('#kroki [data-o="0.1"]');
+    sprawdz("Krok 0,1°", Math.abs(roznica(await p.stopnie(), po) - 0.1) < 0.11);
+    await p.click("#nastepne");
+    sprawdz("Następne miasto leży dokładnie na linii", (await p.tekst("obok")).includes("dokładnie na linii"), await p.tekst("miasto"));
+    await p.locator("#do").fill("3");
+    sprawdz("Zasięg ogranicza główny wynik", /^\d+ km$/.test(await p.tekst("odleglosc")) ? parseInt(await p.tekst("odleglosc")) <= 250 : (await p.tekst("miasto")) === "Brak miast", `${await p.tekst("miasto")} ${await p.tekst("odleglosc")}`);
+    sprawdz("Strona mieści się na szerokość", await p.evaluate(() => document.documentElement.scrollWidth) <= 375);
+    sprawdz("Brak błędów w konsoli", !p.problemy.length, p.problemy.join("; "));
+  },
+  async odmowy(b) {
+    const [ruch, miejsce, kompas, brak] = await Promise.all([
+      strona(b, { czujniki: "denied" }), strona(b, { zgody: [] }), strona(b), strona(b)]);
+    for (const p of [ruch, miejsce, kompas, brak]) await p.click("#start");
+    await Promise.all([miejsce.ruch(0, 0, 1700), kompas.ruch(0, 0, 100, { kompas: false }), brak.waitForTimeout(4300)]);
+    sprawdz("Komunikat: odmowa czujników", (await ruch.tekst("bladStart")).includes("Bez czujników ruchu"));
+    sprawdz("Komunikat: odmowa lokalizacji, kierunek działa", (await miejsce.tekst("bladMiejsca")).includes("Bez lokalizacji") && (await miejsce.tekst("stopnie")) !== "—");
+    sprawdz("Komunikat: brak kompasu", (await kompas.tekst("bladStart")).includes("nie podaje kierunku kompasu"));
+    sprawdz("Komunikat: brak czujników", (await brak.tekst("bladStart")).includes("Nie dostaję danych"));
+  }
+};
+
+(async () => {
+  const b = await chromium.launch(NA_ZYWO && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
+  await Promise.all(Object.entries(TESTY).map(([n, f]) => f(b).catch(e => sprawdz(n, false, e.message.split("\n")[0]))));
+  await b.close();
+  console.log(bledy ? `Błędów: ${bledy}` : "Wszystko w porządku");
+  process.exit(bledy ? 1 : 0);
+})();
