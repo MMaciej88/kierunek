@@ -43,8 +43,11 @@ Pracuj tylko nad etapem, o który prosi użytkownik.
 - Uwzględniona różnica między północą magnetyczną a geograficzną
   albo wyjaśnione, czemu nie trzeba.
 - Miasto najbliższe kierunkowi, odległość po powierzchni Ziemi.
-  Na start ok. 200 dużych miast.
-- Wykres linii po powierzchni Ziemi (do 20 000 km) z miastami do 300 km w bok.
+  Ok. 1000 miast z GeoNames wpisanych w plik, bez Google Maps i innych usług.
+- Wykres trasy po powierzchni Ziemi (do 20 000 km) w dwóch trybach: stożek
+  (stopnie w bok) i linia o grubości (kilometry w bok).
+- Zamrożenie kierunku i dokładne przesuwanie: suwak ±10°, kroki 0,1° i 1°,
+  przejście do następnego miasta.
 - Ręczna korekta kompasu, zapamiętana w telefonie.
 - Czytelny komunikat przy odmowie zgody lub braku czujnika.
 - Test obliczeń: Warszawa-Rio to ok. 10 400 km, azymut ok. 236 stopni.
@@ -81,4 +84,6 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Następny
 - "Kalibruj na stole": 4 położenia mniej więcej co ćwierć obrotu. Usuwa własny
   błąd telefonu (pamiętany 24 h w `localStorage`), ale nie zakłócenia z otoczenia.
   "Celuję w Słońce" ustawia korektę i usuwa oba.
-- Miasta na linii: do 300 km w bok i do 15° od kierunku.
+- Stożek, linia, zamrożenie i ok. 1000 miast dodane po zakończeniu etapu 1.
+  Sprawdzone tylko na udawanych danych, czekają na test na iPhonie.
+- Zamrożenie bierze kierunek sprzed 0,2-0,6 s, bo stuknięcie porusza telefonem.
