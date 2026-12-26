@@ -688,9 +688,9 @@ Recife|-8.05|-34.88|1.65; Fortaleza|-3.72|-38.54|2.40; Manaus|-3.10|-60.02|2.22`
       poloz: "Połóż telefon płasko na stole, ekranem do góry, z dala od metalu i laptopa.",
       stoj: "Nie ruszaj telefonu…",
       brakKompasu: "iPhone nie ma teraz odczytu kompasu. Zakreśl nim ósemkę i połóż go z powrotem.",
-      obroc: "Obróć leżący telefon o ćwierć obrotu, w tym samym miejscu. Najłatwiej równać do krawędzi stołu."
+      obroc: "Obróć leżący telefon mniej więcej o ćwierć obrotu, na oko do krawędzi stołu. Faktyczny kąt zmierzy żyroskop."
     }[s.faza]);
-    ustaw("kalKat", s.faza === "obroc" ? `jeszcze ${Math.round(Math.abs(s.doCelu))}° ${strona(s.doCelu)}` : "");
+    ustaw("kalKat", s.faza === "obroc" ? `jeszcze ok. ${Math.max(10, Math.round(Math.abs(s.doCelu) / 10) * 10)}° ${strona(s.doCelu)}` : "");
   }
 
   function kalibrujNaSlonce() {
