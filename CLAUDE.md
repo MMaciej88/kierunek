@@ -69,6 +69,15 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 - Testuj na niedoskonałych danych: przechył ok. 1°, drżenie ręki, błąd i szum
   kompasu. Oba błędy znalezione przez użytkownika wynikły z idealnych symulacji.
 - Po powiększeniu danych (np. liczby miast) sprawdź zachowanie na żywo od nowa.
+- Po stabilizacji wyniku sprawdź dwie rzeczy: czy nie skacze i czy każdy cel da się
+  wybrać z obu stron. Sam test drżenia przepuścił błąd: małe miasto blokowało duże.
+- Zasada wyboru ma pasować do oczekiwań użytkownika: przy prawie równych kierunkach
+  duże miasto jest ważniejsze niż ułamek stopnia.
+- Przed przyspieszaniem zmierz, co jest wolne, i porównaj ze starą wersją przy spowolnionym
+  procesorze. Hamowało formatowanie liczb (`toLocaleString`), a nie tylko układanie nazw.
+- GeoNames miesza dzielnice z miastami i miewa błędne liczby mieszkańców. Nowe dane przejrzyj
+  ręcznie: dzielnice, powtórzenia, małe miejsca z dużą liczbą.
+- Zrzuty użytkownika zdradzają okolicę. Nie przepisuj z nich nazw miast do repozytorium.
 - Niczego nie ukrywaj po cichu: jeśli strona coś pomija, ma to napisać.
 - Podawaj użytkownikowi 2-3 konkretne rzeczy do sprawdzenia na iPhonie, z liczbą
   lub zrzutem. Pytaj o wersję ze stopki, gdy wynik nie pasuje do kodu.
