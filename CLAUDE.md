@@ -184,3 +184,7 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 4. Filtr kontynentów (pomysł użytkownika).
 5. Nagranie czujników do pliku (bez lokalizacji), wysyłane tylko przez użytkownika.
 6. Ikona i praca bez internetu; wymaga dodatkowych plików.
+7. Szczyty gór podpisane na obrazie z kamery (pomysł użytkownika). Podpis na prawdziwej wysokości: wysokość szczytu, odległość, krzywizna Ziemi
+   i wysokość użytkownika z GPS. Bez modelu terenu nie wiadomo, czy coś szczyt zasłania;
+   strona ma to napisać. Najpierw pomiar kąta kamery. Rozpoznany szczyt może też posłużyć
+   do kalibracji kompasu (punkt 1).
