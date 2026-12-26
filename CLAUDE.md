@@ -25,7 +25,8 @@ kierunku i widzę, jakie miasta tam leżą i jak daleko są.
 ## Etapy
 
 1. Kompas i miasta.
-2. Kamera, filtry i tryb "przez Ziemię".
+2. Kamera i filtry. (Tryb "przez Ziemię" odrzucony przez użytkownika: liczy się
+   tylko odległość po powierzchni, z wizualizacją.)
 3. Słońce, Księżyc, planety, ISS.
 4. Globus na TV przez WebRTC.
 5. Samoloty.
