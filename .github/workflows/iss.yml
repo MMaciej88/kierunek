@@ -31,5 +31,5 @@ jobs:
           git commit -m "Orbita ISS: nowe dane"
           git pull --rebase origin main
           git push origin HEAD:main
-          # Zapis zrobiony przez automat sam nie odświeża GitHub Pages.
+          # Zwykle zapis sam uruchamia publikację, ale dokumentacja GitHuba tego nie obiecuje, więc prosimy też wprost.
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

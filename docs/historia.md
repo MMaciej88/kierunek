@@ -126,7 +126,7 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   starsze o dobę; tle.ivanstanojevic.me podaje prognozę z przyszłą datą, nie używać. Sposoby: A) GitHub raz dziennie zapisuje
   dane w repozytorium (polecany), B) telefon pobiera z CelesTrak, C) wklejanie ręczne. A i B wymagają wyjątku w CSP.
 - Etap 3, krok 7, ISS teraz (27.12.2026): użytkownik wybrał sposób A. `.github/workflows/iss.yml` codziennie o 2:41 UTC uruchamia `narzedzia/iss.js`
-  (CelesTrak, zapasowo wheretheiss.at) i zapisuje `iss.txt`; zapis automatu nie odświeża GitHub Pages, więc prosi o to osobno. Gdy oba źródła
+  (CelesTrak, zapasowo wheretheiss.at) i zapisuje `iss.txt`; na wszelki wypadek prosi też o odświeżenie GitHub Pages (przy pierwszym przebiegu ruszyły dwie publikacje, druga zastąpiła pierwszą). Gdy oba źródła
   zawiodą, przebieg kończy się błędem. CSP pozwala tylko na ten jeden plik; test sprawdza, że inny z tego samego adresu nie przejdzie.
   Położenie liczy SGP4 wpisany w stronę: zgodny z satellite.js do 0,001°, a godziny przelotów ze skyfield do kilkunastu sekund (różnica to załamanie światła, którego skyfield tu nie liczył).
   Granica 5 dni to szacunek, nie pomiar. Blade kółko znaczy: za jasno albo stacja w cieniu Ziemi (cień jako walec, bez półcienia).
