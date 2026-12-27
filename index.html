@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ksVM3RygIo0BQxufSOzdjSDw/HXgwNW6XEOnI3CMoco=' 'sha256-E13r+/KZHIHIRQt5AgJlkgRgNfB8O51lb/Ar3sqXryg='; style-src 'sha256-g+io7GacdnMYpqxcV6nNO2FjsxHSPGY4YPRIHcIFWVg='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ksVM3RygIo0BQxufSOzdjSDw/HXgwNW6XEOnI3CMoco=' 'sha256-5anWRs99OlTM95+rYySQ8uYUhFMcQf8fZjUAqTN0Cac='; style-src 'sha256-g+io7GacdnMYpqxcV6nNO2FjsxHSPGY4YPRIHcIFWVg='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -322,7 +322,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 a2bdf3</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 6edc3c</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -2663,7 +2663,8 @@ r|Suwałki|PL|polski biegun zimna`;
       ? "Kalibruję. Trzymaj telefon nieruchomo…"
       : stan.znaBlad ? "Połóż telefon płasko na sekundę. Kalibracja ze stołu jest zapamiętana, nie trzeba jej powtarzać."
       : "Połóż telefon płasko, ekranem do góry, na sekundę.";
-    if (jestWidok() && cialaWidoczne.has("slonce")) return "Nie patrz prosto w Słońce, tylko na ekran, i nie celuj w nie długo.";
+    if (jestWidok() && cialaWidoczne.has("slonce")) return znaDroge ? "Nie patrz prosto w Słońce, tylko na ekran, i nie celuj w nie długo."
+      : "Nie patrz prosto w Słońce, tylko na ekran. Stuknij kółko, żeby śledzić jego drogę."; // jedno miejsce na oba teksty
     if (opisDrogi()) return opisDrogi();
     if (gwiazdy && stan.wzniesienie < NAJNIZEJ) return "Podnieś telefon i wyceluj tylną kamerą w niebo.";
     if (strumien && !gwiazdy && stan.wzniesienie > MAKS_WZNIESIENIE && (znaDroge || !cialaWidoczne.size)) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc i planety, bez miast.";

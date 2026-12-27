@@ -322,6 +322,8 @@ const TESTY = {
     const doSlonca = 199.6 - ZYRO_DO_POLNOCY - DEKLINACJA;
     await p.ruch(doSlonca, 95, 1500); const s1 = await kolko("slonce"), o3 = await p.tekst("wskazowka");
     sprawdz("Niebo: nisko stojące Słońce widać razem z miastami, z ostrzeżeniem", s1 && Math.abs(s1.x) < 30 && s1.y > 30 && s1.y < 110 && await miast() > 3 && o3.includes("Nie patrz prosto w Słońce") && !(await kolko("ksiezyc")), `${JSON.stringify(s1)} ${o3}`);
+    const ws = await p.evaluate(() => { const e = document.querySelector("#wskazowka"); return [e.textContent, e.getBoundingClientRect().height, parseFloat(getComputedStyle(e).lineHeight)]; });
+    sprawdz("Niebo: przy Słońcu jest też podpowiedź o stuknięciu kółka, razem do dwóch wierszy", ws[0].includes("Nie patrz prosto w Słońce") && ws[0].includes("Stuknij kółko") && ws[1] <= 2 * ws[2] + 1, ws[0]);
     const przykryte = await p.evaluate(() => {
       const r = e => e.getBoundingClientRect(), s = [...document.querySelectorAll("#naObrazie .slonce .kolko, #naObrazie .slonce rect")].map(r);
       return [...document.querySelectorAll("#naObrazie [data-nr]")].filter(g => { const a = r(g.querySelector("rect")); return s.some(b => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1); }).map(g => g.classList.contains("przygaszone"));
