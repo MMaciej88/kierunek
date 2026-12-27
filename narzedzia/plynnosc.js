@@ -50,6 +50,11 @@ async function czasy(b, html) {
   await p.click("#kamera"); await ruch("włączenie kamery", 180, 180, 90, 2500);
   await ruch("obrót z kamerą", 180, 270, 90, 3000);
   await p.locator("#do").fill("5"); await ruch("zasięg 1000 km", 180, 260, 90, 3000);
+  if (await p.locator("#gwiazdy").count()) {
+    await p.click("#gwiazdy"); await p.evaluate(a => window.ruch(...a), [180, 180, 125, 500]); await p.evaluate(() => { window.klatki = []; window.rysowania = []; });
+    await ruch("gwiazdy z kamerą", 180, 260, 125, 3000);
+    await p.click("#kamera"); await ruch("gwiazdy bez kamery", 180, 260, 125, 3000);
+  }
   await c.close();
 }
 

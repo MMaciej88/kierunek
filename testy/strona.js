@@ -32,12 +32,12 @@ async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash =
     window.Date = class extends Prawdziwa { constructor(...a) { a.length ? super(...a) : super(window.czas); } static now() { return window.czas; } };
     window.DeviceOrientationEvent.requestPermission = async () => czujniki;
     // obrot: prawdziwy obrót telefonu, pochylenie: 0 = płasko, 90 = pion, drzenie w stopniach
-    window.ruch = async (obrot, pochylenie, ms, { drzenie = 0, kompas = true } = {}) => {
+    window.ruch = async (obrot, pochylenie, ms, { drzenie = 0, kiwanie = 0, kompas = true } = {}) => {
       const start = performance.now();
       for (let t = 0; t < ms; t = performance.now() - start) {
         const d = drzenie * (0.7 * Math.sin(t / 110) + 0.4 * Math.sin(t / 900) + 0.6 * (Math.random() - 0.5));
         const o = obrot + d, mag = o + zyro;
-        const e = new DeviceOrientationEvent("deviceorientation", { alpha: ((720 - o) % 360), beta: pochylenie + 0.5, gamma: 0.7 });
+        const e = new DeviceOrientationEvent("deviceorientation", { alpha: ((720 - o) % 360), beta: pochylenie + 0.5 + kiwanie * (0.7 * Math.sin(t / 130) + 0.4 * Math.sin(t / 700)), gamma: 0.7 });
         if (kompas) {
           e.webkitCompassHeading = (mag + 12 * Math.cos((mag - 70) * Math.PI / 180) + 2 * (Math.random() - 0.5) + 720) % 360;
           e.webkitCompassAccuracy = 14;
@@ -626,6 +626,107 @@ const TESTY = {
       sprawdz(`Filtr: ${opis}`, (await p.tekst("opisFiltra")) === opis && (await p.tekst("ciekawostka")).length > 8, `${await p.tekst("miasto")}: ${await p.tekst("ciekawostka")}`);
     }
     sprawdz("Lista: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
+  },
+  async gwiazdy(b) {
+    // 26.12.2026, 23:00 w Warszawie: Orion na południu, Wielki Wóz na północnym wschodzie.
+    const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-26T22:00Z" });
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md);
+      md.getUserMedia = w => { window.pytano = true; delete w.video.facingMode; return gum(w); };
+    });
+    const na = (az, wys, ms = 500, o) => p.ruch(az - ZYRO_DO_POLNOCY - DEKLINACJA, 90 + wys, ms, o);
+    const napisy = () => p.evaluate(() => {
+      const w = document.querySelector("#wizjer").getBoundingClientRect(), t = [...document.querySelectorAll("#naObrazie .nazwaNieba")].map(e => { const r = e.getBoundingClientRect(); return { t: e.textContent, l: r.left - w.left, p: r.right - w.left, g: r.top - w.top, d: r.bottom - w.top }; });
+      return { t, glowny: [...document.querySelectorAll("#naObrazie .nazwaNieba.wyrozniony")].map(e => e.textContent).join(), linie: document.querySelectorAll("#naObrazie path.linie.wyrozniony").length, kropki: document.querySelectorAll("#naObrazie path.gwiazdy").length, szer: w.width, wys: w.height, rozpietosc: Math.round((document.querySelector("#naObrazie path.linie.wyrozniony")?.getBBox() || { width: 0 }).width) };
+    });
+    const miast = () => p.locator("#naObrazie [data-nr]").count(), html = () => p.evaluate(() => document.querySelector("#naObrazie").outerHTML);
+    await p.click("#start"); await na(170, -90, 1700); await na(170, 38);
+    const akapity = () => p.evaluate(() => [...document.querySelectorAll("#ekranKompas p")].filter(e => e.checkVisibility() && e.textContent.trim()).map(e => e.id).join()), przedGwiazdami = await akapity();
+    await p.click("#gwiazdy"); await na(187, 34);
+    const o = await napisy(), jest = (x, t) => x.t.some(y => y.t === t);
+    sprawdz("Gwiazdy: bez kamery ciemny widok, bez pytania o zgodę", await p.locator("#wizjer").isVisible() && !(await p.locator("#obraz").isVisible()) && !(await p.evaluate(() => window.pytano)) && o.kropki > 4 && await miast() === 0);
+    sprawdz("Gwiazdy: wycelowany Orion jest wyróżniony, z nazwami gwiazd", o.glowny === "Orion" && o.linie === 1 && ["Rigel", "Betelgeza", "Syriusz"].every(t => jest(o, t)), `${o.glowny}; ${o.t.map(x => x.t).join(", ")}`);
+    sprawdz("Gwiazdy: na głównym ekranie nie przybyło opisów", (await akapity()) === przedGwiazdami && (await p.tekst("wskazowka")) === "", await akapity());
+    const dol = await p.evaluate(() => ["zamroz", "odleglosc"].map(id => Math.round(document.getElementById(id).getBoundingClientRect().bottom)));
+    sprawdz("Gwiazdy: zamrożenie, miasto i odległość są nad paskiem Safari", dol.every(y => y <= 585), dol.join(" i "));
+    const zle = [];
+    for (const [az, wys] of [[187, 34], [35, 35], [105, 28], [270, 60], [200, 85], [230, 5]]) {
+      await na(az, wys, 250); const { t, szer, wys: w } = await napisy();
+      t.forEach((x, i) => { if (x.l < 0 || x.p > szer || x.g < -2 || x.d > w || t.some((y, j) => j > i && x.l < y.p - 1 && y.l < x.p - 1 && x.g < y.d - 4 && y.g < x.d - 4)) zle.push(`${az}/${wys} ${x.t}`); });
+      if (/NaN|undefined|Infinity/.test(await html())) zle.push(`${az}/${wys} zepsute kształty`);
+    }
+    sprawdz("Gwiazdy: napisy w kadrze i bez zachodzenia, także prawie w zenicie", !zle.length, zle.join(", "));
+    await na(45, 32); const wn = await napisy();
+    sprawdz("Gwiazdy: przy Wielkiej Niedźwiedzicy dopisek", wn.glowny === "Wielka Niedźwiedzica · Wielki Wóz", wn.glowny);
+    await na(359.4, 52.7); const gp = await p.evaluate(() => {
+      const w = document.querySelector("#wizjer").getBoundingClientRect(), e = [...document.querySelectorAll("#naObrazie .nazwaNieba")].find(e => e.textContent === "Gwiazda Polarna"), r = e && e.getBoundingClientRect();
+      return e && Math.hypot(Math.max(0, r.left - w.left - w.width / 2, w.left + w.width / 2 - r.right), (r.top + r.bottom) / 2 - w.top - w.height / 2);
+    });
+    sprawdz("Gwiazdy: Gwiazda Polarna jest na północy, na wysokości równej szerokości geograficznej", gp !== undefined && gp < 30, String(gp));
+    await na(187, -50);
+    sprawdz("Gwiazdy: telefon skierowany w ziemię, jest wskazówka", (await napisy()).t.length === 0 && (await p.tekst("wskazowka")).startsWith("Podnieś telefon"), await p.tekst("wskazowka"));
+
+    // Zamrożenie zatrzymuje niebo, także gdy mija czas; odmrożone jest godzinę dalej.
+    const bezCzasu = async () => JSON.stringify((await napisy()).t);
+    await na(187, 34); await p.click("#zamroz"); await p.waitForTimeout(150); const z1 = await bezCzasu();
+    await p.evaluate(() => { window.czas += 3600000; }); await na(220, 50, 300);
+    sprawdz("Gwiazdy: po zamrożeniu niebo stoi mimo ruchu i upływu czasu", z1.length > 10 && z1 === await bezCzasu());
+    await p.click("#zamroz"); await na(187, 34); const z2 = await napisy(), x = (l, t) => l.find(y => y.t === t);
+    sprawdz("Gwiazdy: po godzinie Rigel jest bardziej w prawo", x(z2.t, "Rigel") && x(z2.t, "Rigel").l - x(o.t, "Rigel").l > 25, JSON.stringify(x(z2.t, "Rigel")));
+    await p.evaluate(() => { window.czas -= 3600000; });
+
+    // Kamera na tym samym niebie i z powrotem.
+    await p.click("#kamera");
+    for (let i = 0; i < 40 && !(await p.evaluate(() => document.querySelector("#obraz").videoWidth > 0)); i++) await p.waitForTimeout(100);
+    await na(187, 34, 700); const k = await napisy();
+    sprawdz("Gwiazdy: z kamerą węższy kadr, nadal Orion, bez miast", k.glowny === "Orion" && await miast() === 0 && k.rozpietosc > 1.5 * o.rozpietosc, `${o.rozpietosc} i ${k.rozpietosc} punktów`);
+    await na(111.4, 35.5); const kolko = p.locator("#naObrazie .ksiezyc .kolko");
+    const sr = await kolko.boundingBox(); await p.mouse.click(sr.x + sr.width / 2, sr.y + sr.height / 2); await na(111.4, 35.5, 300);
+    sprawdz("Gwiazdy: droga Księżyca na tle gwiazd", await p.locator("#naObrazie .droga").count() === 1 && (await napisy()).kropki > 4 && (await p.tekst("wskazowka")) === "Stuknij obraz, żeby schować drogę.", await p.tekst("wskazowka"));
+    await p.locator("#wizjer").click({ position: { x: 20, y: 200 } }); await na(111.4, 35.5, 300);
+    sprawdz("Gwiazdy: stuknięcie obrazu chowa drogę, gwiazdy zostają", await p.locator("#naObrazie .droga").count() === 0 && (await napisy()).kropki > 4);
+    await p.click("#gwiazdy"); await na(187, 10, 400);
+    sprawdz("Gwiazdy: po wyłączeniu na obrazie z kamery wracają miasta", (await napisy()).kropki === 0 && await miast() > 3);
+    await p.click("#gwiazdy"); await p.click("#kamera"); await na(187, 34, 300);
+    sprawdz("Gwiazdy: wyłączenie kamery zostawia samo niebo", await p.locator("#wizjer").isVisible() && !(await p.locator("#obraz").isVisible()) && (await napisy()).glowny === "Orion" && (await p.tekst("kamera")) === "Włącz kamerę");
+    sprawdz("Gwiazdy: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
+    await p.click("#gwiazdy");
+    sprawdz("Gwiazdy: drugie stuknięcie zamyka widok", !(await p.locator("#wizjer").isVisible()) && (await p.tekst("kamera")) === "Włącz kamerę z celownikiem" && await p.locator("#stopnie").isVisible());
+  },
+  async gwiazdyDrzenie(b) {
+    // Ręka drży w obu osiach. Liczymy zmiany wyróżnionego gwiazdozbioru i przeskoki napisów względem całego nieba.
+    const wynik = [];
+    await Promise.all([[false, false], [true, false], [true, true]].map(async ([kamera, blisko]) => {
+      const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-26T22:00Z" });
+      await p.evaluate(() => { const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md); md.getUserMedia = w => { delete w.video.facingMode; return gum(w); }; });
+      await p.click("#start"); await p.ruch(0, 0, 1700); await p.click("#gwiazdy");
+      if (kamera) await p.click("#kamera");
+      if (blisko) await p.click("#zblizenie");
+      for (const [az, wys] of [[187, 34], [159, 38], [45, 32], [105, 28], [300, 60]]) {
+        await p.ruch(az - ZYRO_DO_POLNOCY - DEKLINACJA, 90 + wys, 700);
+        await p.evaluate(() => {
+          window.glowne = []; window.skoki = 0; let stare = null;
+          const patrz = () => {
+            const t = new Map([...document.querySelectorAll("#naObrazie .nazwaNieba")].map(e => [e.textContent, [Number(e.getAttribute("x")), Number(e.getAttribute("y"))]]));
+            const g = document.querySelector("#naObrazie .nazwaNieba.wyrozniony"), gl = g ? g.textContent : "";
+            if (window.glowne.at(-1) !== gl) window.glowne.push(gl);
+            if (stare) {
+              // Wspólne przesunięcie nieba to mediana; napis, który odskoczył o ponad 8 punktów, zmienił miejsce.
+              const d = [...t].filter(([k]) => stare.has(k)).map(([k, v]) => [v[0] - stare.get(k)[0], v[1] - stare.get(k)[1]]), med = i => d.map(x => x[i]).sort((a, b) => a - b)[d.length >> 1];
+              window.skoki += d.filter(x => Math.hypot(x[0] - med(0), x[1] - med(1)) > 8).length;
+            }
+            stare = t;
+          };
+          window.obs = new MutationObserver(patrz); window.obs.observe(document.querySelector("#naObrazie"), { childList: true });
+        });
+        await p.ruch(az - ZYRO_DO_POLNOCY - DEKLINACJA, 90 + wys, 2500, { drzenie: 0.6, kiwanie: 0.4 });
+        const [g, m] = await p.evaluate(() => { window.obs.disconnect(); return [window.glowne, window.skoki]; });
+        wynik.push({ gdzie: `${kamera ? blisko ? "kamera 3×" : "kamera" : "niebo"} ${az}°/${wys}°`, g, m });
+      }
+      sprawdz("Gwiazdy: drżenie, brak błędów w konsoli", !p.problemy.length, p.problemy.join("; "));
+    }));
+    const zle = wynik.filter(w => w.g.length > 2 || w.m > 2);
+    sprawdz("Gwiazdy: drżenie ręki nie przełącza gwiazdozbioru ani nie przerzuca napisów", wynik.length === 15 && !zle.length, zle.length ? zle.map(w => `${w.gdzie}: ${w.g.join(" → ")}, ${w.m} skoków`).join("; ") : `razem ${wynik.reduce((s, w) => s + w.g.length - 1, 0)} zmian i ${wynik.reduce((s, w) => s + w.m, 0)} skoków w 15 kierunkach`);
   },
   async odmowy(b) {
     const [ruch, miejsce, kompas, brak] = await Promise.all([

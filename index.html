@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-gdcx04lakB2Na8Vyr3nwWXSTxc9y3uUzqFSRKF/C0I4=' 'sha256-7ETZkiZcG0dKUxmG0VjJfaTi3RFDGTGcdVGJHVppDyc='; style-src 'sha256-JInxWOLmp/vek4IHYcwI9E3L8UOnQJYyxcvq4dM9Y7k='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-6NZhBW5EBLiHqUT6XctlYTIG2wijN3S80NtYmwSqZ/Y=' 'sha256-ZTB3XMuLEO3hhCAd9+S+1ubu2sQmnrtV6iXhwHKYwnE='; style-src 'sha256-rBQsZdtnODTnF3wTA+tYSuKOMGNHJMOVVNlHadPqHJc='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -131,11 +131,19 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 .tytulCiala button { padding: 0 .8rem; font-size: .95rem; min-height: 2.75rem; }
 #naObrazie .slaba .kolko { fill: #b9f29a; } /* kropka: kamera i tak nic tam nie pokaże */
 #naObrazie .przygaszone { opacity: .3; }
+#naObrazie .linie { fill: none; stroke: #8fb3cc; stroke-width: 1; opacity: .5; }
+#naObrazie .linie.wyrozniony { stroke: #ff9a4d; stroke-width: 1.8; opacity: 1; }
+#naObrazie .gwiazdy { fill: none; stroke: #fff; stroke-linecap: round; }
+#naObrazie .gwiazdy.cien { stroke: #000; opacity: .4; }
+#naObrazie .nazwaNieba { font-size: 11px; font-weight: 500; paint-order: stroke; stroke: #000; stroke-width: 3px; stroke-linejoin: round; }
+#naObrazie .nazwaNieba.zbior { font-size: 12px; fill: #a9c8dd; }
+#naObrazie .nazwaNieba.wyrozniony { font-size: 14px; font-weight: 700; fill: #ff9a4d; }
 #stopnieKamery {
   position: absolute; left: 50%; bottom: .5rem; transform: translateX(-50%); padding: .1rem .7rem; border-radius: .6rem; white-space: nowrap;
   background: rgb(0 0 0 / .6); color: #fff; font-size: 1.4rem; font-weight: 700;
 }
-#kamera:has(+ [hidden]) { grid-column: 1 / -1; }
+#przyciskiKamery { display: flex; flex-wrap: wrap; }
+#przyciskiKamery button { flex: 1 1 auto; font-size: .95rem; white-space: nowrap; }
 /* Z kamerą przycisk zamrożenia jest tuż pod obrazem, żeby nie przewijać po wycelowaniu. */
 #ekranKompas.zKamera { display: flex; flex-direction: column; }
 .zKamera > #wynik, .zKamera > #zamroz ~ * { order: 1; }
@@ -179,6 +187,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <div class="szerokie" id="przyciskiKamery">
     <button id="kamera">Włącz kamerę z celownikiem</button>
     <button id="zblizenie" aria-pressed="false" hidden>Powiększ 3×</button>
+    <button id="gwiazdy" aria-pressed="false">Gwiazdy</button>
   </div>
   <p id="stanKamery" class="cichy" role="status"></p>
 
@@ -287,6 +296,10 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <p>Stuknij kółko lub kropkę, żeby zobaczyć przewidywaną drogę do zachodu z godzinami i najwyższym punktem. Przerywana linia od horyzontu pokazuje kąt co 10°. Miasta są wtedy schowane; stuknięcie obrazu je przywraca.</p>
     <p>Patrz tylko na ekran, nigdy prosto w Słońce, i nie celuj w nie dłużej niż kilka sekund.</p>
     <p>Stopnie w lewo lub w prawo liczą się od kierunku podanego u góry. Godziny są dla płaskiego horyzontu; budynki, drzewa i góry opóźniają wschód i przyspieszają zachód.</p>
+    <h3>Gwiazdy</h3>
+    <p>Pomarańczowy jest gwiazdozbiór najbliżej krzyżyka, sąsiednie są blade. Większa kropka to jaśniejsza gwiazda. Miasta są wtedy schowane; drugie stuknięcie „Gwiazdy” je przywraca.</p>
+    <p>Bez kamery ekran pokazuje szerszy kawałek nieba (ok. <span id="katNieba"></span>°) na ciemnym tle. Gwiazdy są na ekranie także w dzień i przez chmury, a znikają tylko pod horyzontem. Podpisane są najjaśniejsze i te z wyróżnionego gwiazdozbioru.</p>
+    <p>Są tu gwiazdy do jasności 3,5 magnitudo i słabsze, jeśli leżą na linii gwiazdozbioru. Na ciemnym niebie zobaczysz więcej, w mieście mniej.</p>
     <h3>Mapa</h3>
     <p id="opisMapy"></p>
     <h3>Miasta</h3>
@@ -300,7 +313,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <details>
     <summary>Dane z czujników</summary>
     <p id="diagnostyka" class="cichy"></p>
-    <p class="cichy">Dane miast: GeoNames, licencja CC BY 4.0. Zarysy lądów: Natural Earth.</p>
+    <p class="cichy">Dane miast: GeoNames, licencja CC BY 4.0. Zarysy lądów: Natural Earth. Gwiazdy i linie gwiazdozbiorów: d3-celestial, © 2015 Olaf Frohn, licencja BSD-3 (pełny tekst w repozytorium strony: docs/licencje.md), położenia z katalogu XHIP.</p>
   </details>
 </main>
 
@@ -309,7 +322,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 e32e3e</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 40b914</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -669,6 +682,138 @@ const Obliczenia = (() => {
       else if (od !== null) break;
     }
     return od === null ? null : { od, do: t };
+  }
+
+  /* ---- Gwiazdy i gwiazdozbiory ----
+   * Dane z d3-celestial (BSD-3, © 2015 Olaf Frohn, pełny tekst: docs/licencje.md), wpisuje je narzedzia/gwiazdy.js.
+   * Gwiazda, od najjaśniejszej: rektascensja i deklinacja J2000 w setnych stopnia, jasność w dziesiątych, czasem nazwa.
+   * Gwiazdozbiór: nazwa, po ukośniku dopisek, po dwukropku łamane z numerów gwiazd. */
+  const GWIAZDY = `
+10129 -1672 -14 Syriusz;9599 -5270 -6 Kanopus;21392 1918 0 Arktur;21990 -6083 0 Alfa Centauri;27923 3878 0 Wega;7917 4600 1 Kapella;7863 -820 2 Rigel;11483 523 4 Procjon;2443 -5724 5 Achernar
+8879 741 5 Betelgeza;21096 -6037 6 Hadar;29770 887 8 Altair;18665 -6310 8 Akruks;6898 1651 9 Aldebaran;20130 -1116 10 Spika;24735 -2643 11 Antares;11633 2803 12 Polluks;34441 -2962 12 Fomalhaut
+19193 -5969 13 Mimoza;31036 4528 13 Deneb;21990 -6084 14;15209 1197 14 Regulus;10466 -2897 15 Adara;11365 3189 16 Kastor;18779 -5711 16 Gakruks;26340 -3710 16 Szaula;8128 635 16 Bellatrix
+8157 2861 17 Elnath;13830 -6972 17 Miaplacidus;8405 -120 17 Alnilam;33206 -4696 17 Alnair;8519 -194 17 Alnitak;12238 -4734 18 Regor;19351 5596 18 Alioth;5108 4986 18 Mirfak
+27604 -3438 18 Kaus Australis;16593 6175 18 Dubhe;10710 -2639 18 Wezen;20689 4931 19 Alkaid;12563 -5951 19 Avior;26433 -4300 19 Sargas;8988 4495 19 Menkalinan;25217 -6903 19 Atria;9943 1640 19 Alhena
+13118 -5471 19;30641 -5674 19 Peacock;3795 8926 20 Gwiazda Polarna;9567 -1796 20 Mirzam;14190 -866 20 Alfard;3179 2346 20 Hamal;15499 1984 20 Algieba;1090 -1799 20 Deneb Kaitos;28382 -2630 21 Nunki
+21167 -3637 21 Menkent;210 2909 21 Alpheratz;1743 3562 21 Mirach;8694 -967 21 Saiph;22268 7416 21 Kochab;34067 -4688 21;26373 1256 21 Ras Alhague;4704 4096 21 Algol;3097 4233 21 Alamak
+17726 1457 21 Denebola;1418 6072 22;19038 -4896 22;12090 -4000 22;13927 -5928 22;23367 2671 22 Gemma;13700 -4343 22;20098 5493 22 Mizar;30556 4026 22 Sadr;1013 5654 22 Szedar;26915 5149 22 Eltanin
+8300 -30 23 Mintaka;229 5915 23 Kaf;20497 -5347 23;24008 -2262 23;25254 -3429 23;22048 -4739 23;21888 -4216 23;16546 5638 23 Merak;22125 2707 24 Izar;32605 988 24 Enif;26562 -3903 24;657 -4231 24
+17846 5369 24 Phekda;25759 -1572 24;34594 2808 24 Scheat;11102 -2930 25;31964 6259 25 Alderamin;14053 -5501 25;31155 3397 25;34619 1521 25 Markab;4557 409 25;24929 -1057 25;20888 -4729 26;16853 2052 26
+24136 -1981 26;8318 -1782 26;18209 -5072 26;18395 -1754 26;28565 -2988 26;22925 -938 26;23607 643 26;2866 2081 26;8491 -3407 27;8993 3721 27;18860 -2340 27;2145 6024 27;20867 1840 27;22463 -4313 27
+7425 3317 27;16169 -4942 27;18930 -6914 27;26269 -3730 27;10929 -3710 27;27525 -2983 27;29656 1061 27;24359 -369 27;24600 6151 27;16074 -6439 27;19042 -145 27;8386 -591 28;20015 -3671 28;22272 -1604 28
+26587 457 28;7696 -509 28;24756 2149 28;25866 1439 28;18379 -5875 28;26261 5230 28;23379 -4117 28;8206 -2076 28;25032 3160 28;644 -7725 28;24897 -2822 28;27699 -2542 28;331 1518 28;12189 -2430 28
+23879 -6343 28;5853 3188 28;26133 -5553 28;26296 -4988 28;5687 2411 29 Plejady;19554 1096 29;32676 -1613 29;2969 -6157 29;29624 4513 29;9574 2251 29;22973 -6868 29;33463 -6026 29;4457 -4030 29
+28744 -2102 29;11179 829 29;19401 3832 29;23971 -2611 29;5946 4001 29;24530 -2559 29;32289 -557 29;4620 5351 29;14678 -6507 29;34075 3022 29;10248 -5061 29;18747 -1652 29;33145 -32 30;5951 -1351 30
+8441 2114 30;14646 2377 30;27145 -3042 30;19973 -2317 30;26690 -4013 30;28635 1386 30;3239 3499 30;16742 4450 30;23018 7183 30;25297 -3805 30;32848 -3736 30;5573 4779 30;9508 -3006 30;10576 -2383 30
+18253 -2262 30;7549 4382 30;19157 -6811 30;21802 3831 30;29268 2796 31 Albireo;30525 -1478 31;10098 2513 31;15558 4150 31;28814 6766 31;27441 -3676 31;13385 595 31;16241 -1619 31;17395 -6302 31
+30939 -4729 31;8774 -3577 31;13480 4804 31;25466 -5599 31;25876 2484 31;22479 -4210 31;14026 3439 31;14281 -5703 32;25876 3681 32;9944 -4320 32;14321 5168 32;25720 6571 32;28141 -2699 32;7663 4123 32
+22063 -6498 32;7246 696 32;7637 -2237 32;25442 938 32;26746 -3704 32;31823 3023 32;35484 7763 32;23034 -4065 32;24458 -469 32;27533 -290 32;32217 7056 32;10205 -6194 32;30283 -82 32;11231 -4330 33
+21159 -2668 33;22602 -2528 33;28474 3269 33;5681 -7424 33;983 3086 33;26050 -2500 33;34366 -1582 33;7823 -1621 33;15343 -7004 33;23123 5897 33;6850 -5504 33;15801 -6169 33;9372 2251 33;26135 -5638 33
+1652 -4672 33;4629 3884 33;18386 5703 33 Megrez;25804 -4324 33;26976 -977 33;28674 -2767 33;6361 -6247 33;16856 1543 33;11732 -2486 33;2860 6367 34;8112 -240 34;10132 1290 34;12757 6072 34;29137 311 34
+23067 -4469 34;13169 642 34;20367 -60 34;8378 993 34;15427 -6133 34;19390 340 34;33271 5820 34;6717 1587 34;2209 -4332 34;6017 1249 34;20738 -4169 34;22807 -5210 34;31132 6184 34;34037 1083 34
+2827 2958 34;24003 -3840 34;26661 2772 34;31124 -6620 34;13774 -5897 34;15417 2342 34;28656 -488 34;15427 4291 35;1228 5782 35;1715 -1018 35;11919 -5298 35;22888 3331 35;4083 324 35;20740 -4247 35
+15183 1676 35;25072 3892 35;2602 -1594 35;10543 -2793 35;16962 3309 35;22549 4039 35;27674 -4597 35;34214 -5132 35;10246 -3251 35;11003 2198 35;34242 6620 35;34250 2460 35;29969 1949 35;5581 -976 35
+28252 3336 35;33255 620 35;28443 -2111 35;14922 -5457 35;12413 919 35;6715 1918 35;17325 -3186 35;26440 -1540 35;27526 7273 36;6447 -3380 36;8674 -1482 36;30218 -6618 36;486 -882 36;16984 -1478 36
+3413 -5151 36;21796 3037 36;23045 -3626 36;13591 4716 36;10952 1654 36;2450 4863 36;8612 -2245 36;17767 176 36;26277 -6068 36;2101 -818 36;23426 -2814 36;14268 -4047 36;4250 2726 36;15265 -1235 36
+19557 -7155 36;26643 -6472 36;5120 903 36;34548 4233 36;2287 1535 36;25365 -4236 36;17640 -6673 36;30939 1460 36;33721 -2 37;23655 1542 37;6495 1563 37;14288 6306 37;23196 2911 37;23466 -2978 37
+21110 6438 37;31370 -5845 37;34736 -2117 37;7280 561 37;13090 -3319 37;29685 1853 37;7562 4108 37;32502 -1666 37;2899 -5161 37;17651 4778 37;4988 -2176 37;26944 2925 37;34929 328 37;29883 641 37
+8910 -1417 37;7356 244 37;23770 448 37;8988 5428 37;5323 -946 37;34315 -758 37;26838 5687 37;32537 -7739 37;5179 973 37;22156 189 37;2787 -1033 37;24548 1915 37;26697 271 38;29243 5173 38;8341 -6249 38
+33782 5028 38;8783 -2088 38;9720 -703 38;28617 -2174 38;25245 -5904 38;32167 -2241 38;30991 1591 38;33175 2535 38;5630 4258 38;4267 5590 38;6573 1754 38;12643 -6614 38;31192 -950 38;22029 1373 38
+16337 -5885 38;14775 5904 38;10719 -7050 38;16333 3421 38;4737 4486 38;16955 3153 38;28928 5337 38;4802 -2899 38;11471 -2680 38;23370 1054 38;35439 4646 38;23569 2630 38;6889 -3056 38;17285 6933 38
+13971 3680 38;24773 198 38;3051 276 38;22197 -7904 38;15652 -1684 38;29704 7027 38;27189 2876 38;18812 -7213 38;5608 3229 38;5605 -6481 38;27344 -2106 38;9553 -3344 39;18837 6979 39;6350 -4229 39
+8682 -5107 39;27880 -824 39;23911 1566 39;15368 -4212 39;1419 3850 39;24836 -7890 39;33541 -139 39;8280 -3547 39;26906 3725 39;29812 101 39;22077 -566 39;2838 1929 39;14819 2601 39;235 -4575 39
+29908 3508 39;4411 -890 39;13859 231 39;18498 -67 39;17025 -5449 39;14496 -114 39;18701 -5023 39;24494 4631 39;23388 -1479 39;6079 599 39;31896 525 39;25507 3093 39;29042 -1785 39;16715 -5897 39
+6908 -335 39;4356 5276 39;2281 -4907 39;13117 1815 39;11531 -955 39;1710 -5525 39;11595 -2895 39;35074 -2010 40;8979 -4282 40;13516 4178 40;6217 4771 40;29066 -4446 40;29097 -4062 40;18291 -5237 40
+6601 -3402 40;33732 -4350 40;23774 -3363 40;30015 -7291 40;34163 2357 40;13003 -3531 40;10921 -6796 40;5974 3579 40;9371 -627 40;34936 -5824 40;13561 -6640 40;24047 5857 40;7138 -325 40;10603 2057 40
+24496 -5016 40;28076 -7143 40;2592 5069 40;18210 -2473 40;13263 -2771 40;7585 6044 40;13167 2876 40;30830 1130 40;35983 686 40;3433 3385 40;33884 -12 40;21630 5185 40;6297 -684 40;17646 653 40
+12463 -7692 41;4727 4961 41;25490 -5316 41;17122 -1768 41;11398 2690 41;18439 -6796 41;7409 1351 41;33729 5842 41;22938 -5880 41;21400 -600 41;1183 2427 41;10355 -1204 41;31649 -1723 41;3987 33 41
+16494 -1830 41;4560 -2362 41;3544 -6866 41;23718 1814 41;28751 -3934 41;4105 4923 41;27721 -4907 41;10594 -1563 41;15887 -7861 41;28737 -3790 41;4017 -3986 41;34522 -5275 41;14787 -1485 41
+31296 -2692 41;33744 -4375 41;3990 -6827 41;9060 965 41;6372 4841 41;29882 -4187 41;31152 -2527 41;34151 -8138 41;35499 563 41;23323 3136 41;23940 2688 41;12941 570 41;33399 3775 41;32616 2565 41
+35510 4433 42;26092 3715 42;10797 -49 42;33421 -778 42;5736 -3620 42;21410 4609 42;33376 5704 42;34016 -2704 42;24853 4244 42;15697 3671 42;34167 1217 42;34399 -3254 42;11921 -2288 42;5227 5994 42
+30740 6299 42;32161 -6537 42;25149 8204 42;27519 7134 42;5671 -2325 42;24165 -3680 42;28363 3690 42;24676 -1846 42;28305 -6219 42;28179 -475 42;25077 -7752 42;32588 5878 42;19797 2788 42;28660 -3706 42
+24219 4493 42;502 -6487 42;21041 154 42;18844 4136 42;18459 -7931 42;4103 -1386 42;3675 -4770 42;12571 4319 43;6165 5035 43;1738 4724 43;7351 6634 43;13462 1186 43;6401 -5149 43;5345 -2163 43
+4998 -4307 43;2635 916 43;4124 1011 43;22963 -4788 43;1574 789 43;35199 638 43;15679 -3107 43;32056 -1683 43;26184 -2987 43;33250 3318 43;35453 4327 43;33161 -1387 43;17823 -3391 43;7989 -1318 43
+24778 -1661 43;33788 -3235 43;5422 40 43;23601 7779 43;30441 -1251 43;3704 846 43;13081 340 43;1465 -2936 43;21673 -8367 43;19750 1753 43;5412 4819 43;27215 -6367 43;964 2931 43;922 3372 43
+8619 -6574 43;33738 4771 43;28119 3761 43;18673 2827 44;13211 584 44;10432 5842 44;7265 890 44;27581 -6149 44;32624 -3303 44;26305 8659 44;12198 -6862 44;10403 -1705 44;7831 -1294 44;12215 -298 44
+789 -6296 44;29993 -3528 44;35324 -3782 44;19749 -554 44;5738 6553 44;31997 -5345 44;9594 459 44;8860 2028 44;29502 1801 44;29526 1748 44;1430 2342 44;32948 -5499 44;11702 -2594 44;34948 -918 44
+10778 3025 44;34971 -3253 44;22257 -2796 44;33589 5223 44;9189 1477 44;7432 5375 44;31086 1507 44;5654 -1210 44;7014 -4186 44;9491 5901 44;1217 759 44;6412 -5930 44;29218 2466 44;4227 -3241 45
+12969 334 45;9299 1421 45;2536 549 45;16791 -2283 45;24680 -4755 45;34313 -3288 45;31862 1001 45;4128 -1857 45;33153 -3954 45;9823 733 45;7464 171 45;23084 -5932 45;10197 241 45;24603 -2004 45
+34597 382 45;15198 -37 45;15186 3524 45;35551 178 45;35998 -6558 45;20682 1746 45;34013 4428 45;33347 3971 45;8746 -5617 45;33210 -3299 45;30394 2781 45;14231 -3595 45;31101 -5192 45;1792 3009 45
+23539 1967 45;33683 -6497 45;33762 4312 45;29043 -1595 45;27281 -4595 45;1245 4108 45;21337 5179 45;14356 3640 45;7610 -3548 46;10502 7698 46;33526 4654 46;33613 4948 46;14803 5406 46;5969 -6140 46
+28709 -4050 46;5427 -4027 46;24640 -2345 46;29837 2408 46;5759 7133 46;16815 -6032 46;23740 2607 46;28109 3961 46;29418 -2488 46;35723 -2813 46;16418 -3714 46;23817 4245 46;11168 4921 46;4782 3961 46
+2839 319 46;16664 -6242 46;27838 -4231 46;28405 420 46;9098 2014 46;7372 1015 46;8853 -6309 47;24080 -4923 47;7614 1540 47;11385 -2837 47;13082 2147 47;23494 -3441 47;10024 990 47;1786 2103 47
+30028 2775 47;9154 -1494 47;31532 -3226 47;1844 2458 47;27730 -1457 47;24509 -7870 47;3112 -2930 47;2873 -6765 47;4469 3966 47;17417 -980 47;31759 1013 47;29896 -2630 47;28057 -905 47;4493 891 47
+17619 -1835 47;7638 -5747 47;31948 -3217 47;15648 3380 47;31316 -898 47;24162 -4517 47;28578 -4210 47;1987 2726 47;9471 6932 48;28905 2139 48;30722 -1781 48;27077 -818 48;33390 -4135 48;33632 138 48
+32019 -4081 48;17115 -1086 48;7742 1560 48;35544 -1782 48;28468 -3711 48;2255 614 48;26307 5517 49;28889 -2526 49;28354 -2274 49;3897 559 49;17991 -7822 49;28941 -1895 49;31249 -3378 49;35173 126 50
+35660 349 50;24438 7576 50;35651 4642 50;24036 2985 50;4470 -6407 50;32693 -3090 50;29132 -2451 50;7051 -3714 50;35009 538 51;6771 -4495 51;17294 -5944 51;14813 -810 51;17084 -1878 51;9256 -7475 51
+15757 -64 51;16714 -6195 51;31212 -4399 51;4590 -5974 51;31166 1612 52;17900 -1715 52;8297 -7634 52;15737 -274 52;4017 -5455 52;1843 758 52;3935 -5254 53;7568 -7131 53;4064 -5080 54;16132 -8047 55
+7380 -7494 55;28240 -4343 56;19400 3831 56;4492 4103 59;3484 -298 60`;
+  const GWIAZDOZBIORY = `
+Andromeda:61 55 225 54,609 484 583 225 584 567 322,567 515 386,55 408 660 552 310,515 741;Pompa:652 563 679;Ptak Rajski:393 702 539 409
+Wodnik:374 715 158 164 410 327 470 352 612 335,158 568,164 518,327 724,439 612 728;Orzeł:117 11 346 219 413 248 171 11 248 269;Ołtarz:234 313 366 196 476 142 141;Baran:317 49 104 415
+Woźnica:41 5 206 111 27 106 41 350 5 181 339;Wolarz:646 109 2 306 183 282 274 81 2 375,183 520 661 471 520;Rylec:748 621 746 663;Żyrafa:618 465 553 673 603 528,553 719 664;Rak:554 435 693 466,435 295
+Psy Gończe:769 546;Wielki Pies:47 0 179 37 280 22 178,88 37,0 596 495 485 596;Mały Pies:7 153;Koziorożec:575 185 721 507 501 367 145 340 564 486 575
+Kil:202 1 28 229 120 232 253 66 39 273 32 44 66,120 684 754 674 431 376 232;Kasjopeja:244 108 63 71 74;Centaur:422 99 424 64 75 95 276 259 53 79 198,259 123,20 75 10,424 445 749
+Cefeusz:529 261 89 540 521 255 481 287 213 217 89,217 287;Wieloryb:275 734 576 559 710 93 275 487 771 357 279 51 303 272 314 357;Kameleon:474 496 766 547 735 496;Cyrkiel:482 207 638
+Gołąb:401 194 105 411,194 440;Warkocz Bereniki:580 541 588;Korona Południowa:729 542 497 492 669 717 768 685;Korona Północna:510 331 67 387 675 511 742;Kruk:463 180 100 163 107 180
+Puchar:706 726 304 488 630 751 477 711 758,304 477;Krzyż Południa:18 129,12 24;Łabędź:212 91 70 147 360 382,19 70 418 184;Delfin:467 326 368 757 619 326;Złota Ryba:555 231 361 585 689 361 712 231
+Smok:353 72 130 731 353 188 532 204 119 457 230 333 402 389,532 299,188 395;Źrebię:428 633 707
+Erydan:126 458 432 472 165 620 290 351 419 548 634 489 343 556 533 388 446 300 519 670 557 151 498 549 305 341 8;Piec:383 626 703;Bliźnięta:233 148 186 613 23 16 478 286 459 43 246,286 309
+Żuraw:499 284 58 502 30 58,447 723 635 176;Herkules:358 127 133 278 523 425 543 680,133 429,278 201,412 516 201 429 197 265 344 396,128 127;Zegar:403 765 763 761 756 743
+Hydra:250 589 577 627 512 250 190 420 423 48 500 318 394 191 297 569 169 221 615;Wąż Wodny:134 224 503 490 704 146;Indianin:193 653 334 610 604 193
+Jaszczurka:616 362 586 665 657 647 586 666 616,657 648 513;Lew:21 277 50 96 62 242 21,50 268 416 167;Mały Lew:643 714 379 524 643 662;Zając:698 347 301 98 228 209 132 311 363,597 228 570
+Waga:222 124 102 426 315 332,124 426;Wilk:448 694 307 214 110 78 260 560 249 131 264 534,214 131;Ryś:622 590 681 550 441 390 199;Lutnia:587 676 4 587 535 223 291 587;Góra Stołowa:752 759 767 764
+Mikroskop:737 755 725 713 699 737;Jednorożec:436 598 517 364 454,517 639 605 636 695;Mucha:325 479 113 182 319 397 113;Węgielnica:716 631 460 690 716;Oktant:579 508 354 579
+Wężownik:239 359 125 59 210 391 118 215 94 86,210 94 571 536 640 671,125 86 226 565;Orion:617 606 687 628 504 9 26 688,637 348 336 208 591 688 480 691 727,6 245 73 26 252 9 31 56,31 29 73
+Paw:45 266 302 537 592 582 320 461 449 266 530;Pegaz:566 161 87 54 137 92 525 262 292 82,92 87 288 450 369 514
+Perseusz:398 140 453 156 370 177 581 34 159 371 433 475 380 60 682 236 705 770 60,551 505 442 177,475 493 462;Feniks:84 235 257 434 437 235 417 84;Malarz:218 649 404
+Ryby:700 654 718 700 696 323 558 392 683 629 730 762 561 623 468 509 562 747 345 738 644 739 509,345 641;Ryba Południowa:522 17 526 632 572 650 593 744 650 522
+Rufa:202 115 692 384 243 527 138 65 32,243 611 438 692;Kompas:65 451 337 464;Sieć:241 624 668 399 241;Strzała:607 338 289,608 338
+Strzelec:189 35 116 136 400,443 444 101 205 136,506 600 708 677 745 732 52 205 116 168 35 101 240 52 365 152 736 430 658,365 293 733 52;Skorpion:155 76 97,76 157 15 135 77 175 324 238 40 170 83 25
+Rzeźbiarz:578 678 614 601;Tarcza:405 538 709 701 405;Wąż (głowa):328 655 491 406 328 385 103 349 118;Wąż (ogon):86 298 239 722 216 686;Sekstans:642 750 760 753
+Byk:166 13 256 329 372 296 27,329 258 355 427,355 321 573;Teleskop:659 283 494;Trójkąt:263 172 469 263;Trójkąt Południowy:42 139 149 42;Tukan:150 455 599 544 645 656 150
+Wielka Niedźwiedzica/Wielki Wóz:237 36 80 85 237 33 69 38,85 342 281 381,342 173 187,173 270,36 330 247 377 80,80 667 203 195,308 203;Mała Niedźwiedzica/Mały Wóz:574 740 174 57 574 531 594 46
+Żagiel:44 90 294 112 407 316 68 32;Panna:473 312 421 121 602 14 483 414,144 254 121,602 251 545 356;Ryba Latająca:456 373 595 452 378 595 456;Lis:720 625 672 697 651`;
+  let katalog = null;
+  function gwiazdozbiory() {
+    if (katalog) return katalog;
+    const gwiazdy = GWIAZDY.trim().split(/[;\n]/).map(w => {
+      const [ra, de, jasnosc, ...nazwa] = w.split(" ");
+      return { v: wektor(de / 100, ra / 100), jasnosc: jasnosc / 10, nazwa: nazwa.join(" ") };
+    });
+    const zbiory = GWIAZDOZBIORY.trim().split(/[;\n]/).map((w, nr) => {
+      const [opis, linie] = w.split(":"), [nazwa, dopisek = ""] = opis.split("/");
+      const lamane = linie.split(",").map(l => l.split(" ").map(Number)), numery = new Set(lamane.flat());
+      const suma = [0, 1, 2].map(k => [...numery].reduce((s, i) => s + gwiazdy[i].v[k], 0)), dl = Math.hypot(...suma);
+      return { nr, nazwa, dopisek, numery, odcinki: lamane.flatMap(l => l.slice(1).map((b, i) => [l[i], b])), srodek: suma.map(x => x / dl) };
+    });
+    return katalog = { gwiazdy, zbiory };
+  }
+
+  /**
+   * Gwiazdy i środki gwiazdozbiorów na niebie w podanym miejscu i chwili, jako wektory [wschód, północ, góra].
+   * Oś Ziemi przesunęła układ z 2000 roku już o 0,37° (precesja, wzory IAU 1976).
+   */
+  function gwiazdyNaNiebie(miejsce, data) {
+    const n = dniOdJ2000(data), T = n / 36525, S = RAD / 3600, f = miejsce.lat * RAD, sf = Math.sin(f), cf = Math.cos(f);
+    const dz = (2306.2181 * T + 0.30188 * T * T) * S, zz = (2306.2181 * T + 1.09468 * T * T) * S, t = (2004.3109 * T - 0.42665 * T * T) * S;
+    const czas = (280.46062 + 360.98564737 * n + miejsce.lon) * RAD - zz, cc = Math.cos(czas), sc = Math.sin(czas);
+    const cd = Math.cos(dz), sd = Math.sin(dz), ct = Math.cos(t), st = Math.sin(t);
+    const obroc = ([x, y, z]) => {
+      const x1 = x * cd - y * sd, y1 = y * cd + x * sd, x2 = x1 * ct - z * st, z2 = x1 * st + z * ct;
+      const ku = x2 * cc + y1 * sc, wsch = y1 * cc - x2 * sc; // ku: składowa w stronę południka
+      return [wsch, cf * z2 - sf * ku, sf * z2 + cf * ku];
+    };
+    const { gwiazdy, zbiory } = gwiazdozbiory();
+    return {
+      gwiazdy: gwiazdy.map(g => {
+        const v = obroc(g.v);
+        if (v[2] < -0.02) return v;
+        const w = Math.asin(Math.min(1, v[2])) / RAD, w2 = (w + zalamanie(w)) * RAD, r = Math.cos(w2) / (Math.hypot(v[0], v[1]) || 1);
+        return [v[0] * r, v[1] * r, Math.sin(w2)];
+      }),
+      srodki: zbiory.map(z => obroc(z.srodek))
+    };
   }
 
   /* ---- Północ magnetyczna a geograficzna: World Magnetic Model 2025 (NOAA/BGS) ----
@@ -1681,11 +1826,12 @@ r|Suwałki|PL|polski biegun zimna`;
 
   // Safari nie podaje kąta widzenia. To szacunek dla krótszego boku obrazu, czyli szerokości w pionie.
   const KAT_KAMERY = 40;
+  const KAT_NIEBA = 75; // widok nieba bez kamery: szerzej, żeby zmieścił się cały gwiazdozbiór
 
   /** Ogniskowa w punktach ekranu dla obrazu wypełniającego ramkę (object-fit: cover). */
-  function ogniskowa(obrazSzer, obrazWys, ramkaSzer, ramkaWys, zblizenie) {
+  function ogniskowa(obrazSzer, obrazWys, ramkaSzer, ramkaWys, zblizenie, kat = KAT_KAMERY) {
     const skala = Math.max(ramkaSzer / obrazSzer, ramkaWys / obrazWys);
-    return zblizenie * skala * Math.min(obrazSzer, obrazWys) / 2 / Math.tan(KAT_KAMERY / 2 * RAD);
+    return zblizenie * skala * Math.min(obrazSzer, obrazWys) / 2 / Math.tan(kat / 2 * RAD);
   }
 
   /** Miejsce na obrazie punktu w podanym azymucie i na podanej wysokości; null, gdy jest za plecami. */
@@ -1695,6 +1841,48 @@ r|Suwałki|PL|polski biegun zimna`;
     const prawo = Math.cos(h) * Math.sin(d), gora = Math.sin(h) * Math.cos(e) - Math.cos(h) * Math.cos(d) * Math.sin(e);
     if (przod < 0.01) return null;
     return { x: f * (prawo * Math.cos(r) - gora * Math.sin(r)) / przod, y: f * (gora * Math.cos(r) + prawo * Math.sin(r)) / przod };
+  }
+  /** To samo dla wielu wektorów [wschód, północ, góra]: kąty kamery liczymy raz. Null także daleko z boku, gdzie obraz się rozjeżdża. */
+  function rzut(u, f) {
+    const k = u.kierunek * RAD, e = u.wzniesienie * RAD, r = u.obrot * RAD, sk = Math.sin(k), ck = Math.cos(k), se = Math.sin(e), ce = Math.cos(e), sr = Math.sin(r), cr = Math.cos(r);
+    return ([w, p, g]) => {
+      const przod = (w * sk + p * ck) * ce + g * se, prawo = w * ck - p * sk, gora = g * ce - (w * sk + p * ck) * se;
+      return przod < 0.1 ? null : { x: f * (prawo * cr - gora * sr) / przod, y: f * (gora * cr + prawo * sr) / przod };
+    };
+  }
+
+  /**
+   * Gwiazdozbiory w kadrze: odcinki nad horyzontem [x1, y1, x2, y2] i odległość linii od środka obrazu.
+   * niebo: wynik gwiazdyNaNiebie, punkty: te same gwiazdy po rzucie.
+   */
+  function gwiazdozbioryWKadrze(niebo, punkty, naEkran, szer, wys) {
+    const wynik = [];
+    for (const { nr, odcinki } of gwiazdozbiory().zbiory) {
+      const wKadrze = [];
+      let d = Infinity;
+      for (const [i, j] of odcinki) {
+        let a = punkty[i], b = punkty[j];
+        const va = niebo.gwiazdy[i], vb = niebo.gwiazdy[j];
+        if (!a || !b || (va[2] <= 0 && vb[2] <= 0)) continue;
+        if (va[2] < 0 || vb[2] < 0) { // linia kończy się na horyzoncie
+          const t = va[2] / (va[2] - vb[2]), c = naEkran(va.map((x, k) => x + (vb[k] - x) * t));
+          if (va[2] < 0) a = c; else b = c;
+          if (!c) continue;
+        }
+        if (Math.max(a.x, b.x) < -szer / 2 || Math.min(a.x, b.x) > szer / 2 || Math.max(a.y, b.y) < -wys / 2 || Math.min(a.y, b.y) > wys / 2) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / (dx * dx + dy * dy || 1)));
+        d = Math.min(d, Math.hypot(a.x + t * dx, a.y + t * dy));
+        wKadrze.push([a.x, a.y, b.x, b.y]);
+      }
+      if (wKadrze.length) wynik.push({ nr, d, odcinki: wKadrze });
+    }
+    return wynik;
+  }
+  /** Najbliższy krzyżyka; poprzedni zostaje, dopóki inny nie jest bliżej o więcej niż luz (10 punktów, przy powiększeniu 1,5°). */
+  function wybierzGwiazdozbior(lista, poprzedni, f) {
+    if (!lista.length) return null;
+    const luz = Math.max(10, 1.5 * RAD * f), naj = lista.reduce((a, b) => b.d < a.d ? b : a), stary = lista.find(z => z.nr === poprzedni);
+    return stary && stary.d <= naj.d + luz ? stary.nr : naj.nr;
   }
   const naHoryzoncie = (az, u, f) => naObrazie(az, 0, u, f);
 
@@ -2109,6 +2297,22 @@ r|Suwałki|PL|polski biegun zimna`;
       w.push({ opis: `${c.nazwa}: miejsce na niebie`, ok: Math.abs(roznica(c.azymut, az)) < 0.15 && Math.abs(c.wysokosc - wys) < 0.15, szczegoly: `${c.azymut.toFixed(2)}° i ${c.wysokosc.toFixed(2)}°, ma być ${az}° i ${wys}°` });
     }
     w.push({ opis: "Planety: po wschodzie Słońca jest za jasno, w nocy nie", ok: ranek.filter(c => c.planeta && !c.slaba).every(c => c.zaJasno) && !noc.some(c => c.zaJasno), szczegoly: "26 i 27.12.2026" });
+    // Gwiazdy: wzorzec z astronomy-engine, z precesją i załamaniem światła.
+    const kat = gwiazdozbiory(), RIO2 = { lat: -22.91, lon: -43.18 };
+    for (const [nazwa, m, d, az, wys] of [["Syriusz", WAW, "2026-12-26T22:00Z", 164.55, 19.82], ["Gwiazda Polarna", WAW, "2026-12-26T22:00Z", 359.35, 52.72], ["Wega", WAW, "2046-06-26T22:00Z", 139.94, 73.68], ["Akruks", RIO2, "2027-05-04T01:30Z", 189.47, 48.59]]) {
+      const v = gwiazdyNaNiebie(m, new Date(d)).gwiazdy[kat.gwiazdy.findIndex(g => g.nazwa === nazwa)], a = norm360(Math.atan2(v[0], v[1]) / RAD), h = Math.asin(v[2]) / RAD;
+      w.push({ opis: `${nazwa}: miejsce na niebie`, ok: Math.abs(roznica(a, az)) < 0.03 && Math.abs(h - wys) < 0.03, szczegoly: `${a.toFixed(2)}° i ${h.toFixed(2)}°, ma być ${az}° i ${wys}°` });
+    }
+    const uG = { kierunek: 150, wzniesienie: 60, obrot: 25 }, zAz = (a, h) => [Math.sin(a * RAD) * Math.cos(h * RAD), Math.cos(a * RAD) * Math.cos(h * RAD), Math.sin(h * RAD)];
+    w.push({ opis: "Rzut gwiazd zgadza się z miejscem planet na obrazie, także przy zadartym telefonie", ok: [[150, 60], [170, 45], [100, 70], [330, 85]].every(([a, h]) => { const p = rzut(uG, 300)(zAz(a, h)), q = naObrazie(a, h, uG, 300); return Math.hypot(p.x - q.x, p.y - q.y) < 0.01; }) && rzut(uG, 300)(zAz(330, 0)) === null, szczegoly: "4 punkty" });
+    w.push({ opis: "Gwiazdozbiory: 88, Wąż w dwóch częściach, każdy z polską nazwą i linią; gwiazdy od najjaśniejszej", ok: kat.zbiory.length === 89 && new Set(kat.zbiory.map(z => z.nazwa)).size === 89 && kat.zbiory.every(z => z.nazwa && z.odcinki.length && z.odcinki.every(o => o.every(i => kat.gwiazdy[i]))) && kat.gwiazdy.every((g, i) => Number.isFinite(g.jasnosc) && Math.abs(Math.hypot(...g.v) - 1) < 1e-9 && (!i || g.jasnosc >= kat.gwiazdy[i - 1].jasnosc)), szczegoly: `${kat.gwiazdy.length} gwiazd` });
+    // Każdy gwiazdozbiór ma na swojej linii miejsce, w którym wygrywa bez względu na to, który był wyróżniony wcześniej.
+    const doWyboru = f => kat.zbiory.filter(z => z.odcinki.some(([i, j]) => [0, 0.25, 0.5, 0.75, 1].some(t => {
+      const [x, y, h] = kat.gwiazdy[i].v.map((a, k) => a * (1 - t) + kat.gwiazdy[j].v[k] * t), r = rzut({ kierunek: Math.atan2(x, y) / RAD, wzniesienie: Math.atan2(h, Math.hypot(x, y)) / RAD, obrot: 0 }, f);
+      const l = gwiazdozbioryWKadrze({ gwiazdy: kat.gwiazdy.map(() => [0, 0, 1]) }, kat.gwiazdy.map(g => r(g.v)), r, 335, 240);
+      return l.every(p => wybierzGwiazdozbior(l, p.nr, f) === z.nr);
+    }))).length;
+    w.push({ opis: "Każdy gwiazdozbiór da się wyróżnić z każdej strony, z kamerą i bez", ok: doWyboru(218) === 89 && doWyboru(460) === 89, szczegoly: `${doWyboru(218)} i ${doWyboru(460)} z 89` });
     // Wschody i zachody: wzorzec z astronomy-engine.
     const zdarzenie = (id, co, m, d) => (najblizszeZdarzenia(id, m, new Date(d)).find(x => x.co === co) || { czas: NaN }).czas;
     const minuty = (opis, jest, ma) => blisko(opis, (jest - Date.parse(ma)) / 60000, 0, 1.5, " min");
@@ -2171,7 +2375,7 @@ r|Suwałki|PL|polski biegun zimna`;
     return w;
   }
 
-  return { KAT_KAMERY, ogniskowa, naObrazie, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, ksiezyc, naNiebie, najblizszeZdarzenia, drogaNaNiebie, kiedyWidac, SWIATLO_KM_S, deklinacja, rokDziesietny,
+  return { KAT_KAMERY, KAT_NIEBA, gwiazdozbiory, gwiazdyNaNiebie, rzut, gwiazdozbioryWKadrze, wybierzGwiazdozbior, ogniskowa, naObrazie, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, ksiezyc, naNiebie, najblizszeZdarzenia, drogaNaNiebie, kiedyWidac, SWIATLO_KM_S, deklinacja, rokDziesietny,
     miastaZMiejsca, miastaTutaj, wybierzMiasta, wybierzGlowne, polSzerokosciKm, nastepneMiasto, sredniKierunek, nowyStabilizator, testy };
 })();
 </script>
@@ -2242,6 +2446,7 @@ r|Suwałki|PL|polski biegun zimna`;
   function bladStartu(tekst) {
     clearTimeout(zegarCzujnikow);
     clearInterval(zegarEkranu);
+    gwiazdy = false;
     wylaczKamere();
     removeEventListener("deviceorientation", odczyt);
     if (obserwacja !== null) { navigator.geolocation.clearWatch(obserwacja); obserwacja = null; }
@@ -2319,21 +2524,38 @@ r|Suwałki|PL|polski biegun zimna`;
 
   /* ---- Kamera: tylko podgląd, bez nagrywania, zapisu i odczytu obrazu ---- */
   let strumien = null, probaKamery = 0, zegarKamery = 0;
+  let gwiazdy = false; // włączony przycisk „Gwiazdy”: z kamerą na jej obrazie, bez niej na ciemnym tle
+  /** Czy jest obraz z krzyżykiem: z kamery albo samo niebo. */
+  const jestWidok = () => !!strumien || gwiazdy;
+  function pokazWidok() {
+    const w = jestWidok();
+    el("wizjer").hidden = el("zblizenie").hidden = !w;
+    el("obraz").hidden = !strumien;
+    el("ekranKompas").classList.toggle("zKamera", w);
+    el("gwiazdy").setAttribute("aria-pressed", gwiazdy);
+    ustaw("kamera", strumien ? "Wyłącz kamerę" : w ? "Włącz kamerę" : "Włącz kamerę z celownikiem");
+    cancelAnimationFrame(klatkaObrazu);
+    podpisObrazu = ""; naEkranie = new Set();
+    if (w) return rysujNaObrazie();
+    wybraneCialo = null; wKadrze = null; cialaWidoczne = new Set();
+    if (zamrozone) zamrozone.obraz = null;
+    el("naObrazie").replaceChildren();
+    el("opisObrazu").hidden = true;
+  }
+  function przelaczGwiazdy() {
+    gwiazdy = !gwiazdy;
+    pokazWidok();
+    rysuj();
+  }
   function wylaczKamere(powod = "") {
     probaKamery++; // unieważnia pytanie o zgodę, na które jeszcze nie ma odpowiedzi
     clearTimeout(zegarKamery);
     if (strumien) for (const t of strumien.getTracks()) t.stop();
-    strumien = null; wybraneCialo = null;
-    if (zamrozone) zamrozone.obraz = null;
+    strumien = null;
     dopelnienie = new Set(); podpisUkladu = podpisTla = "";
-    cancelAnimationFrame(klatkaObrazu);
-    el("naObrazie").replaceChildren();
-    el("opisObrazu").hidden = true;
     el("obraz").srcObject = null;
-    el("wizjer").hidden = el("zblizenie").hidden = true;
-    el("ekranKompas").classList.remove("zKamera");
     el("kamera").disabled = false;
-    ustaw("kamera", "Włącz kamerę z celownikiem");
+    pokazWidok();
     ustaw("stanKamery", powod);
   }
 
@@ -2358,17 +2580,13 @@ r|Suwałki|PL|polski biegun zimna`;
     strumien = nowy;
     for (const t of nowy.getTracks()) t.addEventListener("ended", () => { if (strumien === nowy) wylaczKamere("iPhone wyłączył kamerę. Włącz ją ponownie."); });
     el("obraz").srcObject = nowy;
-    el("wizjer").hidden = el("zblizenie").hidden = false;
-    el("ekranKompas").classList.add("zKamera");
+    if (zamrozone) zamrozone.obraz = null; // zostało po niebie bez kamery
     el("kamera").disabled = false;
-    ustaw("kamera", "Wyłącz kamerę");
     ustaw("stanKamery", "");
     zegarKamery = setTimeout(() => { if (!el("obraz").videoWidth) wylaczKamere("Kamera jest włączona, ale nie daje obrazu. Spróbuj ponownie."); }, 5000);
     odtwarzaj(); // po zamrożeniu też: nowy obraz jest na żywo, a kreska pokazuje na nim zamrożony kierunek
-    cancelAnimationFrame(klatkaObrazu);
-    podpisObrazu = ""; naEkranie = new Set();
+    pokazWidok();
     rysuj();
-    rysujNaObrazie();
   }
   const odtwarzaj = () => el("obraz").play().catch(() => { /* brak obrazu zgłosi zegar kamery */ });
 
@@ -2445,11 +2663,12 @@ r|Suwałki|PL|polski biegun zimna`;
       ? "Kalibruję. Trzymaj telefon nieruchomo…"
       : stan.znaBlad ? "Połóż telefon płasko na sekundę. Kalibracja ze stołu jest zapamiętana, nie trzeba jej powtarzać."
       : "Połóż telefon płasko, ekranem do góry, na sekundę.";
-    if (strumien && cialaWidoczne.has("slonce")) return "Nie patrz prosto w Słońce, tylko na ekran, i nie celuj w nie długo.";
+    if (jestWidok() && cialaWidoczne.has("slonce")) return "Nie patrz prosto w Słońce, tylko na ekran, i nie celuj w nie długo.";
     if (opisDrogi()) return opisDrogi();
-    if (strumien && stan.wzniesienie > MAKS_WZNIESIENIE) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc i planety, bez miast.";
-    if (Math.abs(stan.wzniesienie) > 50) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
-    if (strumien && Math.abs(ustawienieKamery().obrot) > MAKS_OBROT) return "Trzymaj telefon pionowo, wtedy pokażę miasta na obrazie.";
+    if (gwiazdy && stan.wzniesienie < NAJNIZEJ) return "Podnieś telefon i wyceluj tylną kamerą w niebo.";
+    if (strumien && !gwiazdy && stan.wzniesienie > MAKS_WZNIESIENIE) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc i planety, bez miast.";
+    if (!gwiazdy && Math.abs(stan.wzniesienie) > 50) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
+    if (strumien && !gwiazdy && Math.abs(ustawienieKamery().obrot) > MAKS_OBROT) return "Trzymaj telefon pionowo, wtedy pokażę miasta na obrazie.";
     if (dokladnosc > 20 && !stan.dokladny) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
     if (stan.dokladny && stan.odKalibracjiMs > 600000) return "Od kalibracji minęło ponad 10 minut. Powtórz ją, jeśli wskazania się rozjechały.";
     if (!stan.dokladny && stan.odKalibracjiMs > 120000) return "Od kalibracji minęły ponad 2 minuty. Połóż telefon płasko na sekundę, żeby ją odświeżyć.";
@@ -2474,10 +2693,10 @@ r|Suwałki|PL|polski biegun zimna`;
     const teraz = performance.now(), odczytany = kierunekNaZywo(), zywy = odczytany && odczytany.stabilny;
     // Stabilizator może stać do 1,5° obok celu, więc przy celowniku zamrażamy średnią z surowych.
     if (!odczytany) historia = [];
-    else historia = [...historia.filter(h => teraz - h.czas < 1000), { czas: teraz, kierunek: strumien ? odczytany.surowy : zywy }];
+    else historia = [...historia.filter(h => teraz - h.czas < 1000), { czas: teraz, kierunek: jestWidok() ? odczytany.surowy : zywy }];
 
     let naWprost = zywy;
-    if (strumien && odczytany) naWprost = celownik.dodaj(O.sredniKierunek(historia.filter(h => teraz - h.czas < 500).map(h => h.kierunek)));
+    if (jestWidok() && odczytany) naWprost = celownik.dodaj(O.sredniKierunek(historia.filter(h => teraz - h.czas < 500).map(h => h.kierunek)));
     else celownik.zeruj();
     const kierunek = zamrozone ? O.norm360(zamrozone.baza + zamrozone.przesuniecie) : naWprost;
     const poprzednie = pokazane.nrGlownego;
@@ -2488,8 +2707,9 @@ r|Suwałki|PL|polski biegun zimna`;
     const jest = kierunek !== null, pelny = jest && miasta !== null;
     const dokl = zamrozone ? zamrozone.dokladnosc : dokladnosc;
     ustaw("wskazowka", !zamrozone ? wskazowka() : opisDrogi() ? opisDrogi()
+      : gwiazdy && !zamrozone.obraz ? "Kierunek zamrożony, a niebo na żywo."
       : strumien && !zamrozone.obraz ? "Kierunek zamrożony, a obraz na żywo. Pomarańczowa kreska pokazuje zamrożony kierunek."
-      : (strumien ? "Zamrożone razem z obrazem. " : "Zamrożone. ") + "Możesz opuścić telefon i przesuwać kierunek.");
+      : (jestWidok() ? "Zamrożone razem z obrazem. " : "Zamrożone. ") + "Możesz opuścić telefon i przesuwać kierunek.");
     ustaw("dokladnosc", dokl >= 0 ? `dokładność kompasu ±${Math.round(dokl)}°` : "");
     ustaw("polnoc", deklinacja === null
       ? "Bez lokalizacji kierunek jest liczony od północy magnetycznej."
@@ -2549,7 +2769,7 @@ r|Suwałki|PL|polski biegun zimna`;
   const kraj = kod => nazwyKrajow ? nazwyKrajow.of(kod) : "";
 
   function polozenie(m) {
-    if (strumien && !zamrozone) {
+    if (jestWidok() && !zamrozone) {
       // Ten sam kierunek co na obrazie, inaczej tekst wskazywałby czasem przeciwną stronę niż punkt.
       // Co 0,5°, bo ręka drży; dokładnie jest po zamrożeniu.
       const u = ustawienieKamery(), d = u ? Math.round(O.roznica(m.azymut, u.kierunek) * 2) / 2 : 0;
@@ -2636,7 +2856,7 @@ r|Suwałki|PL|polski biegun zimna`;
       const baza = O.sredniKierunek((przed.length ? przed : historia).map(h => h.kierunek));
       zamrozone = { baza, przesuniecie: 0, srodekSuwaka: 0, dokladnosc, obraz: null, wybrane: { nr: pokazane.nrGlownego, przesuniecie: 0 } };
       // Podpisy muszą pasować do zatrzymanej klatki, a ta jest z teraz, nie sprzed stuknięcia.
-      if (strumien) zamrozone.obraz = ustawienieKamery();
+      if (jestWidok()) zamrozone.obraz = ustawienieKamery();
       el("obraz").pause(); // obraz na żywo pod zamrożonym kierunkiem wprowadzałby w błąd
       el("suwak").value = 0;
       ustaw("wynikKalibracji", "");
@@ -2793,14 +3013,15 @@ r|Suwałki|PL|polski biegun zimna`;
 
   /* Słońce, Księżyc i planety: liczone najwyżej raz na sekundę, bo niebo przesuwa się o 1° na 4 minuty. */
   const KOLKO = 12, KOLKO_PLANETY = 8, KROPKA = 3.5, NAJNIZEJ = -30; // niżej kierunek wyznacza już górna krawędź telefonu, a nie kamera
-  let niebo = { podpis: "", ciala: [] };
-  function cialaNaNiebie() {
+  let niebo = { podpis: "", ciala: [], gwiazdy: null };
+  function odswiezNiebo() {
     // Przy zatrzymanym obrazie liczy się chwila zatrzymania.
     const czas = zamrozone && zamrozone.obraz ? zamrozone.obraz.czas : Date.now();
     const podpis = [Math.floor(czas / 1000), miejsce.lat, miejsce.lon].join();
-    if (podpis !== niebo.podpis) niebo = { podpis, ciala: O.naNiebie(miejsce, new Date(czas)) };
-    return niebo.ciala;
+    if (podpis !== niebo.podpis) niebo = { podpis, czas, ciala: O.naNiebie(miejsce, new Date(czas)), gwiazdy: null };
+    return niebo;
   }
+  const cialaNaNiebie = () => odswiezNiebo().ciala;
   function cialaWKadrze(u, f, szer, wys) {
     if (u.wzniesienie < NAJNIZEJ) return [];
     return cialaNaNiebie().filter(c => c.wzeszlo).map(c => ({ ...c, p: O.naObrazie(c.azymut, c.wysokosc, u, f) }))
@@ -2846,15 +3067,85 @@ r|Suwałki|PL|polski biegun zimna`;
   }
   /** Co zrobić, żeby zobaczyć wybrane ciało; pusto, gdy nic nie jest wybrane. */
   function opisDrogi() {
-    const u = wybraneCialo && strumien && miejsce && ((zamrozone && zamrozone.obraz) || ustawienieKamery());
+    const u = wybraneCialo && jestWidok() && miejsce && ((zamrozone && zamrozone.obraz) || ustawienieKamery());
     if (!u) return "";
-    const WROC = "Stuknij obraz, żeby wrócić do miast.", c = cialaNaNiebie().find(c => c.id === wybraneCialo), d = drogaWybranego();
+    const WROC = `Stuknij obraz, żeby ${gwiazdy ? "schować drogę" : "wrócić do miast"}.`, c = cialaNaNiebie().find(c => c.id === wybraneCialo), d = drogaWybranego();
     if (!c.wzeszlo && !d.length) return `${c.nazwa} przez dobę nie wschodzi. ${WROC}`;
     if (cialaWidoczne.has(c.id)) return WROC;
     const cel = c.wzeszlo ? c : d[0], wBok = Math.round(O.roznica(cel.azymut, u.kierunek)), wGore = Math.round(cel.wysokosc - u.wzniesienie);
     const gdzie = [Math.abs(wBok) > 2 && `${Math.abs(wBok)}° ${strona(wBok)}`, Math.abs(wGore) > 2 && `${Math.abs(wGore)}° ${wGore > 0 ? "wyżej" : "niżej"}`].filter(Boolean).join(", ") || "na wprost";
     return `${c.nazwa}${c.wzeszlo ? "" : `, wschód ${godzina.format(Math.round(d[0].czas / 60000) * 60000)}`}: ${gdzie}. ${WROC}`;
   }
+  /** Horyzont jest prostą, więc wystarczą dwa jego punkty. */
+  function horyzont(u, f, szer, wys) {
+    const h = [-60, -30, 0, 30, 60].map(d => O.naHoryzoncie(u.kierunek + d, u, f)).filter(Boolean), a = h[0], b = h.at(-1);
+    return h.length > 1 ? [svg("line", { x1: szer / 2 + a.x, y1: wys / 2 - a.y, x2: szer / 2 + b.x, y2: wys / 2 - b.y, class: "horyzont" })] : [];
+  }
+
+  /* Gwiazdy i gwiazdozbiory zamiast miast. */
+  const GRUBOSCI = [[0.5, 6], [1.5, 5], [2.5, 4], [3.5, 2.8], [99, 2]]; // jasność do, średnica kropki
+  const ZAWSZE = new Set(["Gwiazda Polarna", "Plejady"]);
+  let wyrozniony = null, miejscaNapisow = new Map(); // napis -> numer miejsca z poprzedniej klatki, żeby nie skakał
+  function rysujGwiazdy(u, f, szer, wys, zajete) {
+    if (u.wzniesienie < NAJNIZEJ) { wyrozniony = null; return []; }
+    const n = odswiezNiebo(), { gwiazdy: spis, zbiory } = O.gwiazdozbiory(), naEkran = O.rzut(u, f);
+    n.gwiazdy ??= O.gwiazdyNaNiebie(miejsce, new Date(n.czas));
+    const punkty = n.gwiazdy.gwiazdy.map(naEkran), X = p => szer / 2 + p.x, Y = p => wys / 2 - p.y;
+    const wKadrze = O.gwiazdozbioryWKadrze(n.gwiazdy, punkty, naEkran, szer, wys);
+    wyrozniony = O.wybierzGwiazdozbior(wKadrze, wyrozniony, f);
+    const linie = l => l.flatMap(z => z.odcinki).map(o => `M${(szer / 2 + o[0]).toFixed(1)} ${(wys / 2 - o[1]).toFixed(1)}L${(szer / 2 + o[2]).toFixed(1)} ${(wys / 2 - o[3]).toFixed(1)}`).join("");
+    const warstwy = horyzont(u, f, szer, wys);
+    for (const [klasa, l] of [["linie", wKadrze.filter(z => z.nr !== wyrozniony)], ["linie wyrozniony", wKadrze.filter(z => z.nr === wyrozniony)]]) if (l.length) warstwy.push(svg("path", { d: linie(l), class: klasa }));
+
+    const kropki = GRUBOSCI.map(() => ""), widoczne = [];
+    punkty.forEach((p, i) => {
+      if (!p || n.gwiazdy.gwiazdy[i][2] < 0 || Math.abs(p.x) > szer / 2 + 3 || Math.abs(p.y) > wys / 2 + 3) return;
+      kropki[GRUBOSCI.findIndex(([do_]) => spis[i].jasnosc <= do_)] += `M${X(p).toFixed(1)} ${Y(p).toFixed(1)}h0`;
+      widoczne.push(i);
+      if (spis[i].jasnosc <= 2.5) zajete.push([X(p) - 3, X(p) + 3, Y(p) - 3, Y(p) + 3]);
+    });
+    for (const [klasa, wiecej] of [["gwiazdy cien", 2], ["gwiazdy", 0]]) kropki.forEach((d, k) => { if (d) warstwy.push(svg("path", { d, class: klasa, "stroke-width": GRUBOSCI[k][1] + wiecej })); });
+
+    // Napisy: pierwsze wolne miejsce, ale najpierw to z poprzedniej klatki. Nowy napis potrzebuje kilku punktów zapasu,
+    // żeby na granicy miejsca nie migał od drżenia ręki.
+    const krzyzyk = r => [szer / 2 - r, szer / 2 + r, wys / 2 - r, wys / 2 + r];
+    const nrKrzyzyka = zajete.push(krzyzyk(14)) - 1;
+    const nowe = new Map();
+    const napis = (klucz, x, y, tekst, rozmiar, klasa, miejsca) => {
+      const pol = szerokoscNapisu(tekst) * rozmiar / 24, stare = miejscaNapisow.get(klucz);
+      const nr = [...(stare === undefined ? [] : [stare]), ...miejsca(pol).keys()].find(i => {
+        const [dx, dy] = miejsca(pol)[i], luz = i === stare ? 0 : 4;
+        const r = [x + dx - pol - luz, x + dx + pol + luz, y + dy - rozmiar * 0.6 - luz, y + dy + rozmiar * 0.6 + luz];
+        return r[0] >= 1 && r[1] <= szer - 1 && r[2] >= 1 && r[3] <= wys - 42 && !zajete.some(z => nachodzi(r, z));
+      });
+      if (nr === undefined) return;
+      const [dx, dy] = miejsca(pol)[nr], tx = x + dx, ty = y + dy;
+      nowe.set(klucz, nr);
+      zajete.push([tx - pol, tx + pol, ty - rozmiar * 0.6, ty + rozmiar * 0.6]);
+      warstwy.push(svg("text", { x: tx.toFixed(1), y: (ty + rozmiar * 0.35).toFixed(1), class: klasa }, tekst));
+    };
+    const wPionie = () => [0, -18, 18, -36, 36, -54, 54, -72, 72].map(dy => [0, dy]);
+    const srodek = nr => { const v = n.gwiazdy.srodki[nr], p = naEkran(v); return p && { x: X(p), y: Y(p), nad: v[2] > 0 }; };
+    if (wyrozniony !== null) {
+      // Nazwa dużego gwiazdozbioru zostaje w kadrze, nawet gdy jego środek jest poza nim.
+      const { nazwa, dopisek } = zbiory[wyrozniony], tekst = dopisek ? `${nazwa} · ${dopisek}` : nazwa, pol = szerokoscNapisu(tekst) * 14 / 24 + 6;
+      const o = wKadrze.find(z => z.nr === wyrozniony).odcinki[0], s = srodek(wyrozniony) || { x: szer / 2 + o[0], y: wys / 2 - o[1] };
+      napis("z" + wyrozniony, Math.max(pol, Math.min(szer - pol, s.x)), Math.max(16, Math.min(wys - 56, s.y)), tekst, 14, "nazwaNieba zbior wyrozniony", wPionie);
+    }
+    for (const { nr } of wKadrze) {
+      const s = nr !== wyrozniony && srodek(nr);
+      if (s && s.nad) napis("z" + nr, s.x, s.y, zbiory[nr].nazwa, 12, "nazwaNieba zbior", wPionie);
+    }
+    zajete[nrKrzyzyka] = krzyzyk(3); // gwiazda pod krzyżykiem też ma mieć nazwę
+    for (const i of widoczne) {
+      const { nazwa, jasnosc } = spis[i];
+      if (nazwa && (jasnosc <= 1.5 || ZAWSZE.has(nazwa) || (wyrozniony !== null && zbiory[wyrozniony].numery.has(i))))
+        napis("g" + i, X(punkty[i]), Y(punkty[i]), nazwa, 11, "nazwaNieba", pol => [[pol + 8, 0], [-pol - 8, 0], [0, 14], [0, -14]]);
+    }
+    miejscaNapisow = nowe;
+    return warstwy;
+  }
+
   function rysujDroge(u, f, szer, wys, zajete) {
     const X = p => szer / 2 + p.x, Y = p => wys / 2 - p.y, ZAPAS = 60, warstwy = [];
     const wPoblizu = p => p && Math.abs(p.x) < szer / 2 + ZAPAS && Math.abs(p.y) < wys / 2 + ZAPAS;
@@ -2875,8 +3166,7 @@ r|Suwałki|PL|polski biegun zimna`;
         return g.append(svg("text", { x: x.toFixed(1), y: y.toFixed(1) }, tekst));
       }
     };
-    const h = [-60, -30, 0, 30, 60].map(d => O.naHoryzoncie(u.kierunek + d, u, f)).filter(Boolean);
-    if (h.length > 1) warstwy.push(svg("line", { x1: X(h[0]), y1: Y(h[0]), x2: X(h.at(-1)), y2: Y(h.at(-1)), class: "horyzont" }));
+    if (!gwiazdy) warstwy.push(...horyzont(u, f, szer, wys));
 
     const punkty = drogaWybranego().map(p => ({ ...p, p: O.naObrazie(p.azymut, p.wysokosc, u, f) }));
     const g = svg("g", { class: "droga" }), d = linia(punkty.map(p => p.p));
@@ -2971,11 +3261,11 @@ r|Suwałki|PL|polski biegun zimna`;
     klatkaObrazu = requestAnimationFrame(rysujNaObrazie);
     const obraz = el("obraz"), szer = el("wizjer").clientWidth, wys = el("wizjer").clientHeight;
     const u = (zamrozone && zamrozone.obraz) || ustawienieKamery();
-    const jestObraz = u && miasta && obraz.videoWidth > 0;
-    const f = jestObraz && O.ogniskowa(obraz.videoWidth, obraz.videoHeight, szer, wys, el("wizjer").classList.contains("blisko") ? 3 : 1);
+    const jestObraz = u && miasta && (strumien ? obraz.videoWidth > 0 : gwiazdy), zblizenie = el("wizjer").classList.contains("blisko") ? 3 : 1;
+    const f = jestObraz && (strumien ? O.ogniskowa(obraz.videoWidth, obraz.videoHeight, szer, wys, zblizenie) : O.ogniskowa(1080, 1920, szer, wys, zblizenie, O.KAT_NIEBA));
     const ciala = jestObraz ? cialaWKadrze(u, f, szer, wys) : [], X = x => szer / 2 + x, Y = y => wys / 2 - y;
     cialaWidoczne = new Set(ciala.map(c => c.id));
-    if (!jestObraz || wybraneCialo || Math.abs(u.wzniesienie) > MAKS_WZNIESIENIE || Math.abs(u.obrot) > MAKS_OBROT) {
+    if (!jestObraz || gwiazdy || wybraneCialo || Math.abs(u.wzniesienie) > MAKS_WZNIESIENIE || Math.abs(u.obrot) > MAKS_OBROT) {
       // Miast nie ma: wysoko nie mają sensu, a przy wybranym ciele zasłaniałyby jego drogę.
       wKadrze = null; naEkranie = new Set();
       const podpis = !jestObraz ? "" : [wybraneCialo, u.kierunek.toFixed(2), u.wzniesienie.toFixed(1), u.obrot.toFixed(1), f.toFixed(1), szer, wys, niebo.podpis].join();
@@ -2984,7 +3274,8 @@ r|Suwałki|PL|polski biegun zimna`;
       if (!jestObraz) return el("naObrazie").replaceChildren();
       const { g, zajete } = rysujCiala(ciala, szer, wys);
       const tlo = wybraneCialo && u.wzniesienie > NAJNIZEJ ? rysujDroge(u, f, szer, wys, zajete) : [];
-      return el("naObrazie").replaceChildren(...tlo, ...g);
+      const gwiazdyTla = gwiazdy ? rysujGwiazdy(u, f, szer, wys, zajete) : [];
+      return el("naObrazie").replaceChildren(...gwiazdyTla, ...tlo, ...g);
     }
     // Wiersz tuż pod krzyżykiem jest zarezerwowany dla głównego miasta, które nie ma stałego miejsca.
     const rzedy = wiersze(wys), rezerwa = rzedy.splice(rzedy.findIndex(y => y > wys / 2), 1)[0];
@@ -3243,6 +3534,7 @@ r|Suwałki|PL|polski biegun zimna`;
   el("start").addEventListener("click", start);
   el("kamera").addEventListener("click", () => strumien ? wylaczKamere() : wlaczKamere());
   el("zblizenie").addEventListener("click", () => el("zblizenie").setAttribute("aria-pressed", el("wizjer").classList.toggle("blisko")));
+  el("gwiazdy").addEventListener("click", przelaczGwiazdy);
   el("ponowMiejsce").addEventListener("click", sledzMiejsce);
   el("przyciskiKorekty").addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -3276,7 +3568,7 @@ r|Suwałki|PL|polski biegun zimna`;
     wybierzCialo(b.dataset.cialo);
     if (!wybraneCialo) return;
     scrollTo(0, 0); // droga jest na obrazie
-    if (!strumien && !el("kamera").disabled) wlaczKamere();
+    if (!jestWidok() && !el("kamera").disabled) wlaczKamere();
   });
   el("lista").addEventListener("pointerdown", () => { palecNaLiscieDo = performance.now() + 1500; });
   for (const z of ["pointerup", "pointercancel"]) addEventListener(z, () => { if (palecNaLiscieDo) palecNaLiscieDo = performance.now() + 400; });
@@ -3301,6 +3593,7 @@ r|Suwałki|PL|polski biegun zimna`;
   el("kalStol").addEventListener("click", () => {
     stol = O.nowaKalibracjaNaStole(); stanStolu = null;
     if (strumien || el("kamera").disabled) wylaczKamere("Kamera wyłączona na czas kalibracji.");
+    if (gwiazdy) przelaczGwiazdy();
     komunikatKalibracji(""); rysuj(); scrollTo(0, 0);
   });
   el("kalAnuluj").addEventListener("click", () => { stol = null; rysuj(); });
@@ -3310,7 +3603,7 @@ r|Suwałki|PL|polski biegun zimna`;
   document.addEventListener("visibilitychange", () => { if (document.hidden) { kompas.kalibrujPonownie(); stan = null; stol = null; wTle(); } });
   addEventListener("pagehide", wTle);
   addEventListener("hashchange", pokazTesty);
-  ustaw("katKamery", String(O.KAT_KAMERY));
+  ustaw("katKamery", String(O.KAT_KAMERY)); ustaw("katNieba", String(O.KAT_NIEBA));
   pokazTryb();
   pokazZasieg();
   pokazFiltr();

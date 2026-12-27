@@ -110,6 +110,14 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 - Na prośbę użytkownika doszły Uran i Neptun jako kropki z dopiskiem „Widać najwyżej przez lornetkę”; błąd do 0,04°.
 - Droga po niebie (pomysł użytkownika): tylko dla wybranego ciała, bo kilka dróg naraz zasłoniłoby obraz. Odległości zgodne z
   `astronomy-engine` do 0,1% w sprawdzonej chwili.
+- Kroki 5 i 6: gwiazdy i gwiazdozbiory. Dane z `d3-celestial` (BSD-3); danych Stellarium nie używamy, bo CC BY-SA narzuca licencję.
+  772 gwiazdy: do jasności 3,5 i słabsze na liniach. Mira (zmienna) wpisana ręcznie. Nazwy polskie z pamięci modelu.
+  Położenia wszystkich gwiazd porównane z `astronomy-engine` (4 miejsca, lata 2026-2046): różnica do 0,008°.
+  Wyróżniony jest gwiazdozbiór o linii najbliższej krzyżyka; poprzedni zostaje, dopóki inny nie jest bliżej o więcej niż 10 punktów lub 1,5°
+  (większe z nich, bo przy 3× drżenie ręki to kilkanaście punktów). Test pilnuje, że każdy da się wybrać z każdej strony.
+  Napis trzyma miejsce z poprzedniej klatki, a nowy potrzebuje 4 punktów zapasu. Środek krzyżyka jest wolny od nazw gwiazdozbiorów,
+  ale nie gwiazd: inaczej gwiazda dokładnie pod krzyżykiem traciła nazwę. Przełącznika „wszystkie” nie ma, bo kadr i tak ogranicza ich liczbę.
+  Pod napisem na dole obrazu nazw nie ma. Powyżej 80° nie działa zamrożenie, bo kierunek poziomy nie ma tam sensu.
 - ISS, dane o orbicie (sprawdzone 26.12.2026): CelesTrak działa i pozwala na odczyt ze strony; wheretheiss.at działa, dane
   starsze o dobę; tle.ivanstanojevic.me podaje prognozę z przyszłą datą, nie używać. Sposoby: A) GitHub raz dziennie zapisuje
   dane w repozytorium (polecany), B) telefon pobiera z CelesTrak, C) wklejanie ręczne. A i B wymagają wyjątku w CSP.
