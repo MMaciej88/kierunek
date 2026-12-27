@@ -118,6 +118,10 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   Napis trzyma miejsce z poprzedniej klatki, a nowy potrzebuje 4 punktów zapasu. Środek krzyżyka jest wolny od nazw gwiazdozbiorów,
   ale nie gwiazd: inaczej gwiazda dokładnie pod krzyżykiem traciła nazwę. Przełącznika „wszystkie” nie ma, bo kadr i tak ogranicza ich liczbę.
   Pod napisem na dole obrazu nazw nie ma. Powyżej 80° nie działa zamrożenie, bo kierunek poziomy nie ma tam sensu.
+- Poprawki po testach użytkownika na iPhonie (27.12.2026): wybór ciała odmraża obraz; podpowiedź o stuknięciu kółka do pierwszego wyboru; Uran i Neptun
+  w dzień bledną jak inne planety; pod obrazem wybrane ciało lub gwiazdozbiór zamiast miasta; droga w kolorze kółka; bez napisu „0°”;
+  ostrzeżenie o Słońcu razem z tym, co trzeba zrobić. Kadr 75° bez kamery (z kamerą 40°) użytkownik postanowił zostawić.
+  Pomysł bez decyzji: wybieranie pojedynczej gwiazdy stuknięciem.
 - ISS, dane o orbicie (sprawdzone 26.12.2026): CelesTrak działa i pozwala na odczyt ze strony; wheretheiss.at działa, dane
   starsze o dobę; tle.ivanstanojevic.me podaje prognozę z przyszłą datą, nie używać. Sposoby: A) GitHub raz dziennie zapisuje
   dane w repozytorium (polecany), B) telefon pobiera z CelesTrak, C) wklejanie ręczne. A i B wymagają wyjątku w CSP.

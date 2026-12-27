@@ -71,6 +71,7 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
   ręcznie: dzielnice, powtórzenia, małe miejsca z dużą liczbą.
 - Zrzuty użytkownika zdradzają okolicę. Nie przepisuj z nich nazw miast do repozytorium.
 - Niczego nie ukrywaj po cichu: jeśli strona coś pomija, ma to napisać, ale w zwiniętej sekcji „Jak to czytać" (`#pomoc`).
+- `wskazowka` to jedno miejsce na wiele tekstów: nowy może wyprzeć inny potrzebny. Ostrzeżenie o Słońcu dwa razy schowało to, co użytkownik miał zrobić.
 - Mało tekstu na ekranie (uwaga użytkownika: ściana objaśnień zabijała flow). Mapa jest zaraz pod wynikiem. Stałe objaśnienia
   tylko w `#pomoc`, a `wskazowka` tylko wtedy, gdy trzeba coś zrobić. Nową funkcję dodawaj bez akapitu na głównym ekranie.
 - Podawaj użytkownikowi 2-3 konkretne rzeczy do sprawdzenia na iPhonie, z liczbą
@@ -107,9 +108,9 @@ na iPhonie na później; 5 i 6 też czekają; krok 3 zacznij dopiero po teście 
 3. „Znajdź Słońce lub Księżyc”: użytkownik wrzuca ciało w kadr, strona sama znajduje jego środek (z poprawką na fazę),
    zaznacza, a użytkownik potwierdza albo stuka „Szukaj dalej”; bez ręcznego wskazywania. Na początku w środkowej części
    kadru. Ma też sama zmierzyć kąt kamery. „Celuję w Słońce” zostaje dla osób bez kamery.
-4. Wszystkie planety na obrazie i liście (Uran i Neptun jako kropki), odległości, droga wybranego ciała: zrobione, czeka na test na iPhonie.
-5. Jasne gwiazdy, też widok nieba bez kamery, i 6. gwiazdozbiory: zrobione, czeka na test na iPhonie (czy wyróżnia się właściwy, czy napisy nie skaczą).
-7. ISS teraz. 8. Widoczne przeloty ISS. Skąd dane, użytkownik jeszcze nie wybrał: `docs/historia.md`.
+4. Wszystkie planety na obrazie i liście (Uran i Neptun jako kropki), odległości, droga wybranego ciała: zrobione. Droga, jej kolory i podpowiedzi potwierdzone na iPhonie; niesprawdzone na prawdziwym niebie.
+5. Jasne gwiazdy, też widok nieba bez kamery, i 6. gwiazdozbiory: zrobione, działa na iPhonie z kamerą i bez niej; niesprawdzone na prawdziwym niebie (o ile kropka mija się z gwiazdą).
+7. ISS teraz: **następne do zrobienia**. 8. Widoczne przeloty ISS, dopiero po teście kroku 7. Skąd dane, użytkownik jeszcze nie wybrał, zapytaj go na początku: `docs/historia.md`.
 
 Szczegóły i uzasadnienia decyzji: `docs/historia.md` (przeczytaj, zanim zmienisz daną część).
 
