@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://mmaciej88.github.io/kierunek/iss.txt; script-src 'sha256-Se3SUUsuN/9cuoGvNjYOqDbQDkDg4lQBSChf4U1ljCg=' 'sha256-at3BeHXoEQTVpaQmGgVP82evwaVnojUCdYssrmntmiE='; style-src 'sha256-EZhJHdnSp8YUkp78zGiQD328i7Gl0B+TKI8o6MRodXI='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://mmaciej88.github.io/kierunek/iss.txt; script-src 'sha256-Se3SUUsuN/9cuoGvNjYOqDbQDkDg4lQBSChf4U1ljCg=' 'sha256-jZrNwkRxP7vivkc0ke7WHjKSYvAt7ovxrOmXgU8J7yk='; style-src 'sha256-SoitWPl3xQUtx8ScEYLuIRVhfExC1085I5QH0p9fg+U='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -33,6 +33,7 @@ footer { margin-top: 2rem; }
 button {
   font: inherit; font-weight: 600; min-height: 2.9rem; padding: 0 1rem; border: 0; border-radius: .6rem;
   background: var(--pole); color: var(--tekst); touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; /* przytrzymanie nie ma zaznaczać napisu zamiast stukać */
 }
 button:active { opacity: .6; }
 button:focus-visible { outline: 3px solid var(--akcent); outline-offset: 2px; }
@@ -42,7 +43,7 @@ button:focus-visible { outline: 3px solid var(--akcent); outline-offset: 2px; }
 .kierunek { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
 #stopnie { font-size: 3.2rem; font-weight: 700; line-height: 1.1; }
 #dokladnosc { text-align: right; }
-#wskazowka { min-height: 2.6rem; margin-top: .25rem; }
+#wskazowka { min-height: 2.8rem; /* dwa wiersze: przyciski niżej nie mogą uciekać spod palca */ margin-top: .25rem; }
 #wynik { margin-top: .75rem; min-height: 9rem; }
 #miasto { font-size: 2.2rem; font-weight: 700; line-height: 1.15; color: var(--akcent); overflow-wrap: anywhere; }
 #kraj { font-size: 1.15rem; }
@@ -152,7 +153,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   background: rgb(0 0 0 / .6); color: #fff; font-size: 1.4rem; font-weight: 700;
 }
 #przyciskiKamery { display: flex; flex-wrap: wrap; }
-#przyciskiKamery button { flex: 1 1 auto; font-size: .95rem; white-space: nowrap; }
+#przyciskiKamery button { touch-action: none; flex: 1 1 auto; font-size: .95rem; white-space: nowrap; }
 /* Z kamerą przycisk zamrożenia jest tuż pod obrazem, żeby nie przewijać po wycelowaniu. */
 #ekranKompas.zKamera { display: flex; flex-direction: column; }
 .zKamera > #wynik, .zKamera > #zamroz ~ * { order: 1; }
@@ -335,7 +336,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 c38b7a</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 bc0958</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -2850,7 +2851,7 @@ r|Suwałki|PL|polski biegun zimna`;
     }
     if (opisDrogi()) return opisDrogi();
     if (gwiazdy && stan.wzniesienie < NAJNIZEJ) return "Podnieś telefon i wyceluj tylną kamerą w niebo.";
-    if (strumien && !gwiazdy && stan.wzniesienie > MAKS_WZNIESIENIE && (znaDroge || !cialaWidoczne.size)) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc, planety i ISS, bez miast.";
+    if (strumien && !gwiazdy && stan.wzniesienie > MAKS_WZNIESIENIE && (znaDroge || !cialaWidoczne.size)) return "Celujesz wysoko w niebo, więc na obrazie nie ma miast.";
     if (!gwiazdy && Math.abs(stan.wzniesienie) > 50 && !(strumien && stan.wzniesienie > 0)) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
     if (strumien && !gwiazdy && stan.wzniesienie <= MAKS_WZNIESIENIE && Math.abs(ustawienieKamery().obrot) > MAKS_OBROT) return "Trzymaj telefon pionowo, wtedy pokażę miasta na obrazie.";
     if (dokladnosc > 20 && !stan.dokladny) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
@@ -3823,6 +3824,24 @@ r|Suwałki|PL|polski biegun zimna`;
   }
 
   el("start").addEventListener("click", start);
+  /* Safari nie zgłasza kliknięcia, gdy palec się lekko przesunie, zostanie dłużej albo przycisk odjedzie spod niego,
+     a przy celowaniu telefon trzyma się w powietrzu. Dlatego te przyciski działają już po oderwaniu palca. */
+  for (const b of [...el("przyciskiKamery").querySelectorAll("button"), el("zamroz")]) {
+    const LUZ = 40;
+    let od = null, zadzialal = -Infinity;
+    // Gdyby przeglądarka mimo wszystko dodała własne kliknięcie, przełącznik wróciłby do poprzedniego stanu.
+    b.addEventListener("click", e => { if (e.isTrusted && performance.now() - zadzialal < 500) e.stopImmediatePropagation(); }, true);
+    b.addEventListener("touchstart", e => { const t = e.touches[0]; od = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, przewiniecie: scrollY } : null; }, { passive: true });
+    b.addEventListener("touchcancel", () => { od = null; });
+    b.addEventListener("touchend", e => {
+      const t = e.changedTouches[0], bylo = od;
+      od = null;
+      if (!bylo || Math.abs(scrollY - bylo.przewiniecie) > 2 || Math.hypot(t.clientX - bylo.x, t.clientY - bylo.y) > LUZ) return;
+      if (e.cancelable) e.preventDefault(); // bez drugiego kliknięcia od przeglądarki
+      zadzialal = performance.now();
+      b.click();
+    });
+  }
   el("kamera").addEventListener("click", () => strumien ? wylaczKamere() : wlaczKamere());
   el("zblizenie").addEventListener("click", () => el("zblizenie").setAttribute("aria-pressed", el("wizjer").classList.toggle("blisko")));
   el("gwiazdy").addEventListener("click", przelaczGwiazdy);

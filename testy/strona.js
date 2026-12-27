@@ -20,8 +20,8 @@ const sprawdz = (opis, ok, szczegoly = "") => { if (!ok) bledy++; console.log(`$
 const roznica = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
 const liczba = t => Number(t.replace(",", ".").replace("°", "").replace("−", "-"));
 
-async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash = "", czas = BEZ_NIEBA, orbita = "" } = {}) {
-  const c = await b.newContext({ viewport: { width: 375, height: 667 }, permissions: zgody, geolocation: WARSZAWA, locale: "pl-PL", timezoneId: "Europe/Warsaw" });
+async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash = "", czas = BEZ_NIEBA, orbita = "", dotyk = false } = {}) {
+  const c = await b.newContext({ viewport: { width: 375, height: 667 }, permissions: zgody, geolocation: WARSZAWA, locale: "pl-PL", timezoneId: "Europe/Warsaw", hasTouch: dotyk });
   const p = await c.newPage();
   p.zadania = []; p.problemy = [];
   if (!NA_ZYWO) await c.route("**/*", r => r.fulfill({ contentType: "text/html", body: HTML }));
@@ -411,6 +411,25 @@ const TESTY = {
       const epoka = await p.evaluate(t => Obliczenia.ustawOrbite(t), t), dni = (Date.now() - epoka) / 86400000;
       sprawdz("ISS na żywo: iss.txt ma dane sprzed najwyżej 3 dni", epoka > 0 && dni < 3, `${dni.toFixed(1)} dnia`);
     }
+  },
+  async stukanie(b) {
+    const p = await strona(b, { dotyk: true }), cdp = await p.context().newCDPSession(p);
+    await p.tap("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, 90, 500);
+    const palec = async (id, { dx = 0, dy = 0, ms = 60, przesun = 0 } = {}) => {
+      const r = await p.locator(id).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      if (przesun) await p.evaluate(() => { document.querySelector("#przyciskiKamery").before(Object.assign(document.createElement("div"), { id: "klin", textContent: "wyżej" })); });
+      if (dx || dy) for (const k of [0.5, 1]) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx * k, y: y + dy * k }] });
+      await p.waitForTimeout(ms);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(350);
+      if (przesun) await p.evaluate(() => document.querySelector("#klin").remove());
+    };
+    const wcisniety = () => p.getAttribute("#gwiazdy", "aria-pressed"), stany = [];
+    for (const o of [{}, { dx: 12, dy: 18 }, { dy: -25 }, { ms: 900 }, { przesun: 1 }, { dy: 90 }]) { await palec("#gwiazdy", o); stany.push(await wcisniety()); }
+    sprawdz("Stukanie: „Gwiazdy” działa raz także przy ruchu palca, przytrzymaniu i przesunięciu układu, a po zjechaniu palcem nie", stany.join() === "true,false,true,false,true,true", stany.join());
+    await palec("#zamroz", { dx: 10, dy: 8 });
+    sprawdz("Stukanie: „Zamroź kierunek” działa przy lekkim ruchu palca", (await p.tekst("zamroz")) === "Wróć do celowania");
+    sprawdz("Stukanie: brak błędów w konsoli", !p.problemy.length, p.problemy.join("; "));
   },
   async tylkoWidoczne(b) {
     const p = await strona(b, { czas: "2026-12-26T22:00Z", orbita: ORBITA }); // Uran 222°, 52° i ISS o 0:06 UTC w cieniu
@@ -913,7 +932,7 @@ const TESTY = {
     ...(NA_ZYWO && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {})
   });
   // Grupy z kilkoma stronami naraz idą w drugiej turze: przeciążony procesor psuł pomiary czasu w pozostałych.
-  const CIEZKIE = ["sledzenieDrogi", "gwiazdyDrzenie", "iss", "tylkoWidoczne"], wybrane = Object.entries(TESTY).filter(([n]) => !process.env.TYLKO || n === process.env.TYLKO);
+  const CIEZKIE = ["sledzenieDrogi", "gwiazdyDrzenie", "iss", "tylkoWidoczne", "stukanie"], wybrane = Object.entries(TESTY).filter(([n]) => !process.env.TYLKO || n === process.env.TYLKO);
   for (const tura of [false, true])
     await Promise.all(wybrane.filter(([n]) => CIEZKIE.includes(n) === tura).map(([n, f]) => f(b).catch(e => sprawdz(n, false, e.message.split("\n")[0]))));
   await b.close();

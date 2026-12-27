@@ -12,6 +12,7 @@ Przed testami 3-11: „Kalibruj na stole”, z dala od metalu. Zamrożenie zatrz
 - [ ] 2. **Kąt widzenia kamery.** Bez 3× ustaw lampę przy lewej krawędzi obrazu, zamroź, zapisz stopnie. To samo przy prawej. Różnica powinna być bliska 40°.
       Potrzebne kilka metrów do lampy. Od tego zależy dokładność przy brzegach obrazu i krok 3.
 - [ ] 3. **Tekst „ok. X° na prawo”.** W bezruchu porównaj go z położeniem punktu miasta na obrazie. Różnica do 0,5° jest dobra.
+- [ ] 12. **Stukanie.** Z telefonem w powietrzu stuknij „Gwiazdy” 20 razy. Każde stuknięcie ma przełączyć widok dokładnie raz. Zapisz, ile razy nie zadziałało.
 
 ## Na dworze, w dzień
 

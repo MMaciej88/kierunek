@@ -145,6 +145,8 @@ Jak to działa (nazwy funkcji w `index.html`):
   dotyczą najbliższego widocznego przelotu, a nie dowolnego (użytkownika zmylił niewidoczny przelot 3° nad horyzontem). Część drogi bez widoczności jest kropkowana.
 - „Tylko widoczne” (`tylkoWidoczne`, pomysł użytkownika): na obrazie ciała widoczne teraz (`widacTeraz`) i wybrane, na liście widoczne w ciągu doby; ukryte są wymienione pod listą.
 - Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
+- Przyciski pod obrazem i „Zamroź” działają po oderwaniu palca (`touchend`, luz 40 punktów), bo Safari gubiło stuknięcia przy celowaniu (uwaga użytkownika).
+  Podpowiedź nad nimi ma mieć najwyżej dwa wiersze, inaczej uciekają spod palca. Pilnuje tego test `stukanie`.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
 - Miasta: `MIASTA` (świat od 200 tys.) i `MIASTA_LOKALNE` (Polska od 10 tys. i okolice; poniżej 200 tys.
   tylko przy zasięgu do 1000 km), razem ok. 2800. Filtr: `filtr`, `pasuje`, litery cech w szóstym polu.
