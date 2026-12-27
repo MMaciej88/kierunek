@@ -101,7 +101,7 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 ## Stan prac
 
 Etapy 1 i 2 zakończone, opublikowane i ocenione na iPhonie jako ok. Trwa etap 3 (użytkownik przesunął testy kroków 1, 2 i 4
-na iPhonie na później; 5, 6 i 7 też czekają; krok 3 zacznij dopiero po teście kroku 1):
+na iPhonie na później; 5-8 też czekają; krok 3 zacznij dopiero po teście kroku 1):
 
 1. Słońce i Księżyc na obrazie z kamery: zrobione, czeka na test na iPhonie
    (o ile kółko mija się z Księżycem lub Słońcem, czy nie skacze przy zadartym telefonie).
@@ -112,7 +112,8 @@ na iPhonie na później; 5, 6 i 7 też czekają; krok 3 zacznij dopiero po teśc
 4. Wszystkie planety na obrazie i liście (Uran i Neptun jako kropki), odległości, droga wybranego ciała: zrobione. Droga, jej kolory i podpowiedzi potwierdzone na iPhonie; niesprawdzone na prawdziwym niebie.
 5. Jasne gwiazdy, też widok nieba bez kamery, i 6. gwiazdozbiory: zrobione, działa na iPhonie z kamerą i bez niej; niesprawdzone na prawdziwym niebie (o ile kropka mija się z gwiazdą).
 7. ISS teraz (obraz, gwiazdy, lista, droga): zrobione, dane ze sposobu A (automat na GitHubie, wybór użytkownika), czeka na test na iPhonie. Szczegóły: `docs/historia.md`.
-8. Widoczne przeloty ISS: **następne**, dopiero po teście kroku 7.
+8. Widoczne przeloty ISS (lista, droga najbliższego widocznego): zrobione bez czekania na test kroku 7 (decyzja użytkownika), czeka na test.
+   **Następny jest krok 3**, po teście kroku 1.
 
 Szczegóły i uzasadnienia decyzji: `docs/historia.md` (przeczytaj, zanim zmienisz daną część).
 
@@ -140,6 +141,8 @@ Jak to działa (nazwy funkcji w `index.html`):
   a `strumien` znaczy tylko, że działa kamera; włączanie i wyłączanie widoku: `pokazWidok`.
 - ISS: `narzedzia/iss.js` zapisuje `iss.txt`, `pobierzOrbite` go czyta, `czytajOrbite` sprawdza, `sgp4` i `iss` liczą położenie. Na obrazie odświeżana 10 razy na sekundę
   (`odswiezNiebo`), różowa. Bez danych lub po 5 dniach (`WAZNOSC_ORBITY_MS`) nie ma jej w `naNiebie`, a lista podaje powód. Testy mają własną, stałą orbitę (`ORBITA`).
+- Widoczne przeloty ISS: `widocznePrzeloty` (10° i pół minuty, do końca ważności danych), w wyświetlaniu `przelotyISS` (raz na godzinę). Pod horyzontem droga i wynik
+  dotyczą najbliższego widocznego przelotu, a nie dowolnego (użytkownika zmylił niewidoczny przelot 3° nad horyzontem). Część drogi bez widoczności jest kropkowana.
 - Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
 - Miasta: `MIASTA` (świat od 200 tys.) i `MIASTA_LOKALNE` (Polska od 10 tys. i okolice; poniżej 200 tys.
@@ -147,14 +150,7 @@ Jak to działa (nazwy funkcji w `index.html`):
   `CIEKAWOSTKI`: miejsca z opisem; `tylkoFiltr` znaczy widoczne tylko z filtrem.
 - Pasek Safari zasłania dół ekranu od ok. 585 punktów.
 
-Czeka na pomiar użytkownika:
-
-- Kąt widzenia kamery `KAT_KAMERY` = 40° to szacunek (Safari go nie podaje). Lampa przy lewej,
-  potem prawej krawędzi obrazu bez 3×, zamrozić, różnica stopni. Ważne przed etapem 3.
-- Błąd kompasu: po „Kalibruj na stole" trzy razy „Celuję w Słońce". Do ok. 4° nie wracamy do kalibracji
-  na znany punkt, powyżej 5° trzy razy w tę samą stronę wracamy.
-- Czy w bezruchu tekst „ok. X° na prawo" zgadza się z punktem (na jednym zrzucie różnica 1,5°, pewnie w ruchu).
-- Czy punkty trafiają w prawdziwy horyzont i czy kamera jest równoległa do czujników.
+Testy na iPhonie, które czekają na użytkownika: `docs/testy-iphone.md` (jedyna lista; odhaczaj tam i dopisuj nowe, z krokami i progiem).
 
 ## Pomysły (kolejność proponowana, do decyzji użytkownika)
 

@@ -131,6 +131,9 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   Położenie liczy SGP4 wpisany w stronę: zgodny z satellite.js do 0,001°, a godziny przelotów ze skyfield do kilkunastu sekund (różnica to załamanie światła, którego skyfield tu nie liczył).
   Granica 5 dni to szacunek, nie pomiar. Blade kółko znaczy: za jasno albo stacja w cieniu Ziemi (cień jako walec, bez półcienia).
   Lista podaje najbliższy przelot nad horyzontem, także niewidoczny; które przeloty widać gołym okiem, to krok 8. W skrócie listy nad mapą ISS celowo nie ma.
+- Etap 3, krok 8, widoczne przeloty (27.12.2026): zrobiony od razu, bo użytkownik zobaczył drogę najbliższego przelotu (3° nad horyzontem, w cieniu) i uznał ją za
+  zapowiedziany poranny. Widoczny znaczy: Słońce co najmniej 6° pod horyzontem, stacja oświetlona i co najmniej 10° wysoko przez pół minuty. Godziny co do 5 sekund
+  zgodne z satellite.js i Słońcem z astronomy-engine w czterech miejscach na Ziemi, ale oba liczą cień jako walec, więc półcień może przesunąć prawdziwą chwilę o kilkanaście sekund.
 
 ## Etap 1: wymagania
 

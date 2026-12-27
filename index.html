@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://mmaciej88.github.io/kierunek/iss.txt; script-src 'sha256-xDCjpa8RIk9f25AFqXdD3bhK36MoWriRL04ACXkMr+I=' 'sha256-VPYjapYSEERqHxVFpiIA7GDqOUW85uUrqWlsSs2LJf0='; style-src 'sha256-IxrTx4PC2uA87KhMNkdqgma9myQfdolf+eptbAo1ltA='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://mmaciej88.github.io/kierunek/iss.txt; script-src 'sha256-Se3SUUsuN/9cuoGvNjYOqDbQDkDg4lQBSChf4U1ljCg=' 'sha256-gcL4hWydq56EcS9saz6lH9YE7nNw+BQHAYhy4UJ7jkU='; style-src 'sha256-EZhJHdnSp8YUkp78zGiQD328i7Gl0B+TKI8o6MRodXI='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -69,6 +69,7 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
 #opisFiltra, #skrotNieba { font-weight: 700; }
 #sekcjaNieba h3, #pomoc h3 { margin: .6rem 0 0; font-size: 1.1rem; }
 #sekcjaNieba p { margin: .2rem 0; }
+#przeloty { list-style: none; }
 #pomoc p { margin: .3rem 0; color: var(--cichy); }
 .calySzer { width: 100%; margin-bottom: .6rem; }
 summary { padding: .9rem 0; margin-top: 1rem; }
@@ -127,6 +128,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 #naObrazie .droga.drogaPlanety { color: #b9f29a; }
 #naObrazie .droga.drogaISS { color: #ff9fe0; }
 #naObrazie .droga path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#naObrazie .droga path.niewidac { stroke-dasharray: 1 6; opacity: .75; } /* ISS w cieniu Ziemi albo w dzień */
 #naObrazie .droga path.cien { stroke: #000; stroke-width: 5; opacity: .45; }
 #naObrazie .droga circle { fill: currentColor; stroke: #000; }
 #naObrazie .droga text { fill: currentColor; text-anchor: start; paint-order: stroke; stroke: #000; stroke-width: 3px; stroke-linejoin: round; }
@@ -303,7 +305,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <p>Stuknij kółko lub kropkę, żeby zobaczyć przewidywaną drogę do zachodu z godzinami i najwyższym punktem. Przerywana linia od horyzontu pokazuje kąt co 10°. Miasta są wtedy schowane, a pod obrazem zamiast miasta jest wybrane ciało; stuknięcie obrazu przywraca miasta.</p>
     <p>Patrz tylko na ekran, nigdy prosto w Słońce, i nie celuj w nie dłużej niż kilka sekund.</p>
     <p>Stopnie w lewo lub w prawo liczą się od kierunku podanego u góry. Godziny są dla płaskiego horyzontu; budynki, drzewa i góry opóźniają wschód i przyspieszają zachód.</p>
-    <p>ISS przelatuje całe niebo w kilka minut. „Wschód” i „zachód” to chwile, gdy jest nad horyzontem, także w dzień i w cieniu Ziemi, kiedy jej nie widać; blade kółko znaczy właśnie to. Dane o orbicie strona pobiera z własnego repozytorium na GitHubie, odświeżanego raz dziennie. Im starsze, tym bardziej kółko może mijać się ze stacją, a po 5 dniach strona ich nie używa.</p>
+    <p>ISS przelatuje całe niebo w kilka minut. „Wschód” i „zachód” to chwile, gdy jest nad horyzontem, także w dzień i w cieniu Ziemi, kiedy jej nie widać; blade kółko i kropkowana droga znaczą właśnie to. „Widać gołym okiem” obejmuje najbliższe dni: niebo jest ciemne, a oświetlona stacja co najmniej pół minuty stoi 10° nad horyzontem lub wyżej. Pojawia się i gaśnie czasem pośrodku nieba, bo wylatuje z cienia Ziemi albo w niego wpada. „Pokaż drogę” wybiera przelot, który będzie widać, chyba że stacja jest właśnie nad horyzontem. Godziny za kilka dni mogą się jeszcze przesunąć. Dane o orbicie strona pobiera z własnego repozytorium na GitHubie, odświeżanego raz dziennie. Im starsze, tym bardziej kółko może mijać się ze stacją, a po 5 dniach strona ich nie używa.</p>
     <h3>Gwiazdy</h3>
     <p>Pomarańczowy jest gwiazdozbiór najbliżej krzyżyka, sąsiednie są blade. Większa kropka to jaśniejsza gwiazda. Pod obrazem jest jego nazwa zamiast miasta. Miasta są wtedy schowane; drugie stuknięcie „Gwiazdy” je przywraca.</p>
     <p>Bez kamery ekran pokazuje szerszy kawałek nieba (ok. <span id="katNieba"></span>°) na ciemnym tle. Gwiazdy są na ekranie także w dzień i przez chmury, a znikają tylko pod horyzontem. Podpisane są najjaśniejsze i te z wyróżnionego gwiazdozbioru.</p>
@@ -330,7 +332,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 35be93</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 442baa</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -758,7 +760,10 @@ const Obliczenia = (() => {
    */
   function drogaNaNiebie(id, miejsce, data) {
     const { licz, wschod, krokDrogi: KROK = 300000, przelot } = CIALA[id], DOBA = 24 * 3600000;
-    const punkt = czas => { const p = licz(miejsce, new Date(czas)); return { czas, azymut: p.azymut, wysokosc: p.wysokosc + zalamanie(p.wysokosc) }; };
+    const punkt = czas => {
+      const d = new Date(czas), p = licz(miejsce, d), w = { czas, azymut: p.azymut, wysokosc: p.wysokosc + zalamanie(p.wysokosc) };
+      return przelot ? { ...w, wCieniu: p.wCieniu, widac: !p.wCieniu && slonce(miejsce, d).wysokosc <= CIALA[id].ciemno } : w;
+    };
     const kiedy = (co, od) => (najblizszeZdarzenia(id, miejsce, new Date(od)).find(x => x.co === co) || { czas: Infinity }).czas;
     let od = data.getTime();
     if (punkt(od).wysokosc <= wschod) {
@@ -793,6 +798,26 @@ const Obliczenia = (() => {
       else if (od !== null) break;
     }
     return od === null ? null : { od, do: t };
+  }
+
+  /**
+   * Przeloty ISS widoczne gołym okiem do końca ważności danych: niebo jest ciemne, stacja oświetlona
+   * i co najmniej WYSOKO nad horyzontem przez pół minuty lub dłużej.
+   * Wynik: [{ wschod, od, do (ms), azOd, azDo, najwyzej (największa wysokość, gdy ją widać) }]
+   */
+  const WYSOKO = 10;
+  function widocznePrzeloty(miejsce, data) {
+    const wynik = [];
+    if (!orbitaWazna(data.getTime())) return wynik;
+    for (let t = data.getTime(); ;) {
+      const z = najblizszeZdarzenia("iss", miejsce, new Date(t)), wschod = z.find(x => x.co === "wschod"), zachod = z.find(x => x.co === "zachod");
+      if (!wschod || !orbitaWazna(wschod.czas)) return wynik;
+      // Lot już trwa: zachód jest przed wschodem, więc zaczynamy od następnego.
+      if (zachod && zachod.czas < wschod.czas) { t = zachod.czas + 60000; continue; }
+      const l = drogaNaNiebie("iss", miejsce, new Date(wschod.czas)), w = l.filter(p => p.widac && p.wysokosc >= WYSOKO), a = w[0], b = w.at(-1);
+      if (a && b.czas - a.czas >= 30000) wynik.push({ wschod: wschod.czas, od: a.czas, do: b.czas, azOd: a.azymut, azDo: b.azymut, najwyzej: Math.max(...w.map(p => p.wysokosc)) });
+      t = l.at(-1).czas + 60000;
+    }
   }
 
   /* ---- Gwiazdy i gwiazdozbiory ----
@@ -2465,6 +2490,10 @@ r|Suwałki|PL|polski biegun zimna`;
     const wCieniu = d => cialo("iss", WAW, new Date(d)).wCieniu;
     w.push({ opis: "ISS: w nocy w cieniu Ziemi, nad ranem oświetlona", ok: wCieniu("2026-12-27T01:42Z") && !wCieniu("2026-12-27T04:55Z"), szczegoly: "2 przeloty" });
     w.push({ opis: "ISS: znika, gdy dane mają ponad 5 dni; z bieguna nie wschodzi", ok: naNiebie(WAW, new Date("2026-12-31T00:00Z")).length === 10 && naNiebie(WAW, new Date("2027-01-01T00:00Z")).length === 9 && !drogaNaNiebie("iss", { lat: 85, lon: 0 }, new Date("2026-12-27T00:00Z")).length, szczegoly: "dane z 26.12.2026" });
+    // Wzorzec: satellite.js i Słońce z astronomy-engine, cień jako walec.
+    const widoczne = widocznePrzeloty(WAW, new Date("2026-12-27T12:00Z"));
+    w.push({ opis: "ISS: tylko przeloty widoczne gołym okiem, bez nocnych w cieniu Ziemi i dziennych", ok: widoczne.map(x => new Date(x.od).toISOString().slice(8, 19)).join() === "28T04:08:25,28T05:42:30,29T04:54:55,30T04:08:35" && Math.abs(widoczne[0].najwyzej - 31) < 0.2 && widoczne[0].do - widoczne[0].od === 130000, szczegoly: widoczne.map(x => new Date(x.od).toISOString().slice(8, 16)).join(", ") });
+    w.push({ opis: "ISS: przelot w toku nie wchodzi drugi raz, z bieguna i bez danych pusto", ok: widocznePrzeloty(WAW, new Date("2026-12-27T04:55Z"))[0].od > Date.parse("2026-12-27T12:00Z") && !widocznePrzeloty({ lat: 85, lon: 0 }, new Date("2026-12-27T12:00Z")).length && !widocznePrzeloty(WAW, new Date("2027-02-01T00:00Z")).length, szczegoly: "3 próby" });
     orbita = zeStrony;
 
     // Wartości wzorcowe z niezależnej implementacji WMM2025 (pygeomag).
@@ -2507,7 +2536,7 @@ r|Suwałki|PL|polski biegun zimna`;
     return w;
   }
 
-  return { KAT_KAMERY, KAT_NIEBA, gwiazdozbiory, gwiazdyNaNiebie, rzut, gwiazdozbioryWKadrze, wybierzGwiazdozbior, ogniskowa, naObrazie, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, ksiezyc, ustawOrbite, orbitaWazna, CIALA, cialo, naNiebie, najblizszeZdarzenia, drogaNaNiebie, kiedyWidac, SWIATLO_KM_S, deklinacja, rokDziesietny,
+  return { KAT_KAMERY, KAT_NIEBA, gwiazdozbiory, gwiazdyNaNiebie, rzut, gwiazdozbioryWKadrze, wybierzGwiazdozbior, ogniskowa, naObrazie, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, ksiezyc, ustawOrbite, orbitaWazna, CIALA, cialo, naNiebie, najblizszeZdarzenia, drogaNaNiebie, kiedyWidac, widocznePrzeloty, WAZNOSC_ORBITY_MS, SWIATLO_KM_S, deklinacja, rokDziesietny,
     miastaZMiejsca, miastaTutaj, wybierzMiasta, wybierzGlowne, polSzerokosciKm, nastepneMiasto, sredniKierunek, nowyStabilizator, testy };
 })();
 </script>
@@ -2845,6 +2874,12 @@ r|Suwałki|PL|polski biegun zimna`;
     if (!jestWidok() || !miejsce) return null;
     if (wybraneCialo) {
       const { ciala, czas } = odswiezNiebo(), c = ciala.find(c => c.id === wybraneCialo), d = drogaWybranego(), koniec = d.at(-1);
+      if (c.id === "iss" && d.length) {
+        const w = !c.wzeszlo && przelotyISS(czas)[0], potem = c.wzeszlo && !d[0].widac && d.find(p => p.widac);
+        if (w) return { nazwa: c.nazwa, pod: "Pod horyzontem", duze: `widać ${przedzial(w, czas)}`, male: opisPrzelotu(w) };
+        if (!c.wzeszlo) return { nazwa: c.nazwa, pod: "Pod horyzontem", duze: `wschód ${kiedy(d[0].czas, czas)}`, male: "Tego przelotu nie widać gołym okiem" };
+        if (potem) return { nazwa: c.nazwa, pod: `${Math.round(Math.max(0, c.wysokosc))}° nad horyzontem`, duze: `zachód ${kiedy(koniec.czas, czas)}`, male: `Teraz nie widać, dopiero od ${kiedy(potem.czas, czas)}` };
+      }
       return {
         nazwa: c.nazwa, pod: c.wzeszlo ? `${Math.round(Math.max(0, c.wysokosc))}° nad horyzontem` : "Pod horyzontem",
         duze: !d.length ? "przez dobę nie wschodzi" : !c.wzeszlo ? `wschód ${kiedy(d[0].czas, czas)}` : Math.abs(koniec.wysokosc) < 0.5 ? `zachód ${kiedy(koniec.czas, czas)}` : "przez dobę nie zachodzi",
@@ -3251,8 +3286,25 @@ r|Suwałki|PL|polski biegun zimna`;
     // Droga zaczyna się od teraz, więc dla lecącej nad nami ISS musi być świeższa.
     const { wzeszlo } = cialaNaNiebie().find(c => c.id === wybraneCialo);
     const podpis = [wybraneCialo, Math.floor(czas / (wybraneCialo === "iss" && wzeszlo ? 1000 : 60000)), wzeszlo, danaOrbity, miejsce.lat, miejsce.lon].join();
-    if (podpis !== droga.podpis) droga = { podpis, punkty: O.drogaNaNiebie(wybraneCialo, miejsce, new Date(czas)) };
+    if (podpis !== droga.podpis) {
+      // Gdy stacji nie ma nad horyzontem, pokazujemy najbliższy przelot, który będzie widać, a nie dowolny.
+      const w = wybraneCialo === "iss" && !wzeszlo && przelotyISS(czas)[0];
+      droga = { podpis, punkty: O.drogaNaNiebie(wybraneCialo, miejsce, new Date(w ? w.wschod : czas)) };
+    }
     return droga.punkty;
+  }
+  let przeloty = { podpis: "", lista: [] };
+  /** Widoczne przeloty ISS, które jeszcze się nie skończyły. Szukanie w kilku dobach jest wolne, więc raz na godzinę. */
+  function przelotyISS(czas) {
+    const GODZINA = 3600000, od = Math.floor(czas / GODZINA) * GODZINA, podpis = [od, danaOrbity, miejsce.lat.toFixed(2), miejsce.lon.toFixed(2)].join();
+    // Kwadrans zapasu, żeby nie zgubić przelotu, który trwa o pełnej godzinie.
+    if (podpis !== przeloty.podpis) przeloty = { podpis, lista: O.widocznePrzeloty(miejsce, new Date(od - GODZINA / 4)) };
+    return przeloty.lista.filter(p => p.do > czas);
+  }
+  const przedzial = (p, czas) => { const a = kiedy(p.od, czas), b = godzina.format(Math.round(p.do / 60000) * 60000); return a.endsWith(b) ? a : `${a}-${b}`; };
+  function opisPrzelotu(p) {
+    const [a, b] = [p.azOd, p.azDo].map(az => STRONY[Math.round(az / 45) % 8]);
+    return `do ${Math.round(p.najwyzej)}°, ${a === b ? a : `${a} → ${b}`}`;
   }
   /** Co zrobić, żeby zobaczyć wybrane ciało; pusto, gdy nic nie jest wybrane. krotko: bez dopisku, jak wrócić, gdy ciała nie ma w kadrze. */
   function opisDrogi(krotko = false) {
@@ -3261,9 +3313,11 @@ r|Suwałki|PL|polski biegun zimna`;
     const WROC = `Stuknij obraz, żeby ${gwiazdy ? "schować drogę" : "wrócić do miast"}.`, c = cialaNaNiebie().find(c => c.id === wybraneCialo), d = drogaWybranego();
     if (!c.wzeszlo && !d.length) return `${c.nazwa} przez dobę nie wschodzi.${krotko ? "" : ` ${WROC}`}`;
     if (cialaWidoczne.has(c.id)) return WROC;
-    const cel = c.wzeszlo ? c : d[0], wBok = Math.round(O.roznica(cel.azymut, u.kierunek)), wGore = Math.round(cel.wysokosc - u.wzniesienie);
+    // Przed widocznym przelotem ISS celujemy tam, gdzie stacja się pokaże, a nie w miejsce wschodu.
+    const { czas } = odswiezNiebo(), w = c.id === "iss" && !c.wzeszlo && przelotyISS(czas)[0];
+    const cel = c.wzeszlo ? c : (w && d.find(p => p.czas >= w.od)) || d[0], wBok = Math.round(O.roznica(cel.azymut, u.kierunek)), wGore = Math.round(cel.wysokosc - u.wzniesienie);
     const gdzie = [Math.abs(wBok) > 2 && `${Math.abs(wBok)}° ${strona(wBok)}`, Math.abs(wGore) > 2 && `${Math.abs(wGore)}° ${wGore > 0 ? "wyżej" : "niżej"}`].filter(Boolean).join(", ") || "na wprost";
-    return `${c.nazwa}${c.wzeszlo ? "" : `, wschód ${godzina.format(Math.round(d[0].czas / 60000) * 60000)}`}: ${gdzie}.${krotko ? "" : ` ${WROC}`}`;
+    return `${c.nazwa}${c.wzeszlo ? "" : w ? `, widać ${kiedy(w.od, czas)}` : `, wschód ${godzina.format(Math.round(d[0].czas / 60000) * 60000)}`}: ${gdzie}.${krotko ? "" : ` ${WROC}`}`;
   }
   /** Horyzont jest prostą, więc wystarczą dwa jego punkty. */
   function horyzont(u, f, szer, wys) {
@@ -3359,15 +3413,24 @@ r|Suwałki|PL|polski biegun zimna`;
 
     const punkty = drogaWybranego().map(p => ({ ...p, p: O.naObrazie(p.azymut, p.wysokosc, u, f) }));
     const g = svg("g", { class: `droga ${wybraneCialo === "slonce" ? "" : wybraneCialo === "ksiezyc" ? "drogaKsiezyca" : wybraneCialo === "iss" ? "drogaISS" : "drogaPlanety"}`.trim() }), d = linia(punkty.map(p => p.p));
-    if (d) g.append(svg("path", { d, class: "cien" }), svg("path", { d }));
+    if (d) g.append(svg("path", { d, class: "cien" }));
+    if (d && wybraneCialo !== "iss") g.append(svg("path", { d }));
+    if (d && wybraneCialo === "iss") {
+      const widac = linia(punkty.map(p => p.widac ? p.p : null)), niewidac = linia(punkty.map((p, i) => p.widac && (!punkty[i + 1] || punkty[i + 1].widac) && (!i || punkty[i - 1].widac) ? null : p.p));
+      if (niewidac) g.append(svg("path", { d: niewidac, class: "niewidac" }));
+      if (widac) g.append(svg("path", { d: widac }));
+    }
     // Przy powiększeniu godziny gęściej, żeby zawsze jakieś były w kadrze (niebo robi 15° na godzinę).
     // ISS przelatuje całe niebo w kilka minut, więc ma godziny co minutę.
     const co = [10, 20, 30, 60].find(m => m / 4 * f * Math.PI / 180 > 85) || 60;
     const godz = p => godzina.format(Math.round(p.czas / 60000) * 60000), nisko = p => Math.abs(p.wysokosc) < 0.5;
-    const opisane = punkty.map((p, i) => ({ ...p, opis: p.szczyt ? `najwyżej ${godz(p)} · ${Math.round(p.wysokosc)}°`
+    // Chwila, gdy ISS wylatuje z cienia Ziemi albo w niego wpada: pojawia się lub gaśnie pośrodku nieba.
+    const cien = i => wybraneCialo === "iss" && i > 0 && punkty[i].widac !== punkty[i - 1].widac && punkty[i].wCieniu !== punkty[i - 1].wCieniu;
+    const zmiany = punkty.filter((p, i) => cien(i)).map(p => p.czas); // pełna minuta tuż obok miałaby tę samą godzinę
+    const opisane = punkty.map((p, i) => ({ ...p, opis: cien(i) ? `${p.widac ? "pojawia się" : "znika"} ${godz(p)} · ${Math.round(p.wysokosc)}°` : p.szczyt ? `najwyżej ${godz(p)} · ${Math.round(p.wysokosc)}°`
       : i === 0 ? (nisko(p) && !cialaWidoczne.has(wybraneCialo) ? `wschód ${godz(p)}` : "")
       : i === punkty.length - 1 && nisko(p) ? `zachód ${godz(p)}`
-      : (wybraneCialo === "iss" ? p.czas % 60000 : new Date(p.czas).getMinutes() % co) ? "" : `${godz(p)} · ${Math.round(p.wysokosc)}°`, wazny: p.szczyt || i === 0 || i === punkty.length - 1 }));
+      : (wybraneCialo === "iss" ? p.czas % 60000 || zmiany.some(t => Math.abs(t - p.czas) < 40000) : new Date(p.czas).getMinutes() % co) ? "" : `${godz(p)} · ${Math.round(p.wysokosc)}°`, wazny: cien(i) || p.szczyt || i === 0 || i === punkty.length - 1 }));
     // Wschód, zachód i szczyt wybierają miejsce na podpis przed zwykłymi godzinami.
     for (const p of [...opisane.filter(p => p.wazny), ...opisane.filter(p => !p.wazny)]) {
       if (!p.opis || !wPoblizu(p.p)) continue;
@@ -3393,12 +3456,13 @@ r|Suwałki|PL|polski biegun zimna`;
   /* Lista „Na niebie”: działa też bez kamery. Godziny liczymy raz na minutę i tylko przy otwartej liście. */
   const godzina = new Intl.DateTimeFormat("pl-PL", { hour: "numeric", minute: "2-digit" });
   const dzienMiesiaca = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
+  const dzienTygodnia = new Intl.DateTimeFormat("pl-PL", { weekday: "short" });
   const ZDARZENIA = { wschod: "wschód", zachod: "zachód", najwyzej: "najwyżej" };
   let podpisGodzin = "";
   function kiedy(czas, teraz) {
     const dzien = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000; };
     czas = Math.round(czas / 60000) * 60000; // formater ucina sekundy
-    return ["", "jutro ", "pojutrze "][dzien(czas) - dzien(teraz)] + godzina.format(czas);
+    return (["", "jutro ", "pojutrze "][dzien(czas) - dzien(teraz)] ?? `${dzienTygodnia.format(czas)} `) + godzina.format(czas);
   }
   const odlegloscCiala = x => x < 1e6 ? `${calkowite.format(Math.round(x / 1000))} tys. km` : x < 1e9 ? `${calkowite.format(Math.round(x / 1e6))} mln km` : `${zl(2, x / 1e9)} mld km`;
   function czasSwiatla(s) {
@@ -3418,7 +3482,9 @@ r|Suwałki|PL|polski biegun zimna`;
         tytul.className = "tytulCiala"; tytul.append(h, b); b.dataset.cialo = id; b.id = `droga-${id}`; b.textContent = "Pokaż drogę";
         daleko.id = `daleko-${id}`; daleko.className = "cichy";
         h.textContent = nazwa; teraz.id = `teraz-${id}`; potem.id = `potem-${id}`; potem.className = "cichy";
-        el("cialaNieba").append(tytul, teraz, potem, daleko);
+        el("cialaNieba").append(tytul, teraz);
+        if (id === "iss") for (const [typ, i] of [["p", "tytulPrzelotow"], ["ul", "przeloty"]]) { const e = document.createElement(typ); e.id = i; el("cialaNieba").append(e); }
+        el("cialaNieba").append(potem, daleko);
       }
     }
     const planety = ciala.filter(c => c.planeta && c.wzeszlo);
@@ -3429,7 +3495,8 @@ r|Suwałki|PL|polski biegun zimna`;
     if (stacja) ustaw("daleko-iss", `Leci ${calkowite.format(Math.round(stacja.nadZiemia))} km nad Ziemią${stacja.wzeszlo ? `, ${calkowite.format(Math.round(stacja.km))} km stąd` : ""}. Orbita z ${dzienMiesiaca.format(danaOrbity)}.`);
     else {
       ustaw("teraz-iss", pobieranie ? "Pobieram dane o orbicie…" : danaOrbity ? `Dane o orbicie są z ${dzienMiesiaca.format(danaOrbity)}, więc nie nadają się do obliczeń.` : "Brak danych o orbicie. Sprawdź połączenie z internetem.");
-      ustaw("potem-iss", ""); ustaw("daleko-iss", "");
+      for (const id of ["potem-iss", "daleko-iss", "tytulPrzelotow"]) ustaw(id, "");
+      el("przeloty").replaceChildren();
       pobierzOrbite();
     }
     for (const c of ciala) {
@@ -3452,6 +3519,12 @@ r|Suwałki|PL|polski biegun zimna`;
         const w = O.kiedyWidac(c.id, miejsce, new Date(czas));
         opisy.unshift(!w ? `przez dobę ${c.id === "wenus" ? "jej" : "go"} nie widać`
           : w.od === czas ? `widać teraz, do ok. ${kiedy(w.do, czas)}` : `widać ${kiedy(w.od, czas)}-${godzina.format(w.do)}`);
+      }
+      if (c.id === "iss") {
+        const widoczne = przelotyISS(czas), koniec = dzienMiesiaca.format(danaOrbity + O.WAZNOSC_ORBITY_MS);
+        ustaw("tytulPrzelotow", widoczne.length ? "Widać gołym okiem:" : `Do ${koniec} nie widać jej gołym okiem.`);
+        el("przeloty").replaceChildren(...widoczne.map(p => { const li = document.createElement("li"), b = document.createElement("strong"); b.textContent = przedzial(p, czas); li.append(b, `, ${opisPrzelotu(p)}`); return li; }));
+        if (!c.wzeszlo && l[0] && !widoczne.some(p => p.wschod < l[0].czas + 60000)) opisy.push("tego przelotu nie widać");
       }
       const t = opisy.join(" · ");
       ustaw(`potem-${c.id}`, t[0].toUpperCase() + t.slice(1));

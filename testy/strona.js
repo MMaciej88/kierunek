@@ -372,7 +372,15 @@ const TESTY = {
     await p.click("#zamroz"); await p.waitForTimeout(300); const z1 = await obraz(); await p.evaluate(() => { window.czas += 20000; }); await p.waitForTimeout(400); const z2 = await obraz();
     sprawdz("ISS: zamrożenie zatrzymuje ją razem z obrazem", z1.k && JSON.stringify(z1) === JSON.stringify(z2));
     await p.click("#zamroz"); await ustaw("2026-12-27T05:01:30Z"); await p.ruch(kier(208.7), 120, 1300);
-    sprawdz("ISS: po zachodzie znika, a pod obrazem jest następny wschód", !(await obraz()).k && (await p.tekst("kraj")) === "Pod horyzontem" && (await p.tekst("odleglosc")) === "wschód 7:28", await p.tekst("odleglosc"));
+    const pod = async () => `${await p.tekst("kraj")} | ${await p.tekst("odleglosc")} | ${await p.tekst("obok")}`, p1 = await pod(), w1 = await p.tekst("wskazowka");
+    sprawdz("ISS: po zachodzie pod obrazem jest następny widoczny przelot, nie najbliższy", !(await obraz()).k && p1 === "Pod horyzontem | widać jutro 5:08-5:11 | do 31°, południe → południowy wschód", p1);
+    sprawdz("ISS: wskazówka prowadzi tam, gdzie stacja się pojawi", /^ISS, widać jutro 5:08: 4\d° w lewo\./.test(w1), w1);
+    await p.ruch(kier(161), 120, 700); const d2 = await obraz(), drogi = () => p.evaluate(() => [...document.querySelectorAll("#naObrazie .drogaISS path:not(.cien)")].map(e => e.classList.contains("niewidac")).join());
+    sprawdz("ISS: droga w cieniu kropkowana, dalej ciągła, z podpisem chwili pojawienia", d2.godziny.some(t => /^pojawia się 5:08 · 3[12]°$/.test(t)) && !d2.godziny.some(t => t.startsWith("5:08")) && (await drogi()) === "true,false", `${d2.godziny.join(", ")}; ${await drogi()}`);
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "iss5.png" });
+    // Dane kończą się 31.12, a potem nie ma już widocznego przelotu: zostaje najbliższy, z dopiskiem.
+    await ustaw("2026-12-30T12:00Z"); await p.ruch(kier(161), 120, 1300); const p2 = await pod();
+    sprawdz("ISS: gdy nic nie widać, najbliższy wschód z dopiskiem", /^Pod horyzontem \| wschód \d+:\d\d \| Tego przelotu nie widać gołym okiem$/.test(p2), p2);
     // W nocy stacja leci w cieniu Ziemi: 71,8° nad horyzontem o 1:42 UTC. Widok gwiazd bez kamery.
     await p.click("#kamera"); await p.click("#gwiazdy"); await ustaw("2026-12-27T01:41Z");
     const { azymut, wysokosc } = await p.evaluate(() => Obliczenia.cialo("iss", { lat: 52.23, lon: 21.01 }, new Date(window.czas)));
@@ -383,6 +391,11 @@ const TESTY = {
     const lista = async () => `${await p.tekst("teraz-iss")} | ${await p.tekst("potem-iss")} | ${await p.tekst("daleko-iss")}`;
     const l = await lista();
     sprawdz("Lista nieba: ISS z wysokością, przelotem, odległością i datą orbity", /^\d+° nad horyzontem, .+ W cieniu Ziemi, nie widać\. \| Najwyżej 2:4[23] \(7\d°\) · zachód 2:48 · wschód 4:14 \| Leci 4\d\d km nad Ziemią, [4-8]\d\d km stąd\. Orbita z 26 grudnia\.$/.test(l), l);
+    const widac = await p.evaluate(() => [document.querySelector("#tytulPrzelotow").textContent, ...[...document.querySelectorAll("#przeloty li")].map(e => e.textContent)]);
+    sprawdz("Lista nieba: widoczne przeloty ISS z dniem, godzinami i kierunkiem", widac.length === 7 && widac[0] === "Widać gołym okiem:" && /^5:5\d-5:5\d, do 30°, /.test(widac[2]) && widac[3] === "jutro 5:08-5:11, do 31°, południe → południowy wschód" && widac[5].startsWith("pojutrze ") && widac[6].startsWith("śr. "), widac.join(" / "));
+    await ustaw("2026-12-27T13:34Z"); await p.ruch(kier(azymut), 90 + wysokosc, 1300);
+    sprawdz("Lista nieba: przy niewidocznym przelocie jest to napisane", /^Wschód 22:39 · najwyżej 22:42 \(3°\) · zachód 22:4[45] · tego przelotu nie widać$/.test(await p.tekst("potem-iss")), await p.tekst("potem-iss"));
+    await ustaw("2026-12-27T01:41Z"); await p.ruch(kier(azymut), 90 + wysokosc, 1300);
     sprawdz("Lista nieba: ISS nie dokłada tekstu na głównym ekranie", !(await p.tekst("skrotNieba")).includes("ISS"), await p.tekst("skrotNieba"));
     if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "iss4.png" });
     await p.click("#droga-iss"); await p.ruch(kier(azymut), 90 + wysokosc, 600);
