@@ -108,7 +108,7 @@ na iPhonie na później; krok 3 zacznij dopiero po teście kroku 1):
    zaznacza, a użytkownik potwierdza albo stuka „Szukaj dalej”; bez ręcznego wskazywania. Na początku w środkowej części
    kadru. Ma też sama zmierzyć kąt kamery. „Celuję w Słońce” zostaje dla osób bez kamery.
 4. Wszystkie planety na obrazie i liście (Uran i Neptun jako kropki), odległości, droga wybranego ciała: zrobione, czeka na test na iPhonie.
-5. Ok. 300 jasnych gwiazd, też widok nieba bez kamery. 6. Konstelacje (sprawdzić licencje).
+5. Jasne gwiazdy, też widok nieba bez kamery, i 6. konstelacje: **następne do zrobienia**, razem. Ustalenia, dane i licencje: `docs/gwiazdy-plan.md`.
 7. ISS teraz. 8. Widoczne przeloty ISS. Skąd dane, użytkownik jeszcze nie wybrał: `docs/historia.md`.
 
 Szczegóły i uzasadnienia decyzji: `docs/historia.md` (przeczytaj, zanim zmienisz daną część).
