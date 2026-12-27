@@ -130,6 +130,8 @@ Jak to działa (nazwy funkcji w `index.html`):
 - Droga ciała: `drogaNaNiebie`, `rysujDroge`, `wybraneCialo` (stuknięcie kółka albo „Pokaż drogę” na liście). Tylko dla wybranego, miasta są wtedy
   schowane; do zachodu, z godzinami, najwyższym punktem i podziałką kąta. `kiedyWidac`: godziny, gdy jest ciemno i planeta ma co najmniej 3°. Stuknięcie obrazu wraca do miast.
   Wybór ciała odmraża obraz, bo drogę śledzi się, ruszając kamerą (uwaga użytkownika). Zamrozić można potem.
+- Pod obrazem zamiast miasta jest wybrane ciało, a przy gwiazdach wyróżniony gwiazdozbiór (`celNaNiebie`, `pokazWynik`); przesuwanie kierunku jest wtedy schowane.
+  Droga ma kolor kółka: Słońce żółte, Księżyc niebieski, planety zielone (uwaga użytkownika: żółta droga Merkurego wyglądała na drogę Słońca).
 - Gwiazdy (przycisk `#gwiazdy`): `gwiazdyNaNiebie` (raz na sekundę), `rzut`, `gwiazdozbioryWKadrze`, `wybierzGwiazdozbior`, `rysujGwiazdy`. Dane: `GWIAZDY`,
   `GWIAZDOZBIORY` z `narzedzia/gwiazdy.js`, licencja w `docs/licencje.md`. Bez kamery kadr ma `KAT_NIEBA` = 75°. „Czy jest obraz” sprawdza `jestWidok()`,
   a `strumien` znaczy tylko, że działa kamera; włączanie i wyłączanie widoku: `pokazWidok`.

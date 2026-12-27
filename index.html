@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ksVM3RygIo0BQxufSOzdjSDw/HXgwNW6XEOnI3CMoco=' 'sha256-5anWRs99OlTM95+rYySQ8uYUhFMcQf8fZjUAqTN0Cac='; style-src 'sha256-g+io7GacdnMYpqxcV6nNO2FjsxHSPGY4YPRIHcIFWVg='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ksVM3RygIo0BQxufSOzdjSDw/HXgwNW6XEOnI3CMoco=' 'sha256-O2Edp/WX0Qdux99e6SufblhpI26TIC91nHZZ8991gpw='; style-src 'sha256-LUTeC18wSScaNP/kNLgdfS/XNaD1sh4ZNpAJAbWf0vk='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -119,10 +119,14 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 #naObrazie .slonce text, #naObrazie .ksiezyc text, #naObrazie .planeta text { fill: #0c161d; }
 #naObrazie .slaba { opacity: .8; }
 #naObrazie .zaJasno { opacity: .55; } /* po .slaba: w dzień Uran i Neptun bledną jak inne planety */
-#naObrazie .droga path { fill: none; stroke: #ffe08a; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+/* Droga ma kolor kółka swojego ciała. */
+#naObrazie .droga { color: #ffd83d; }
+#naObrazie .droga.drogaKsiezyca { color: #a9d4ff; }
+#naObrazie .droga.drogaPlanety { color: #b9f29a; }
+#naObrazie .droga path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 #naObrazie .droga path.cien { stroke: #000; stroke-width: 5; opacity: .45; }
-#naObrazie .droga circle { fill: #ffe08a; stroke: #000; }
-#naObrazie .droga text { fill: #ffe08a; text-anchor: start; paint-order: stroke; stroke: #000; stroke-width: 3px; stroke-linejoin: round; }
+#naObrazie .droga circle { fill: currentColor; stroke: #000; }
+#naObrazie .droga text { fill: currentColor; text-anchor: start; paint-order: stroke; stroke: #000; stroke-width: 3px; stroke-linejoin: round; }
 #naObrazie .katomierz path { fill: none; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 2 4; }
 #naObrazie .katomierz circle { fill: #fff; stroke: #000; }
 #naObrazie .katomierz text { font-size: 11px; text-anchor: start; paint-order: stroke; stroke: #000; stroke-width: 3px; }
@@ -293,11 +297,11 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <p>Przerywana linia to horyzont. Kąt widzenia kamery (<span id="katKamery"></span>°) to szacunek, więc przy brzegach nazwy mogą być przesunięte o parę stopni.</p>
     <h3>Niebo</h3>
     <p>Kółko to miejsce obliczone. Jeśli mija się z prawdziwym, myli się głównie kompas. Blade kółko znaczy, że niebo jest za jasne, żeby zobaczyć planetę. „Widać” na liście znaczy, że niebo jest dość ciemne, a planeta co najmniej 3° nad horyzontem; godziny są przybliżone i nie uwzględniają chmur ani budynków. Kropka to Uran lub Neptun, za słabe dla gołego oka.</p>
-    <p>Stuknij kółko lub kropkę, żeby zobaczyć przewidywaną drogę do zachodu z godzinami i najwyższym punktem. Przerywana linia od horyzontu pokazuje kąt co 10°. Miasta są wtedy schowane; stuknięcie obrazu je przywraca.</p>
+    <p>Stuknij kółko lub kropkę, żeby zobaczyć przewidywaną drogę do zachodu z godzinami i najwyższym punktem. Przerywana linia od horyzontu pokazuje kąt co 10°. Miasta są wtedy schowane, a pod obrazem zamiast miasta jest wybrane ciało; stuknięcie obrazu przywraca miasta.</p>
     <p>Patrz tylko na ekran, nigdy prosto w Słońce, i nie celuj w nie dłużej niż kilka sekund.</p>
     <p>Stopnie w lewo lub w prawo liczą się od kierunku podanego u góry. Godziny są dla płaskiego horyzontu; budynki, drzewa i góry opóźniają wschód i przyspieszają zachód.</p>
     <h3>Gwiazdy</h3>
-    <p>Pomarańczowy jest gwiazdozbiór najbliżej krzyżyka, sąsiednie są blade. Większa kropka to jaśniejsza gwiazda. Miasta są wtedy schowane; drugie stuknięcie „Gwiazdy” je przywraca.</p>
+    <p>Pomarańczowy jest gwiazdozbiór najbliżej krzyżyka, sąsiednie są blade. Większa kropka to jaśniejsza gwiazda. Pod obrazem jest jego nazwa zamiast miasta. Miasta są wtedy schowane; drugie stuknięcie „Gwiazdy” je przywraca.</p>
     <p>Bez kamery ekran pokazuje szerszy kawałek nieba (ok. <span id="katNieba"></span>°) na ciemnym tle. Gwiazdy są na ekranie także w dzień i przez chmury, a znikają tylko pod horyzontem. Podpisane są najjaśniejsze i te z wyróżnionego gwiazdozbioru.</p>
     <p>Są tu gwiazdy do jasności 3,5 magnitudo i słabsze, jeśli leżą na linii gwiazdozbioru. Na ciemnym niebie zobaczysz więcej, w mieście mniej.</p>
     <h3>Mapa</h3>
@@ -322,7 +326,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 6edc3c</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 f6b373</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -2689,6 +2693,26 @@ r|Suwałki|PL|polski biegun zimna`;
     };
   }
 
+  /** Co jest pod obrazem zamiast miasta: wybrane ciało albo wyróżniony gwiazdozbiór. Null: miasto. */
+  function celNaNiebie() {
+    if (!jestWidok() || !miejsce) return null;
+    if (wybraneCialo) {
+      const { ciala, czas } = odswiezNiebo(), c = ciala.find(c => c.id === wybraneCialo), d = drogaWybranego(), koniec = d.at(-1);
+      return {
+        nazwa: c.nazwa, pod: c.wzeszlo ? `${Math.round(Math.max(0, c.wysokosc))}° nad horyzontem` : "Pod horyzontem",
+        duze: !d.length ? "przez dobę nie wschodzi" : !c.wzeszlo ? `wschód ${kiedy(d[0].czas, czas)}` : Math.abs(koniec.wysokosc) < 0.5 ? `zachód ${kiedy(koniec.czas, czas)}` : "przez dobę nie zachodzi",
+        male: stanCiala(c)
+      };
+    }
+    if (!gwiazdy) return null;
+    const z = wyrozniony === null ? null : O.gwiazdozbiory().zbiory[wyrozniony];
+    return { nazwa: z ? z.nazwa : "", pod: z ? z.dopisek || "Gwiazdozbiór" : "", duze: "", male: "" };
+  }
+  function pokazWynik(cel, nazwa, pod = "", duze = "", male = "", ciekawe = "") {
+    if (cel) ({ nazwa, pod, duze, male } = cel);
+    ustaw("miasto", nazwa); ustaw("kraj", pod); ustaw("odleglosc", duze); ustaw("obok", male); ustaw("ciekawostka", cel ? "" : ciekawe);
+  }
+
   function rysuj() {
     rysujStol();
     rysujDiagnostyke();
@@ -2706,12 +2730,13 @@ r|Suwałki|PL|polski biegun zimna`;
     opiszObraz();
     pokazNiebo(kierunek);
     rysujTelefon(zywy, kierunek);
+    const cel = celNaNiebie();
     const jest = kierunek !== null, pelny = jest && miasta !== null;
     const dokl = zamrozone ? zamrozone.dokladnosc : dokladnosc;
     ustaw("wskazowka", !zamrozone ? wskazowka() : opisDrogi() ? opisDrogi()
       : gwiazdy && !zamrozone.obraz ? "Kierunek zamrożony, a niebo na żywo."
       : strumien && !zamrozone.obraz ? "Kierunek zamrożony, a obraz na żywo. Pomarańczowa kreska pokazuje zamrożony kierunek."
-      : (jestWidok() ? "Zamrożone razem z obrazem. " : "Zamrożone. ") + "Możesz opuścić telefon i przesuwać kierunek.");
+      : (jestWidok() ? "Zamrożone razem z obrazem. " : "Zamrożone. ") + (cel ? "Możesz opuścić telefon." : "Możesz opuścić telefon i przesuwać kierunek."));
     ustaw("dokladnosc", dokl >= 0 ? `dokładność kompasu ±${Math.round(dokl)}°` : "");
     ustaw("polnoc", deklinacja === null
       ? "Bez lokalizacji kierunek jest liczony od północy magnetycznej."
@@ -2723,7 +2748,7 @@ r|Suwałki|PL|polski biegun zimna`;
 
     el("zamroz").disabled = !pelny || !!stol;
     ustaw("zamroz", zamrozone ? "Wróć do celowania" : "Zamroź kierunek");
-    el("dokladnie").hidden = !zamrozone;
+    el("dokladnie").hidden = !zamrozone || !!cel; // przesuwanie dotyczy miast
     el("sekcjaKompasu").hidden = !!zamrozone;
     el("sekcjaListy").hidden = !pelny;
     if (zamrozone) {
@@ -2736,8 +2761,7 @@ r|Suwałki|PL|polski biegun zimna`;
     }
     if (!pelny) {
       rysujMape(kierunek, [], null);
-      ustaw("miasto", ""); ustaw("kraj", ""); ustaw("ciekawostka", ""); ustaw("odleglosc", "");
-      ustaw("obok", jest && el("bladMiejsca").hidden ? "Ustalam, gdzie jesteś…" : "");
+      pokazWynik(cel, "", "", "", jest && el("bladMiejsca").hidden ? "Ustalam, gdzie jesteś…" : "");
       if (poprzedniPodpis) { poprzedniPodpis = ""; rysujWykres([], null); }
       return;
     }
@@ -2745,16 +2769,12 @@ r|Suwałki|PL|polski biegun zimna`;
     const wybrane = zamrozone && zamrozone.wybrane.przesuniecie === zamrozone.przesuniecie && w.wZakresie.find(x => x.nr === zamrozone.wybrane.nr);
     const m = wybrane || (!zamrozone && wybor.tryb === "stozek" ? O.wybierzGlowne(w, poprzednie) : w.glowne);
     if (!m) {
-      ustaw("miasto", "Brak miast"); ustaw("kraj", ""); ustaw("ciekawostka", ""); ustaw("odleglosc", ""); ustaw("obok", `W tę stronę nie ma miast w wybranym zasięgu${opisFiltra() ? ` z filtrem: ${opisFiltra()}` : ""}.`);
+      pokazWynik(cel, "Brak miast", "", "", `W tę stronę nie ma miast w wybranym zasięgu${opisFiltra() ? ` z filtrem: ${opisFiltra()}` : ""}.`);
       rysujMape(kierunek, [], null);
       return rysujMiasta([], null, teraz);
     }
     pokazane.nrGlownego = m.nr;
-    ustaw("miasto", m.nazwa);
-    ustaw("odleglosc", km(m.km));
-    ustaw("kraj", kraj(m.kraj));
-    ustaw("obok", polozenie(m) + (m.pasuje ? "" : wybor.tryb === "stozek" ? ", poza stożkiem" : ", poza pasem") + (opisFiltra() ? ` · filtr: ${opisFiltra()}` : ""));
-    ustaw("ciekawostka", ciekawostka(m));
+    pokazWynik(cel, m.nazwa, kraj(m.kraj), km(m.km), polozenie(m) + (m.pasuje ? "" : wybor.tryb === "stozek" ? ", poza stożkiem" : ", poza pasem") + (opisFiltra() ? ` · filtr: ${opisFiltra()}` : ""), ciekawostka(m));
     rysujMape(kierunek, w.wZakresie, m);
     rysujMiasta(w.wZakresie, m, teraz);
   }
@@ -3177,7 +3197,7 @@ r|Suwałki|PL|polski biegun zimna`;
     if (!gwiazdy) warstwy.push(...horyzont(u, f, szer, wys));
 
     const punkty = drogaWybranego().map(p => ({ ...p, p: O.naObrazie(p.azymut, p.wysokosc, u, f) }));
-    const g = svg("g", { class: "droga" }), d = linia(punkty.map(p => p.p));
+    const g = svg("g", { class: `droga ${wybraneCialo === "slonce" ? "" : wybraneCialo === "ksiezyc" ? "drogaKsiezyca" : "drogaPlanety"}`.trim() }), d = linia(punkty.map(p => p.p));
     if (d) g.append(svg("path", { d, class: "cien" }), svg("path", { d }));
     // Przy powiększeniu godziny gęściej, żeby zawsze jakieś były w kadrze (niebo robi 15° na godzinę).
     const co = [10, 20, 30, 60].find(m => m / 4 * f * Math.PI / 180 > 85) || 60;
@@ -3202,7 +3222,7 @@ r|Suwałki|PL|polski biegun zimna`;
         const p = naKacie(w);
         if (!wPoblizu(p)) continue;
         k.append(svg("circle", { cx: X(p).toFixed(1), cy: Y(p).toFixed(1), r: 2.5 }));
-        napis(k, p, `${w}°`, s => [[7, 4], [-s - 7, 4]]);
+        if (w) napis(k, p, `${w}°`, s => [[7, 4], [-s - 7, 4]]);
       }
     }
     return [...warstwy, k, g];
@@ -3223,6 +3243,7 @@ r|Suwałki|PL|polski biegun zimna`;
     const m = Math.round(s / 60);
     return m < 60 ? `${m} min` : `${Math.floor(m / 60)} godz. ${m % 60} min`;
   }
+  const stanCiala = c => c.id === "ksiezyc" ? `Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}` : c.wzeszlo && c.zaJasno ? "Za jasno, nie widać" : c.wzeszlo && c.slaba ? "Widać najwyżej przez lornetkę" : "";
   function pokazNiebo(kierunek) {
     el("sekcjaNieba").hidden = !miejsce;
     if (!miejsce) return;
@@ -3243,7 +3264,7 @@ r|Suwałki|PL|polski biegun zimna`;
       ustaw(`droga-${c.id}`, wybraneCialo === c.id ? "Schowaj drogę" : "Pokaż drogę");
       const d = kierunek === null ? null : Math.round(O.roznica(c.azymut, kierunek));
       const obrot = d === null ? "" : d === 0 ? ", na wprost" : `, ${Math.abs(d)}° ${strona(d)}`;
-      const faza = c.id === "ksiezyc" ? ` Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}.` : c.wzeszlo && c.zaJasno ? " Za jasno, nie widać." : c.wzeszlo && c.slaba ? " Widać najwyżej przez lornetkę." : "";
+      const s = stanCiala(c), faza = s && ` ${s}.`;
       ustaw(`teraz-${c.id}`, (c.wzeszlo ? `${stopnie(c.wysokosc)} nad horyzontem, ${STRONY[Math.round(c.azymut / 45) % 8]} (${Math.round(c.azymut) % 360}°)${obrot}.` : "Teraz pod horyzontem.") + faza);
     }
     const czas = zamrozone && zamrozone.obraz ? zamrozone.obraz.czas : Date.now();
@@ -3279,7 +3300,7 @@ r|Suwałki|PL|polski biegun zimna`;
       const podpis = !jestObraz ? "" : [wybraneCialo, u.kierunek.toFixed(2), u.wzniesienie.toFixed(1), u.obrot.toFixed(1), f.toFixed(1), szer, wys, niebo.podpis].join();
       if (podpis === podpisObrazu) return;
       podpisObrazu = podpis;
-      if (!jestObraz) return el("naObrazie").replaceChildren();
+      if (!jestObraz) { wyrozniony = null; return el("naObrazie").replaceChildren(); }
       const { g, zajete } = rysujCiala(ciala, szer, wys);
       const tlo = wybraneCialo && u.wzniesienie > NAJNIZEJ ? rysujDroge(u, f, szer, wys, zajete) : [];
       const gwiazdyTla = gwiazdy ? rysujGwiazdy(u, f, szer, wys, zajete) : [];

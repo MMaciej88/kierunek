@@ -421,6 +421,10 @@ const TESTY = {
     sprawdz("Droga: zaczyna się w planecie i idzie w prawo w górę", o.xy && Math.hypot(o.xy[0][0] - o.jowisz[0], o.xy[0][1] - o.jowisz[1]) < 1.5 && o.xy.at(-1)[0] > o.xy[0][0] + 50 && o.xy.at(-1)[1] < o.xy[0][1] - 50, `${o.xy && o.xy.length} punktów`);
     sprawdz("Droga: godziny z wysokością i podziałka kąta", o.godziny.some(t => /^0:00 · 3\d°$/.test(t)) && o.katy.includes("20°"), `${o.godziny.join(", ")}; ${o.katy.join(", ")}`);
     sprawdz("Droga: strona mówi, jak wrócić do miast", (await p.tekst("wskazowka")) === "Stuknij obraz, żeby wrócić do miast.");
+    const wynik = () => Promise.all(["miasto", "kraj", "odleglosc", "obok"].map(p.tekst)), kolor = () => p.evaluate(() => [".droga path:not(.cien)", ".droga text"].map((s, i) => { const e = document.querySelector("#naObrazie " + s); return e && getComputedStyle(e)[i ? "fill" : "stroke"]; }).join(" "));
+    const w0 = await wynik(), kj = await kolor();
+    sprawdz("Droga: zamiast miasta jest Jowisz, z wysokością i zachodem", w0[0] === "Jowisz" && w0[1] === "27° nad horyzontem" && /^zachód jutro 10:\d\d$/.test(w0[2]) && w0[3] === "", w0.join(", "));
+    sprawdz("Droga: podziałka bez napisu 0°", !o.katy.includes("0°") && o.katy.includes("20°"), o.katy.join(", "));
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "7.png" });
     await p.click("#zblizenie"); await p.waitForTimeout(200); const bl = await obraz();
     sprawdz("Droga: przy 3× też jest godzina w kadrze", bl.godziny.length > 0, bl.godziny.join(", "));
@@ -434,8 +438,13 @@ const TESTY = {
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "8.png" });
     await p.ruch(kier(104), 113, 900); await stuknij("ksiezyc");
     sprawdz("Droga: stuknięcie Księżyca przełącza drogę", (await obraz()).xy && await p.evaluate(() => document.querySelector("#droga-ksiezyc") !== null) && await miast() === 0);
+    const wk = await wynik(), kk = await kolor();
+    sprawdz("Droga: ma kolor kółka, planeta zielona, Księżyc niebieski", kj === "rgb(185, 242, 154) rgb(185, 242, 154)" && kk.startsWith("rgb(169, 212, 255)"), `${kj}; ${kk}`);
+    sprawdz("Droga: pod obrazem Księżyc z oświetleniem tarczy", wk[0] === "Księżyc" && /^Świeci 8\d% tarczy, ubywa$/.test(wk[3]), wk.join(", "));
     await stuknij("ksiezyc");
     sprawdz("Droga: drugie stuknięcie przywraca miasta", !(await obraz()).xy && await miast() > 0);
+    const wm = await wynik();
+    sprawdz("Droga: po schowaniu wraca miasto", wm[0] !== "Księżyc" && /km$/.test(wm[2]), wm.join(", "));
     await stuknij("jowisz"); await p.click("#zamroz"); await p.waitForTimeout(300); const z1 = await obraz();
     await p.evaluate(() => { window.czas += 3600e3; }); await p.ruch(kier(140), 90, 400);
     sprawdz("Droga: po zamrożeniu stoi", z1.xy && JSON.stringify(z1) === JSON.stringify(await obraz()));
@@ -452,6 +461,8 @@ const TESTY = {
     await p.click("#droga-wenus"); await p.waitForTimeout(900); await p.ruch(kier(118), 95, 700);
     const w2 = await p.tekst("wskazowka"), ws = await obraz();
     sprawdz("Droga: z listy włącza kamerę, a przed wschodem podaje jego godzinę", await p.locator("#wizjer").isVisible() && /^Wenus, wschód 3:3\d: /.test(w2) && ws.godziny.some(t => /^wschód 3:3\d$/.test(t)) && (await p.tekst("droga-wenus")) === "Schowaj drogę", `${w2} ${ws.godziny.join(", ")}`);
+    const wp = await wynik();
+    sprawdz("Droga: ciało pod horyzontem ma godzinę wschodu", wp[0] === "Wenus" && wp[1] === "Pod horyzontem" && /^wschód jutro 3:3\d$/.test(wp[2]), wp.join(", "));
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "10.png" });
     await p.locator("#wizjer").click({ position: { x: 325, y: 170 } }); await p.waitForTimeout(200);
     sprawdz("Droga: stuknięcie pustego obrazu przywraca miasta", !(await obraz()).xy && await miast() > 0);
@@ -690,6 +701,7 @@ const TESTY = {
     const o = await napisy(), jest = (x, t) => x.t.some(y => y.t === t);
     sprawdz("Gwiazdy: bez kamery ciemny widok, bez pytania o zgodę", await p.locator("#wizjer").isVisible() && !(await p.locator("#obraz").isVisible()) && !(await p.evaluate(() => window.pytano)) && o.kropki > 4 && await miast() === 0);
     sprawdz("Gwiazdy: wycelowany Orion jest wyróżniony, z nazwami gwiazd", o.glowny === "Orion" && o.linie === 1 && ["Rigel", "Betelgeza", "Syriusz"].every(t => jest(o, t)), `${o.glowny}; ${o.t.map(x => x.t).join(", ")}`);
+    sprawdz("Gwiazdy: zamiast miasta jest nazwa gwiazdozbioru", (await p.tekst("miasto")) === "Orion" && (await p.tekst("kraj")) === "Gwiazdozbiór" && (await p.tekst("odleglosc")) === "", await p.tekst("miasto"));
     // W kadrze jest Uran, więc wolno się pokazać tylko podpowiedzi o stuknięciu kółka.
     sprawdz("Gwiazdy: na głównym ekranie nie przybyło opisów poza podpowiedzią", (await akapity()).replace(/,?wskazowka/, "") === przedGwiazdami.replace(/,?wskazowka/, "") && ["", "Stuknij kółko na niebie, żeby śledzić jego drogę."].includes(await p.tekst("wskazowka")), await p.tekst("wskazowka"));
     const dol = await p.evaluate(() => ["zamroz", "odleglosc"].map(id => Math.round(document.getElementById(id).getBoundingClientRect().bottom)));
@@ -703,6 +715,10 @@ const TESTY = {
     sprawdz("Gwiazdy: napisy w kadrze i bez zachodzenia, także prawie w zenicie", !zle.length, zle.join(", "));
     await na(45, 32); const wn = await napisy();
     sprawdz("Gwiazdy: przy Wielkiej Niedźwiedzicy dopisek", wn.glowny === "Wielka Niedźwiedzica · Wielki Wóz", wn.glowny);
+    sprawdz("Gwiazdy: pod nazwą Wielkiej Niedźwiedzicy jest Wielki Wóz", (await p.tekst("miasto")) === "Wielka Niedźwiedzica" && (await p.tekst("kraj")) === "Wielki Wóz");
+    await p.click("#zamroz"); await p.waitForTimeout(200);
+    sprawdz("Gwiazdy: po zamrożeniu nazwa zostaje, a przesuwanie między miastami jest schowane", (await p.tekst("miasto")) === "Wielka Niedźwiedzica" && !(await p.locator("#dokladnie").isVisible()) && (await p.tekst("wskazowka")).endsWith("Możesz opuścić telefon."), await p.tekst("wskazowka"));
+    await p.click("#zamroz");
     await na(359.4, 52.7); const gp = await p.evaluate(() => {
       const w = document.querySelector("#wizjer").getBoundingClientRect(), e = [...document.querySelectorAll("#naObrazie .nazwaNieba")].find(e => e.textContent === "Gwiazda Polarna"), r = e && e.getBoundingClientRect();
       return e && Math.hypot(Math.max(0, r.left - w.left - w.width / 2, w.left + w.width / 2 - r.right), (r.top + r.bottom) / 2 - w.top - w.height / 2);
