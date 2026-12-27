@@ -384,6 +384,13 @@ const TESTY = {
     await p.ruch(kier(nAz), 90 + nWys, 900);
     const krycie = await p.evaluate(() => ["neptun", "saturn"].map(id => { const g = document.querySelector(`#naObrazie .${id}`); return g && Number(getComputedStyle(g).opacity); }));
     sprawdz("Planety: w dzień Neptun jest tak samo blady jak Saturn, a lista mówi, że za jasno", krycie[0] > 0 && krycie[0] === krycie[1] && ns.endsWith("Za jasno, nie widać.") && !nu.includes("lornetkę"), `${krycie.join(" i ")}; ${ns}`);
+    // Słońce w kadrze, wybrana Wenus poza nim: ostrzeżenie i wskazówka, gdzie obrócić, razem (uwaga użytkownika).
+    const wsk = () => p.evaluate(() => { const e = document.querySelector("#wskazowka"); return [e.textContent, e.getBoundingClientRect().height <= 2 * parseFloat(getComputedStyle(e).lineHeight) + 1]; });
+    await p.click("#droga-wenus"); await p.ruch(kier(199.6), 102, 900); const [wS, dwa] = await wsk();
+    sprawdz("Droga: przy Słońcu w kadrze strona mówi też, gdzie jest wybrana Wenus", dwa && /^Nie patrz prosto w Słońce, tylko na ekran\. Wenus: \d+° w (prawo|lewo), \d+° niżej\.$/.test(wS), wS);
+    await p.click("#droga-slonce"); await p.ruch(kier(199.6), 102, 500); const [wW, dwaW] = await wsk();
+    sprawdz("Droga: przy wybranym Słońcu ostrzeżenie i powrót do miast", dwaW && wW === "Nie patrz prosto w Słońce, tylko na ekran. Stuknij obraz, żeby wrócić do miast.", wW);
+    await p.click("#droga-slonce");
     // Wieczór: Neptun 193°, 37° i Saturn 185°, 39° obok siebie. Neptun jest kropką, Saturn kółkiem.
     await p.evaluate(() => { scrollTo(0, 0); window.czas = Date.parse("2026-12-27T17:00Z"); });
     await p.ruch(kier(189), 128, 1200, { drzenie: 0.2 });

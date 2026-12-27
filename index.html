@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ksVM3RygIo0BQxufSOzdjSDw/HXgwNW6XEOnI3CMoco=' 'sha256-O2Edp/WX0Qdux99e6SufblhpI26TIC91nHZZ8991gpw='; style-src 'sha256-LUTeC18wSScaNP/kNLgdfS/XNaD1sh4ZNpAJAbWf0vk='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ksVM3RygIo0BQxufSOzdjSDw/HXgwNW6XEOnI3CMoco=' 'sha256-CtoJsIwLFbdNQC8j/l6eMsolRnLBiXShwYIxdEy9qtw='; style-src 'sha256-LUTeC18wSScaNP/kNLgdfS/XNaD1sh4ZNpAJAbWf0vk='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -326,7 +326,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 f6b373</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 1dc56c</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -2667,8 +2667,11 @@ r|Suwałki|PL|polski biegun zimna`;
       ? "Kalibruję. Trzymaj telefon nieruchomo…"
       : stan.znaBlad ? "Połóż telefon płasko na sekundę. Kalibracja ze stołu jest zapamiętana, nie trzeba jej powtarzać."
       : "Połóż telefon płasko, ekranem do góry, na sekundę.";
-    if (jestWidok() && cialaWidoczne.has("slonce")) return znaDroge ? "Nie patrz prosto w Słońce, tylko na ekran, i nie celuj w nie długo."
-      : "Nie patrz prosto w Słońce, tylko na ekran. Stuknij kółko, żeby śledzić jego drogę."; // jedno miejsce na oba teksty
+    if (jestWidok() && cialaWidoczne.has("slonce")) {
+      // Ostrzeżenie nie może wypierać tego, co trzeba zrobić, więc oba teksty są razem, w dwóch wierszach.
+      const potem = opisDrogi(true) || (znaDroge ? "" : "Stuknij kółko, żeby śledzić jego drogę.");
+      return potem ? `Nie patrz prosto w Słońce, tylko na ekran. ${potem}` : "Nie patrz prosto w Słońce, tylko na ekran, i nie celuj w nie długo.";
+    }
     if (opisDrogi()) return opisDrogi();
     if (gwiazdy && stan.wzniesienie < NAJNIZEJ) return "Podnieś telefon i wyceluj tylną kamerą w niebo.";
     if (strumien && !gwiazdy && stan.wzniesienie > MAKS_WZNIESIENIE && (znaDroge || !cialaWidoczne.size)) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc i planety, bez miast.";
@@ -3093,16 +3096,16 @@ r|Suwałki|PL|polski biegun zimna`;
     if (podpis !== droga.podpis) droga = { podpis, punkty: O.drogaNaNiebie(wybraneCialo, miejsce, new Date(czas)) };
     return droga.punkty;
   }
-  /** Co zrobić, żeby zobaczyć wybrane ciało; pusto, gdy nic nie jest wybrane. */
-  function opisDrogi() {
+  /** Co zrobić, żeby zobaczyć wybrane ciało; pusto, gdy nic nie jest wybrane. krotko: bez dopisku, jak wrócić, gdy ciała nie ma w kadrze. */
+  function opisDrogi(krotko = false) {
     const u = wybraneCialo && jestWidok() && miejsce && ((zamrozone && zamrozone.obraz) || ustawienieKamery());
     if (!u) return "";
     const WROC = `Stuknij obraz, żeby ${gwiazdy ? "schować drogę" : "wrócić do miast"}.`, c = cialaNaNiebie().find(c => c.id === wybraneCialo), d = drogaWybranego();
-    if (!c.wzeszlo && !d.length) return `${c.nazwa} przez dobę nie wschodzi. ${WROC}`;
+    if (!c.wzeszlo && !d.length) return `${c.nazwa} przez dobę nie wschodzi.${krotko ? "" : ` ${WROC}`}`;
     if (cialaWidoczne.has(c.id)) return WROC;
     const cel = c.wzeszlo ? c : d[0], wBok = Math.round(O.roznica(cel.azymut, u.kierunek)), wGore = Math.round(cel.wysokosc - u.wzniesienie);
     const gdzie = [Math.abs(wBok) > 2 && `${Math.abs(wBok)}° ${strona(wBok)}`, Math.abs(wGore) > 2 && `${Math.abs(wGore)}° ${wGore > 0 ? "wyżej" : "niżej"}`].filter(Boolean).join(", ") || "na wprost";
-    return `${c.nazwa}${c.wzeszlo ? "" : `, wschód ${godzina.format(Math.round(d[0].czas / 60000) * 60000)}`}: ${gdzie}. ${WROC}`;
+    return `${c.nazwa}${c.wzeszlo ? "" : `, wschód ${godzina.format(Math.round(d[0].czas / 60000) * 60000)}`}: ${gdzie}.${krotko ? "" : ` ${WROC}`}`;
   }
   /** Horyzont jest prostą, więc wystarczą dwa jego punkty. */
   function horyzont(u, f, szer, wys) {
