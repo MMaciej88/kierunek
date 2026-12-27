@@ -12,7 +12,7 @@ const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const WARSZAWA = { latitude: 52.23, longitude: 21.01 };
 const DEKLINACJA = 7.1;      // Warszawa, przełom 2026 i 2027
 const ZYRO_DO_POLNOCY = 40;  // przypadkowy układ żyroskopu
-const BEZ_NIEBA = "2027-06-08T00:00Z"; // w Warszawie Słońce, Księżyc i planety są pod horyzontem, więc nie mieszają się do testów miast
+const BEZ_NIEBA = "2027-05-04T01:30Z"; // w Warszawie Słońce, Księżyc i planety są pod horyzontem, więc nie mieszają się do testów miast
 let bledy = 0;
 const sprawdz = (opis, ok, szczegoly = "") => { if (!ok) bledy++; console.log(`${ok ? "✓" : "✗ BŁĄD"} ${opis}${szczegoly ? ` (${szczegoly})` : ""}`); };
 const roznica = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
@@ -376,6 +376,14 @@ const TESTY = {
     const [we, wp, sa] = await Promise.all(["teraz-wenus", "potem-wenus", "teraz-saturn"].map(p.tekst));
     sprawdz("Planety: na liście położenie, godziny i powód", /^23° nad horyzontem, południe \(174°\).* Za jasno, nie widać\.$/.test(we) && /zachód/.test(wp) && sa === "Teraz pod horyzontem.", `${we} ${wp}`);
     if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "5.png" });
+    // Wieczór: Neptun 193°, 37° i Saturn 185°, 39° obok siebie. Neptun jest kropką, Saturn kółkiem.
+    await p.evaluate(() => { scrollTo(0, 0); window.czas = Date.parse("2026-12-27T17:00Z"); });
+    await p.ruch(kier(189), 128, 1200, { drzenie: 0.2 });
+    const wiecz = await ciala(), ne = wiecz.find(c => c.id === "neptun"), st = wiecz.find(c => c.id === "saturn");
+    sprawdz("Planety: Neptun jest kropką obok Saturna, napisy się nie zderzają", ne && st && ne.r < 5 && st.r === 8 && !ne.blade && zderzenia(wiecz).length === 0, JSON.stringify(wiecz.map(c => c.id)));
+    const [nt, ut] = [await p.tekst("teraz-neptun"), await p.tekst("teraz-uran")];
+    sprawdz("Planety: Uran i Neptun na liście, z dopiskiem o lornetce", [nt, ut].every(t => t.endsWith("Widać najwyżej przez lornetkę.")), nt);
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "6.png" });
     sprawdz("Planety: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#ekranKompas").innerHTML)) && !p.problemy.length, p.problemy.join("; "));
   },
   async naNiebie(b) {
@@ -419,7 +427,7 @@ const TESTY = {
     sprawdz("Ekran: bez długich objaśnień poza zwiniętymi sekcjami", dlugie.length === 0, dlugie.join(" | "));
     await p.click("#pomoc summary"); await p.waitForTimeout(200);
     const t = await p.tekst("pomoc");
-    sprawdz("Ekran: „Jak to czytać” mówi, co jest pominięte", ["Podpisane miasta:", "Uran i Neptun", "Warszawa", "tylko część", "druga strona Ziemi", "Poprawka magnetyczna", "(40°)"].every(x => t.includes(x)));
+    sprawdz("Ekran: „Jak to czytać” mówi, co jest pominięte", ["Podpisane miasta:", "Uran lub Neptun", "Warszawa", "tylko część", "druga strona Ziemi", "Poprawka magnetyczna", "(40°)"].every(x => t.includes(x)));
     sprawdz("Ekran: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
   },
   async mapa(b) {
