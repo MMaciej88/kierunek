@@ -13,7 +13,8 @@ const bloki = (html, znacznik) => [...html.matchAll(new RegExp(`<${znacznik}>([\
 function przygotuj(html, dzien) {
   // media-src: podgląd z kamery; oba schematy są lokalne, nie otwierają żadnego połączenia.
   const csp = [
-    "default-src 'none'", "connect-src 'none'",
+    "default-src 'none'", "connect-src https://mmaciej88.github.io/kierunek/iss.txt", // jedyne połączenie: orbita ISS z tego repozytorium
+   
     `script-src ${bloki(html, "script").join(" ")}`, `style-src ${bloki(html, "style").join(" ")}`,
     "img-src data:", "media-src mediastream: blob:", "base-uri 'none'", "form-action 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'"
   ].join("; ");

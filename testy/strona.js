@@ -13,16 +13,21 @@ const WARSZAWA = { latitude: 52.23, longitude: 21.01 };
 const DEKLINACJA = 7.1;      // Warszawa, przełom 2026 i 2027
 const ZYRO_DO_POLNOCY = 40;  // przypadkowy układ żyroskopu
 const BEZ_NIEBA = "2027-05-04T01:30Z"; // w Warszawie Słońce, Księżyc i planety są pod horyzontem, więc nie mieszają się do testów miast
+const ADRES_ORBITY = "https://mmaciej88.github.io/kierunek/iss.txt";
+const ORBITA = "1 25544U 98067A   26360.66968306  .00005637  00000+0  10664-3 0  9991\n2 25544  51.6322  67.3895 0006566 170.3643 189.7473 15.50007816601599\n";
 let bledy = 0;
 const sprawdz = (opis, ok, szczegoly = "") => { if (!ok) bledy++; console.log(`${ok ? "✓" : "✗ BŁĄD"} ${opis}${szczegoly ? ` (${szczegoly})` : ""}`); };
 const roznica = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
 const liczba = t => Number(t.replace(",", ".").replace("°", "").replace("−", "-"));
 
-async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash = "", czas = BEZ_NIEBA } = {}) {
+async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash = "", czas = BEZ_NIEBA, orbita = "" } = {}) {
   const c = await b.newContext({ viewport: { width: 375, height: 667 }, permissions: zgody, geolocation: WARSZAWA, locale: "pl-PL", timezoneId: "Europe/Warsaw" });
   const p = await c.newPage();
   p.zadania = []; p.problemy = [];
   if (!NA_ZYWO) await c.route("**/*", r => r.fulfill({ contentType: "text/html", body: HTML }));
+  // Orbita zawsze udawana, także na żywo: zegar w testach stoi na innym dniu. Domyślnie pusta, żeby ISS nie mieszała się do innych testów.
+  p.orbita = orbita;
+  await c.route(ADRES_ORBITY, r => p.orbita === null ? r.abort() : r.fulfill({ contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: p.orbita }));
   p.on("request", r => p.zadania.push(r.url()));
   p.on("pageerror", e => p.problemy.push(e.message));
   p.on("console", m => { if (m.type() === "error") p.problemy.push(m.text()); });
@@ -67,6 +72,7 @@ const TESTY = {
     const w = await p.evaluate(async () => {
       const proby = {};
       try { await fetch("/x"); proby.fetch = true; } catch { proby.fetch = false; }
+      try { await fetch("https://mmaciej88.github.io/kierunek/index.html", { mode: "no-cors" }); proby.innyPlik = true; } catch { proby.innyPlik = false; }
       proby.obraz = await new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = "/x.png"; });
       const s = document.createElement("script");
       try { s.text = "window.obcy = 1"; document.body.append(s); } catch { /* Trusted Types */ }
@@ -91,7 +97,7 @@ const TESTY = {
     sprawdz("Kierunek po kalibracji prawdziwy do 3°", Math.abs(roznica(pion, cel(0))) <= 3, `${pion}°, prawda ${cel(0)}°`);
     await p.reload(); await p.click("#start"); await p.ruch(0, 0, 1900); await p.ruch(0, ...wPionie);
     sprawdz("Po odświeżeniu wystarcza chwila na płasko", Math.abs(roznica(await p.stopnie(), cel(0))) <= 4, await p.tekst("stopnie"));
-    sprawdz("Brak żądań sieciowych poza stroną", p.zadania.every(u => u.startsWith(ADRES)), `${p.zadania.length}`);
+    sprawdz("Brak żądań sieciowych poza stroną i orbitą ISS", p.zadania.every(u => u.startsWith(ADRES) || u === ADRES_ORBITY) && p.zadania.includes(ADRES_ORBITY), `${p.zadania.length}`);
     sprawdz("Brak błędów w konsoli", !p.problemy.length, p.problemy.join("; "));
   },
   async celowanie(b) {
@@ -173,7 +179,7 @@ const TESTY = {
     await p.evaluate(() => { document.querySelector("#kamera").click(); document.dispatchEvent(new Event("visibilitychange")); });
     await p.waitForTimeout(700);
     sprawdz("Spóźniona zgoda nie włącza kamery", await zatrzymane() && !(await p.locator("#wizjer").isVisible()));
-    sprawdz("Kamera: brak żądań i błędów", p.zadania.every(u => u.startsWith(ADRES) || u.startsWith("blob:")) && !p.problemy.length, p.problemy.join("; "));
+    sprawdz("Kamera: brak żądań i błędów", p.zadania.every(u => u.startsWith(ADRES) || u.startsWith("blob:") || u === ADRES_ORBITY) && !p.problemy.length, p.problemy.join("; "));
 
     const odmowa = await strona(b);
     await odmowa.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("", "NotAllowedError"); }; });
@@ -331,6 +337,67 @@ const TESTY = {
     sprawdz("Niebo: nazwy pod kółkiem i podpisem przygasają", przykryte.every(Boolean), `${przykryte.length}`);
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "2.png" });
     sprawdz("Niebo: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#naObrazie").outerHTML)) && !p.problemy.length, p.problemy.join("; "));
+  },
+  async iss(b) {
+    // Przelot 27.12.2026: wschód 4:50:29 UTC, najwyżej 4:55:43 (208,7°, 29,8°), zachód 5:00:53. Stacja oświetlona, niebo ciemne.
+    const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-27T04:55:43Z", orbita: ORBITA });
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md);
+      md.getUserMedia = w => { delete w.video.facingMode; return gum(w); };
+    });
+    const obraz = () => p.evaluate(() => {
+      const k = document.querySelector("#naObrazie .iss .kolko"), w = document.querySelector("#wizjer"), d = document.querySelector("#naObrazie .drogaISS");
+      return {
+        k: k && { x: Number(k.getAttribute("cx")) - w.clientWidth / 2, y: w.clientHeight / 2 - Number(k.getAttribute("cy")) },
+        blade: !!document.querySelector("#naObrazie .iss.zaJasno"), linia: !!d && !!d.querySelector("path"), godziny: d ? [...d.querySelectorAll("text")].map(t => t.textContent) : [],
+        miast: document.querySelectorAll("#naObrazie [data-nr]").length
+      };
+    });
+    const ustaw = d => p.evaluate(d => { window.czas = Date.parse(d); }, d), kier = az => az - ZYRO_DO_POLNOCY - DEKLINACJA;
+    await p.click("#start"); await p.ruch(kier(208.7), 0, 1700); await p.click("#kalStol");
+    for (const o of [0, 90, 180, 270]) await p.ruch(kier(208.7) + o, 0, 2300);
+    await p.ruch(kier(208.7), 120, 700); await p.click("#kamera"); await p.ruch(kier(208.7), 120, 1200, { drzenie: 0.2 });
+    const a = await obraz();
+    sprawdz("ISS: po wycelowaniu kółko jest przy krzyżyku (do 3°), razem z miastami", a.k && Math.hypot(a.k.x, a.k.y) < 30 && !a.blade && a.miast > 0, JSON.stringify(a));
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "iss1.png" });
+    await p.evaluate(() => { window.czas += 300; }); await p.ruch(kier(208.7), 120, 250); const a2 = await obraz();
+    await ustaw("2026-12-27T04:55:53Z"); await p.ruch(kier(208.7), 120, 500); const a3 = await obraz();
+    sprawdz("ISS: przesuwa się także między sekundami, w 10 s o kilka stopni w lewo", a2.k && a2.k.x < a.k.x + 5 && a3.k && a.k.x - a3.k.x > 25 && a.k.x - a3.k.x < 80, `${a.k.x}, ${a2.k?.x}, ${a3.k?.x}`);
+    await ustaw("2026-12-27T04:55:43Z"); await p.ruch(kier(208.7), 120, 500);
+    const r = await p.locator("#naObrazie .iss .kolko").boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await p.ruch(kier(208.7), 120, 500);
+    const d = await obraz();
+    sprawdz("ISS: stuknięcie pokazuje drogę z godzinami co minutę, bez miast", d.linia && d.miast === 0 && d.godziny.filter(t => /^5:5\d · \d+°$/.test(t)).length >= 1, d.godziny.join(", "));
+    sprawdz("ISS: pod obrazem wysokość i zachód", (await p.tekst("miasto")) === "ISS" && /^(29|30)° nad horyzontem$/.test(await p.tekst("kraj")) && (await p.tekst("odleglosc")) === "zachód 6:01" && (await p.tekst("obok")) === "", `${await p.tekst("kraj")}, ${await p.tekst("odleglosc")}, ${await p.tekst("obok")}`);
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "iss2.png" });
+    await p.click("#zamroz"); await p.waitForTimeout(300); const z1 = await obraz(); await p.evaluate(() => { window.czas += 20000; }); await p.waitForTimeout(400); const z2 = await obraz();
+    sprawdz("ISS: zamrożenie zatrzymuje ją razem z obrazem", z1.k && JSON.stringify(z1) === JSON.stringify(z2));
+    await p.click("#zamroz"); await ustaw("2026-12-27T05:01:30Z"); await p.ruch(kier(208.7), 120, 1300);
+    sprawdz("ISS: po zachodzie znika, a pod obrazem jest następny wschód", !(await obraz()).k && (await p.tekst("kraj")) === "Pod horyzontem" && (await p.tekst("odleglosc")) === "wschód 7:28", await p.tekst("odleglosc"));
+    // W nocy stacja leci w cieniu Ziemi: 71,8° nad horyzontem o 1:42 UTC. Widok gwiazd bez kamery.
+    await p.click("#kamera"); await p.click("#gwiazdy"); await ustaw("2026-12-27T01:41Z");
+    const { azymut, wysokosc } = await p.evaluate(() => Obliczenia.cialo("iss", { lat: 52.23, lon: 21.01 }, new Date(window.czas)));
+    await p.ruch(kier(azymut), 90 + wysokosc, 1500); const g = await obraz();
+    sprawdz("ISS: przy gwiazdach bez kamery, w cieniu Ziemi blada", g.k && Math.hypot(g.k.x, g.k.y) < 30 && g.blade && !g.linia, JSON.stringify(g));
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "iss3.png" });
+    await p.evaluate(() => { document.querySelector("#sekcjaNieba").open = true; }); await p.ruch(kier(azymut), 90 + wysokosc, 500);
+    const lista = async () => `${await p.tekst("teraz-iss")} | ${await p.tekst("potem-iss")} | ${await p.tekst("daleko-iss")}`;
+    const l = await lista();
+    sprawdz("Lista nieba: ISS z wysokością, przelotem, odległością i datą orbity", /^\d+° nad horyzontem, .+ W cieniu Ziemi, nie widać\. \| Najwyżej 2:4[23] \(7\d°\) · zachód 2:48 · wschód 4:14 \| Leci 4\d\d km nad Ziemią, [4-8]\d\d km stąd\. Orbita z 26 grudnia\.$/.test(l), l);
+    sprawdz("Lista nieba: ISS nie dokłada tekstu na głównym ekranie", !(await p.tekst("skrotNieba")).includes("ISS"), await p.tekst("skrotNieba"));
+    if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "iss4.png" });
+    await p.click("#droga-iss"); await p.ruch(kier(azymut), 90 + wysokosc, 600);
+    sprawdz("ISS: droga z listy także przy gwiazdach", (await obraz()).linia && (await p.tekst("droga-iss")) === "Schowaj drogę");
+    await ustaw("2027-01-10T01:41Z"); await p.ruch(kier(azymut), 90 + wysokosc, 1300);
+    sprawdz("ISS: dane starsze niż 5 dni wyłączają ją z komunikatem", !(await obraz()).k && !(await obraz()).linia && (await lista()).startsWith("Dane o orbicie są z 26 grudnia") && await p.locator("#droga-iss").isDisabled(), await lista());
+    sprawdz("ISS: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#naObrazie").outerHTML)) && !p.problemy.length, p.problemy.join("; "));
+
+    const bez = await strona(b, { orbita: null }); await bez.click("#start"); await bez.ruch(0, 0, 1700); await bez.click("#sekcjaNieba summary"); await bez.ruch(0, 90, 500);
+    sprawdz("ISS: bez internetu lista mówi, że nie ma danych, a miasta działają", (await bez.tekst("teraz-iss")).startsWith("Brak danych o orbicie") && await bez.locator("#droga-iss").isDisabled() && (await bez.tekst("miasto")) !== "", await bez.tekst("teraz-iss"));
+    if (NA_ZYWO) {
+      const t = await (await b.newContext()).request.get(ADRES_ORBITY, { failOnStatusCode: true }).then(o => o.text());
+      const epoka = await p.evaluate(t => Obliczenia.ustawOrbite(t), t), dni = (Date.now() - epoka) / 86400000;
+      sprawdz("ISS na żywo: iss.txt ma dane sprzed najwyżej 3 dni", epoka > 0 && dni < 3, `${dni.toFixed(1)} dnia`);
+    }
   },
   async planety(b) {
     // Mars, Jowisz i Księżyc są tej nocy blisko siebie: 95°, 104° i 111°, na wysokości 18°, 27° i 36°.

@@ -13,13 +13,14 @@ kierunku i widzę, jakie miasta tam leżą i jak daleko są.
   klonie ustaw go przez `git config user.email`.
 - Dane z kamery, GPS i czujników zostają w telefonie. Wyjątki dopiero
   w etapach 4 i 5, po zgodzie użytkownika.
-- CSP blokujące połączenia, bez statystyk i obcych skryptów.
+- CSP blokujące połączenia, bez statystyk i obcych skryptów. Jedyny wyjątek (zgoda użytkownika 27.12.2026): pobranie `iss.txt` z własnego GitHub Pages.
 - Obliczenia oddzielone od wyświetlania (później drugi widok na TV).
 
 ## Publikacja
 
 - GitHub Pages publikuje gałąź `main`, folder `/`:
   https://mmaciej88.github.io/kierunek/
+- Automat `.github/workflows/iss.yml` raz dziennie dopisuje do `main` nowe `iss.txt`, więc przed przeniesieniem zmian pobierz świeży `main`.
 - Po udanych testach sam przenoś zmiany do `main` (tylko fast-forward,
   bez force-push) i nie pytaj o to za każdym razem.
 
@@ -100,7 +101,7 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 ## Stan prac
 
 Etapy 1 i 2 zakończone, opublikowane i ocenione na iPhonie jako ok. Trwa etap 3 (użytkownik przesunął testy kroków 1, 2 i 4
-na iPhonie na później; 5 i 6 też czekają; krok 3 zacznij dopiero po teście kroku 1):
+na iPhonie na później; 5, 6 i 7 też czekają; krok 3 zacznij dopiero po teście kroku 1):
 
 1. Słońce i Księżyc na obrazie z kamery: zrobione, czeka na test na iPhonie
    (o ile kółko mija się z Księżycem lub Słońcem, czy nie skacze przy zadartym telefonie).
@@ -110,7 +111,8 @@ na iPhonie na później; 5 i 6 też czekają; krok 3 zacznij dopiero po teście 
    kadru. Ma też sama zmierzyć kąt kamery. „Celuję w Słońce” zostaje dla osób bez kamery.
 4. Wszystkie planety na obrazie i liście (Uran i Neptun jako kropki), odległości, droga wybranego ciała: zrobione. Droga, jej kolory i podpowiedzi potwierdzone na iPhonie; niesprawdzone na prawdziwym niebie.
 5. Jasne gwiazdy, też widok nieba bez kamery, i 6. gwiazdozbiory: zrobione, działa na iPhonie z kamerą i bez niej; niesprawdzone na prawdziwym niebie (o ile kropka mija się z gwiazdą).
-7. ISS teraz: **następne do zrobienia**. 8. Widoczne przeloty ISS, dopiero po teście kroku 7. Skąd dane, użytkownik jeszcze nie wybrał, zapytaj go na początku: `docs/historia.md`.
+7. ISS teraz (obraz, gwiazdy, lista, droga): zrobione, dane ze sposobu A (automat na GitHubie, wybór użytkownika), czeka na test na iPhonie. Szczegóły: `docs/historia.md`.
+8. Widoczne przeloty ISS: **następne**, dopiero po teście kroku 7.
 
 Szczegóły i uzasadnienia decyzji: `docs/historia.md` (przeczytaj, zanim zmienisz daną część).
 
@@ -136,6 +138,8 @@ Jak to działa (nazwy funkcji w `index.html`):
 - Gwiazdy (przycisk `#gwiazdy`): `gwiazdyNaNiebie` (raz na sekundę), `rzut`, `gwiazdozbioryWKadrze`, `wybierzGwiazdozbior`, `rysujGwiazdy`. Dane: `GWIAZDY`,
   `GWIAZDOZBIORY` z `narzedzia/gwiazdy.js`, licencja w `docs/licencje.md`. Bez kamery kadr ma `KAT_NIEBA` = 75°. „Czy jest obraz” sprawdza `jestWidok()`,
   a `strumien` znaczy tylko, że działa kamera; włączanie i wyłączanie widoku: `pokazWidok`.
+- ISS: `narzedzia/iss.js` zapisuje `iss.txt`, `pobierzOrbite` go czyta, `czytajOrbite` sprawdza, `sgp4` i `iss` liczą położenie. Na obrazie odświeżana 10 razy na sekundę
+  (`odswiezNiebo`), różowa. Bez danych lub po 5 dniach (`WAZNOSC_ORBITY_MS`) nie ma jej w `naNiebie`, a lista podaje powód. Testy mają własną, stałą orbitę (`ORBITA`).
 - Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
 - Miasta: `MIASTA` (świat od 200 tys.) i `MIASTA_LOKALNE` (Polska od 10 tys. i okolice; poniżej 200 tys.

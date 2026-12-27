@@ -1,0 +1,35 @@
+# Raz dziennie zapisuje w iss.txt świeże dane o orbicie ISS. Strona czyta tylko ten plik, nie obce serwisy.
+name: Orbita ISS
+on:
+  schedule:
+    - cron: "41 2 * * *" # UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/iss.yml, narzedzia/iss.js]
+permissions:
+  contents: write # zapis iss.txt
+  pages: write    # prośba o odświeżenie strony
+concurrency: orbita-iss
+jobs:
+  orbita:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: node narzedzia/iss.js
+      - name: Zapisz i opublikuj, jeśli dane są nowsze
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add iss.txt
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Orbita ISS: nowe dane"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          # Zapis zrobiony przez automat sam nie odświeża GitHub Pages.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

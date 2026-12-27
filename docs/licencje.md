@@ -34,3 +34,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## Pozostałe
 
 Miasta: GeoNames, CC BY 4.0. Zarysy lądów: Natural Earth, domena publiczna. Orbity planet: NASA JPL.
+
+## Orbita ISS
+
+Plik `iss.txt` zawiera dane o orbicie stacji (TLE) z CelesTrak (https://celestrak.org), a gdy nie odpowiada, z https://wheretheiss.at.
