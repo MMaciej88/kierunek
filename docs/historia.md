@@ -108,6 +108,8 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
   do 0,14° (lata 2026-2046), wschody i zachody do 1 min. Nazwa planety bierze pierwsze wolne miejsce wokół kółka.
   W dzień kółko jest blade, a strona pisze, że niebo jest za jasne (Słońce powyżej -6°, dla Wenus -3°; progi przybliżone).
 - Na prośbę użytkownika doszły Uran i Neptun jako kropki z dopiskiem „Widać najwyżej przez lornetkę”; błąd do 0,04°.
+- Droga po niebie (pomysł użytkownika): tylko dla wybranego ciała, bo kilka dróg naraz zasłoniłoby obraz. Odległości zgodne z
+  `astronomy-engine` do 0,1% w sprawdzonej chwili.
 - ISS, dane o orbicie (sprawdzone 26.12.2026): CelesTrak działa i pozwala na odczyt ze strony; wheretheiss.at działa, dane
   starsze o dobę; tle.ivanstanojevic.me podaje prognozę z przyszłą datą, nie używać. Sposoby: A) GitHub raz dziennie zapisuje
   dane w repozytorium (polecany), B) telefon pobiera z CelesTrak, C) wklejanie ręczne. A i B wymagają wyjątku w CSP.

@@ -386,6 +386,64 @@ const TESTY = {
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "6.png" });
     sprawdz("Planety: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#ekranKompas").innerHTML)) && !p.problemy.length, p.problemy.join("; "));
   },
+  async droga(b) {
+    // Jowisz 104°, 27° nad horyzontem, wschodzi wyżej; obok Mars i Księżyc.
+    const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-26T22:00Z" });
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md);
+      md.getUserMedia = w => { delete w.video.facingMode; return gum(w); };
+    });
+    const kier = az => az - ZYRO_DO_POLNOCY - DEKLINACJA, miast = () => p.locator("#naObrazie [data-nr]").count();
+    const obraz = () => p.evaluate(() => {
+      const o = document.querySelector("#naObrazie"), n = (e, a) => Number(e.getAttribute(a)), k = o.querySelector(".jowisz .kolko");
+      const sciezka = o.querySelector(".droga path:not(.cien)"), xy = sciezka && sciezka.getAttribute("d").slice(1).split(/[ML]/).map(t => t.split(" ").map(Number));
+      return { xy, jowisz: k && [n(k, "cx"), n(k, "cy")], godziny: [...o.querySelectorAll(".droga text")].map(t => t.textContent), katy: [...o.querySelectorAll(".katomierz text")].map(t => t.textContent) };
+    });
+    const stuknij = async id => { // środek kółka
+      const r = await p.evaluate(id => { const r = document.querySelector(`#naObrazie .${id} .kolko`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+      await p.mouse.click(...r); await p.waitForTimeout(150);
+    };
+    await p.click("#start"); await p.ruch(kier(104), 0, 1700);
+    await p.click("#kalStol");
+    for (const o of [0, 90, 180, 270]) await p.ruch(kier(104) + o, 0, 2300);
+    await p.ruch(kier(104), 90, 500); await p.click("#kamera");
+    await p.ruch(kier(104), 113, 1200, { drzenie: 0.2 });
+    const przed = await obraz(); await stuknij("jowisz"); const o = await obraz();
+    sprawdz("Droga: jest dopiero po stuknięciu planety, a miasta znikają", !przed.xy && o.xy && await miast() === 0);
+    sprawdz("Droga: zaczyna się w planecie i idzie w prawo w górę", o.xy && Math.hypot(o.xy[0][0] - o.jowisz[0], o.xy[0][1] - o.jowisz[1]) < 1.5 && o.xy.at(-1)[0] > o.xy[0][0] + 50 && o.xy.at(-1)[1] < o.xy[0][1] - 50, `${o.xy && o.xy.length} punktów`);
+    sprawdz("Droga: godziny z wysokością i podziałka kąta", o.godziny.some(t => /^0:00 · 3\d°$/.test(t)) && o.katy.includes("20°"), `${o.godziny.join(", ")}; ${o.katy.join(", ")}`);
+    sprawdz("Droga: strona mówi, jak wrócić do miast", (await p.tekst("wskazowka")) === "Stuknij obraz, żeby wrócić do miast.");
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "7.png" });
+    await p.click("#zblizenie"); await p.waitForTimeout(200); const bl = await obraz();
+    sprawdz("Droga: przy 3× też jest godzina w kadrze", bl.godziny.length > 0, bl.godziny.join(", "));
+    await p.click("#zblizenie");
+    await p.ruch(kier(104) + 60, 90, 700); const w1 = await p.tekst("wskazowka");
+    sprawdz("Droga: poza kadrem mówi, gdzie obrócić", /^Jowisz: (59|6[01])° w lewo, 2[678]° wyżej\. /.test(w1), w1);
+    await p.ruch(kier(150), 135, 900);
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "8.png" });
+    await p.ruch(kier(104), 113, 900); await stuknij("ksiezyc");
+    sprawdz("Droga: stuknięcie Księżyca przełącza drogę", (await obraz()).xy && await p.evaluate(() => document.querySelector("#droga-ksiezyc") !== null) && await miast() === 0);
+    await stuknij("ksiezyc");
+    sprawdz("Droga: drugie stuknięcie przywraca miasta", !(await obraz()).xy && await miast() > 0);
+    await stuknij("jowisz"); await p.click("#zamroz"); await p.waitForTimeout(300); const z1 = await obraz();
+    await p.evaluate(() => { window.czas += 3600e3; }); await p.ruch(kier(140), 90, 400);
+    sprawdz("Droga: po zamrożeniu stoi", z1.xy && JSON.stringify(z1) === JSON.stringify(await obraz()));
+    await p.click("#zamroz"); await p.evaluate(() => { window.czas -= 3600e3; });
+    await p.click("#kamera"); // wyłącza kamerę i wybór
+
+    // Z listy: planeta pod horyzontem, kamera włącza się sama po stuknięciu.
+    await p.click("#sekcjaNieba summary"); await p.waitForTimeout(300);
+    const dal = await Promise.all(["daleko-ksiezyc", "daleko-jowisz", "daleko-neptun"].map(p.tekst));
+    sprawdz("Lista nieba: odległości i czas światła", dal[0] === "359 tys. km, światło leci 1,2 s" && dal[1] === "698 mln km, światło leci 39 min" && /^4,48 mld km, światło leci 4 godz\. 9 min$/.test(dal[2]), dal.join("; "));
+    if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "9.png" });
+    await p.click("#droga-wenus"); await p.waitForTimeout(900); await p.ruch(kier(118), 95, 700);
+    const w2 = await p.tekst("wskazowka"), ws = await obraz();
+    sprawdz("Droga: z listy włącza kamerę, a przed wschodem podaje jego godzinę", await p.locator("#wizjer").isVisible() && /^Wenus, wschód 3:3\d: /.test(w2) && ws.godziny.some(t => /^wschód 3:3\d$/.test(t)) && (await p.tekst("droga-wenus")) === "Schowaj drogę", `${w2} ${ws.godziny.join(", ")}`);
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "10.png" });
+    await p.locator("#wizjer").click({ position: { x: 325, y: 170 } }); await p.waitForTimeout(200);
+    sprawdz("Droga: stuknięcie pustego obrazu przywraca miasta", !(await obraz()).xy && await miast() > 0);
+    sprawdz("Droga: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#ekranKompas").innerHTML)) && !p.problemy.length, p.problemy.join("; "));
+  },
   async naNiebie(b) {
     const p = await strona(b, { czas: "2026-12-27T07:00Z" }); // 8:00 w Warszawie, kwadrans po wschodzie Słońca
     await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, ...wPionie);

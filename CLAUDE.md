@@ -107,7 +107,7 @@ na iPhonie na później; krok 3 zacznij dopiero po teście kroku 1):
 3. „Znajdź Słońce lub Księżyc”: użytkownik wrzuca ciało w kadr, strona sama znajduje jego środek (z poprawką na fazę),
    zaznacza, a użytkownik potwierdza albo stuka „Szukaj dalej”; bez ręcznego wskazywania. Na początku w środkowej części
    kadru. Ma też sama zmierzyć kąt kamery. „Celuję w Słońce” zostaje dla osób bez kamery.
-4. Wszystkie planety na obrazie i liście (Uran i Neptun jako kropki, na prośbę użytkownika): zrobione, czeka na test na iPhonie.
+4. Wszystkie planety na obrazie i liście (Uran i Neptun jako kropki), odległości, droga wybranego ciała: zrobione, czeka na test na iPhonie.
 5. Ok. 300 jasnych gwiazd, też widok nieba bez kamery. 6. Konstelacje (sprawdzić licencje).
 7. ISS teraz. 8. Widoczne przeloty ISS. Skąd dane, użytkownik jeszcze nie wybrał: `docs/historia.md`.
 
@@ -127,6 +127,8 @@ Jak to działa (nazwy funkcji w `index.html`):
   przy obrocie), bliższe zwykle niżej, cel ok. 6 nazw. Puste miejsca wypełniają małe miasta (`dopelnienie`).
 - Niebo: `naNiebie` (azymut, wysokość z załamaniem światła), `naObrazie`, `rysujCiala`. Ciała są w `CIALA`, orbity planet w `ORBITY`. Kółko działa też
   powyżej 50°, gdzie miast nie ma. Zatrzymany obraz zatrzymuje też niebo. W testach czas stoi (`window.czas`).
+- Droga ciała: `drogaNaNiebie`, `rysujDroge`, `wybraneCialo` (stuknięcie kółka albo „Pokaż drogę” na liście). Tylko dla wybranego, miasta są wtedy
+  schowane; do zachodu, z godzinami i podziałką kąta. Stuknięcie obrazu wraca do miast.
 - Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
 - Miasta: `MIASTA` (świat od 200 tys.) i `MIASTA_LOKALNE` (Polska od 10 tys. i okolice; poniżej 200 tys.
