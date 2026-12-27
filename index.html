@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-jELGNbzsADRWekmEVh/CHXiQBD08oJZxEWilQtzIebk=' 'sha256-AqGxipR7qLzeNOqXFKgA1tnv3WsfjYiE2V7wDjBFlnE='; style-src 'sha256-JInxWOLmp/vek4IHYcwI9E3L8UOnQJYyxcvq4dM9Y7k='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-gdcx04lakB2Na8Vyr3nwWXSTxc9y3uUzqFSRKF/C0I4=' 'sha256-7ETZkiZcG0dKUxmG0VjJfaTi3RFDGTGcdVGJHVppDyc='; style-src 'sha256-JInxWOLmp/vek4IHYcwI9E3L8UOnQJYyxcvq4dM9Y7k='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -283,8 +283,8 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <p>Pomarańczowe jest najbliżej krzyżyka lub kreski, a z kilku w prawie tym samym kierunku największe. Mniejsze wybierzesz z listy.</p>
     <p>Przerywana linia to horyzont. Kąt widzenia kamery (<span id="katKamery"></span>°) to szacunek, więc przy brzegach nazwy mogą być przesunięte o parę stopni.</p>
     <h3>Niebo</h3>
-    <p>Kółko to miejsce obliczone. Jeśli mija się z prawdziwym, myli się głównie kompas. Blade kółko znaczy, że niebo jest za jasne, żeby zobaczyć planetę. Kropka to Uran lub Neptun, za słabe dla gołego oka.</p>
-    <p>Stuknij kółko lub kropkę, żeby zobaczyć przewidywaną drogę do zachodu z godzinami. Przerywana linia od horyzontu pokazuje kąt co 10°. Miasta są wtedy schowane; stuknięcie obrazu je przywraca.</p>
+    <p>Kółko to miejsce obliczone. Jeśli mija się z prawdziwym, myli się głównie kompas. Blade kółko znaczy, że niebo jest za jasne, żeby zobaczyć planetę. „Widać” na liście znaczy, że niebo jest dość ciemne, a planeta co najmniej 3° nad horyzontem; godziny są przybliżone i nie uwzględniają chmur ani budynków. Kropka to Uran lub Neptun, za słabe dla gołego oka.</p>
+    <p>Stuknij kółko lub kropkę, żeby zobaczyć przewidywaną drogę do zachodu z godzinami i najwyższym punktem. Przerywana linia od horyzontu pokazuje kąt co 10°. Miasta są wtedy schowane; stuknięcie obrazu je przywraca.</p>
     <p>Patrz tylko na ekran, nigdy prosto w Słońce, i nie celuj w nie dłużej niż kilka sekund.</p>
     <p>Stopnie w lewo lub w prawo liczą się od kierunku podanego u góry. Godziny są dla płaskiego horyzontu; budynki, drzewa i góry opóźniają wschód i przyspieszają zachód.</p>
     <h3>Mapa</h3>
@@ -309,7 +309,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 608d96</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 e32e3e</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -647,7 +647,28 @@ const Obliczenia = (() => {
     const koniec = Math.min(od + DOBA, kiedy("zachod", od + 5000)), l = [punkt(od)];
     for (let t = (Math.floor(od / KROK) + 1) * KROK; t < koniec; t += KROK) l.push(punkt(t));
     l.push(punkt(koniec));
+    const szczyt = kiedy("najwyzej", od);
+    if (szczyt < koniec) l.splice(l.findIndex(p => p.czas > szczyt), 0, { ...punkt(szczyt), szczyt: true });
     return l;
+  }
+
+  /**
+   * Kiedy przez najbliższą dobę planetę widać gołym okiem: jest ciemno, a ona stoi co najmniej NISKO nad horyzontem.
+   * Wynik: { od, do } w ms z dokładnością do 5 minut albo null. Gdy widać ją już teraz, od to podana chwila.
+   */
+  const NISKO = 3;
+  function kiedyWidac(id, miejsce, data) {
+    const KROK = 300000, start = data.getTime(), { licz, ciemno } = CIALA[id];
+    const widac = t => {
+      const d = new Date(t), p = licz(miejsce, d).wysokosc;
+      return p + zalamanie(p) >= NISKO && slonce(miejsce, d).wysokosc <= ciemno;
+    };
+    let od = null, t = start;
+    for (; t <= start + 24 * 3600000; t = (Math.floor(t / KROK) + 1) * KROK) {
+      if (widac(t)) od ??= t;
+      else if (od !== null) break;
+    }
+    return od === null ? null : { od, do: t };
   }
 
   /* ---- Północ magnetyczna a geograficzna: World Magnetic Model 2025 (NOAA/BGS) ----
@@ -2102,6 +2123,11 @@ r|Suwałki|PL|polski biegun zimna`;
     const drJ = drogaNaNiebie("jowisz", WAW, new Date("2026-12-26T22:00Z")), drS = drogaNaNiebie("slonce", WAW, new Date("2026-12-26T22:00Z"));
     w.push({ opis: "Droga Jowisza: od teraz do zachodu, ciągła, nad horyzontem", ok: drJ[0].czas === Date.parse("2026-12-26T22:00Z") && drJ.every((p, i) => p.wysokosc > -0.05 && (!i || p.czas > drJ[i - 1].czas && Math.abs(p.wysokosc - drJ[i - 1].wysokosc) < 2)) && Math.abs(drJ.at(-1).wysokosc) < 0.05 && Math.max(...drJ.map(p => p.wysokosc)) > 50, szczegoly: `${drJ.length} punktów` });
     w.push({ opis: "Droga Słońca w nocy: od wschodu do zachodu; w noc polarną jej nie ma", ok: Math.abs(drS[0].wysokosc + 0.215) < 0.05 && Math.abs((drS.at(-1).czas - drS[0].czas) / 3600000 - 7.73) < 0.05 && !drogaNaNiebie("slonce", { lat: 78.2, lon: 15.6 }, new Date("2026-12-27T00:00Z")).length, szczegoly: `${((drS.at(-1).czas - drS[0].czas) / 3600000).toFixed(2)} godz.` });
+    const szJ = drJ.filter(p => p.szczyt);
+    w.push({ opis: "Droga Jowisza: jeden najwyższy punkt, na swoim miejscu", ok: szJ.length === 1 && drJ.every(p => p.wysokosc <= szJ[0].wysokosc + 0.01) && drJ.every((p, i) => !i || p.czas > drJ[i - 1].czas), szczegoly: szJ.length ? `${szJ[0].wysokosc.toFixed(1)}°` : "brak" });
+    // Wenus 27.12.2026 wschodzi o 2:34 UTC, a niebo jaśnieje po 7 czasu polskiego; Merkury jest wtedy przy samym Słońcu.
+    const wiW = kiedyWidac("wenus", WAW, new Date("2026-12-26T22:00Z")), godz = t => (t - Date.parse("2026-12-27T00:00Z")) / 3600000;
+    w.push({ opis: "Wenus widać rano: od wzejścia na 3° do rozjaśnienia nieba, Merkurego wcale", ok: !!wiW && godz(wiW.od) > 2.6 && godz(wiW.od) < 3.3 && godz(wiW.do) > 6.1 && godz(wiW.do) < 6.6 && kiedyWidac("merkury", WAW, new Date("2026-12-26T22:00Z")) === null, szczegoly: wiW ? `${godz(wiW.od).toFixed(2)}-${godz(wiW.do).toFixed(2)} UTC` : "brak" });
     const polarne = najblizszeZdarzenia("slonce", { lat: 78.2, lon: 15.6 }, new Date("2026-12-27T00:00Z"));
     w.push({ opis: "Noc polarna: Słońce nie wschodzi ani nie zachodzi, najwyżej jest pod horyzontem", ok: polarne.length === 1 && polarne[0].co === "najwyzej" && polarne[0].wysokosc < -5, szczegoly: "Spitsbergen" });
 
@@ -2145,7 +2171,7 @@ r|Suwałki|PL|polski biegun zimna`;
     return w;
   }
 
-  return { KAT_KAMERY, ogniskowa, naObrazie, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, ksiezyc, naNiebie, najblizszeZdarzenia, drogaNaNiebie, SWIATLO_KM_S, deklinacja, rokDziesietny,
+  return { KAT_KAMERY, ogniskowa, naObrazie, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, ksiezyc, naNiebie, najblizszeZdarzenia, drogaNaNiebie, kiedyWidac, SWIATLO_KM_S, deklinacja, rokDziesietny,
     miastaZMiejsca, miastaTutaj, wybierzMiasta, wybierzGlowne, polSzerokosciKm, nastepneMiasto, sredniKierunek, nowyStabilizator, testy };
 })();
 </script>
@@ -2857,12 +2883,17 @@ r|Suwałki|PL|polski biegun zimna`;
     if (d) g.append(svg("path", { d, class: "cien" }), svg("path", { d }));
     // Przy powiększeniu godziny gęściej, żeby zawsze jakieś były w kadrze (niebo robi 15° na godzinę).
     const co = [10, 20, 30, 60].find(m => m / 4 * f * Math.PI / 180 > 85) || 60;
-    punkty.forEach((p, i) => {
-      const skraj = i === 0 && !cialaWidoczne.has(wybraneCialo) && Math.abs(p.wysokosc) < 0.5 ? "wschód" : i === punkty.length - 1 && Math.abs(p.wysokosc) < 0.5 ? "zachód" : "";
-      if (!wPoblizu(p.p) || (!skraj && (i === 0 || new Date(p.czas).getMinutes() % co))) return;
-      g.append(svg("circle", { cx: X(p.p).toFixed(1), cy: Y(p.p).toFixed(1), r: 3.5 }));
-      napis(g, p.p, skraj ? `${skraj} ${godzina.format(Math.round(p.czas / 60000) * 60000)}` : `${godzina.format(p.czas)} · ${Math.round(p.wysokosc)}°`, s => [[-s / 2, -9], [-s / 2, 19], [9, 14], [-s - 9, -5]]);
-    });
+    const godz = p => godzina.format(Math.round(p.czas / 60000) * 60000), nisko = p => Math.abs(p.wysokosc) < 0.5;
+    const opisane = punkty.map((p, i) => ({ ...p, opis: p.szczyt ? `najwyżej ${godz(p)} · ${Math.round(p.wysokosc)}°`
+      : i === 0 ? (nisko(p) && !cialaWidoczne.has(wybraneCialo) ? `wschód ${godz(p)}` : "")
+      : i === punkty.length - 1 && nisko(p) ? `zachód ${godz(p)}`
+      : new Date(p.czas).getMinutes() % co ? "" : `${godz(p)} · ${Math.round(p.wysokosc)}°`, wazny: p.szczyt || i === 0 || i === punkty.length - 1 }));
+    // Wschód, zachód i szczyt wybierają miejsce na podpis przed zwykłymi godzinami.
+    for (const p of [...opisane.filter(p => p.wazny), ...opisane.filter(p => !p.wazny)]) {
+      if (!p.opis || !wPoblizu(p.p)) continue;
+      g.append(svg("circle", { cx: X(p.p).toFixed(1), cy: Y(p.p).toFixed(1), r: p.szczyt ? 5 : 3.5 }));
+      napis(g, p.p, p.opis, s => [[-s / 2, -9], [-s / 2, 19], [9, 14], [-s - 9, -5]]);
+    }
 
     const c = cialaNaNiebie().find(c => c.id === wybraneCialo), k = svg("g", { class: "katomierz" });
     if (c.wzeszlo && c.wysokosc > 1) {
@@ -2926,6 +2957,11 @@ r|Suwałki|PL|polski biegun zimna`;
       const opisy = l.filter(x => x.co !== "najwyzej" || x.wysokosc > 0).map(x => `${ZDARZENIA[x.co]} ${kiedy(x.czas, czas)}${x.co === "najwyzej" ? ` (${stopnie(x.wysokosc)})` : ""}`);
       if (!jest("wschod") && !jest("zachod")) opisy.push(`przez najbliższe dwie doby nie ${c.wzeszlo ? "zachodzi" : "wschodzi"}`);
       ustaw(`daleko-${c.id}`, `${odlegloscCiala(c.km)}, światło leci ${czasSwiatla(c.km / O.SWIATLO_KM_S)}`);
+      if (c.planeta && !c.slaba) {
+        const w = O.kiedyWidac(c.id, miejsce, new Date(czas));
+        opisy.unshift(!w ? `przez dobę ${c.id === "wenus" ? "jej" : "go"} nie widać`
+          : w.od === czas ? `widać teraz, do ok. ${kiedy(w.do, czas)}` : `widać ${kiedy(w.od, czas)}-${godzina.format(w.do)}`);
+      }
       const t = opisy.join(" · ");
       ustaw(`potem-${c.id}`, t[0].toUpperCase() + t.slice(1));
     }

@@ -421,6 +421,9 @@ const TESTY = {
     sprawdz("Droga: poza kadrem mówi, gdzie obrócić", /^Jowisz: (59|6[01])° w lewo, 2[678]° wyżej\. /.test(w1), w1);
     await p.ruch(kier(150), 135, 900);
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "8.png" });
+    await p.ruch(kier(180), 141, 900); const sz = await obraz();
+    sprawdz("Droga: najwyższy punkt z godziną", sz.godziny.some(t => /^najwyżej 3:1\d · 51°$/.test(t)), sz.godziny.join(", "));
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "8.png" });
     await p.ruch(kier(104), 113, 900); await stuknij("ksiezyc");
     sprawdz("Droga: stuknięcie Księżyca przełącza drogę", (await obraz()).xy && await p.evaluate(() => document.querySelector("#droga-ksiezyc") !== null) && await miast() === 0);
     await stuknij("ksiezyc");
@@ -436,6 +439,8 @@ const TESTY = {
     const dal = await Promise.all(["daleko-ksiezyc", "daleko-jowisz", "daleko-neptun"].map(p.tekst));
     sprawdz("Lista nieba: odległości i czas światła", dal[0] === "359 tys. km, światło leci 1,2 s" && dal[1] === "698 mln km, światło leci 39 min" && /^4,48 mld km, światło leci 4 godz\. 9 min$/.test(dal[2]), dal.join("; "));
     if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "9.png" });
+    const wid = await Promise.all(["potem-jowisz", "potem-wenus", "potem-merkury", "potem-uran"].map(p.tekst));
+    sprawdz("Lista nieba: kiedy planetę widać", /^Widać teraz, do ok\. jutro 7:\d\d · /.test(wid[0]) && /^Widać jutro (3:5\d|4:0\d)-7:\d\d · /.test(wid[1]) && wid[2].startsWith("Przez dobę go nie widać") && !/idać/.test(wid[3]), wid.join(" | "));
     await p.click("#droga-wenus"); await p.waitForTimeout(900); await p.ruch(kier(118), 95, 700);
     const w2 = await p.tekst("wskazowka"), ws = await obraz();
     sprawdz("Droga: z listy włącza kamerę, a przed wschodem podaje jego godzinę", await p.locator("#wizjer").isVisible() && /^Wenus, wschód 3:3\d: /.test(w2) && ws.godziny.some(t => /^wschód 3:3\d$/.test(t)) && (await p.tekst("droga-wenus")) === "Schowaj drogę", `${w2} ${ws.godziny.join(", ")}`);
