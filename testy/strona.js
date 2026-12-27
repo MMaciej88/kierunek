@@ -412,6 +412,24 @@ const TESTY = {
       sprawdz("ISS na żywo: iss.txt ma dane sprzed najwyżej 3 dni", epoka > 0 && dni < 3, `${dni.toFixed(1)} dnia`);
     }
   },
+  async tylkoWidoczne(b) {
+    const p = await strona(b, { czas: "2026-12-26T22:00Z", orbita: ORBITA }); // Uran 222°, 52° i ISS o 0:06 UTC w cieniu
+    const kier = az => az - ZYRO_DO_POLNOCY - DEKLINACJA, kolka = () => p.evaluate(() => [...document.querySelectorAll("#naObrazie [data-cialo]")].map(g => g.dataset.cialo).sort().join());
+    const lista = () => p.evaluate(() => [...document.querySelectorAll("#cialaNieba > div")].filter(d => !d.hidden).map(d => d.id.slice(6)).join());
+    await p.click("#start"); await p.ruch(kier(222), 0, 1700); await p.click("#gwiazdy"); await p.ruch(kier(222), 142, 900);
+    await p.evaluate(() => { document.querySelector("#sekcjaNieba").open = true; }); await p.ruch(kier(222), 142, 300);
+    const przed = [await kolka(), await lista(), await p.tekst("skrotNieba")];
+    await p.click("#tylkoWidoczne"); await p.ruch(kier(222), 142, 300);
+    const po = [await kolka(), await lista(), await p.tekst("skrotNieba"), await p.tekst("ukryteCiala"), await p.locator("#potem-iss").isVisible()];
+    sprawdz("Tylko widoczne: znika Uran na obrazie, a z listy to, czego przez dobę nie widać", przed[0].includes("uran") && !po[0].includes("uran") && przed[1].split(",").length === 10 && po[1] === "slonce,ksiezyc,iss,wenus,mars,jowisz,saturn" && po[3] === "Ukryte: Merkury, Uran, Neptun." && po[2].includes("widoczne planety: ") && !po[4], JSON.stringify([przed, po]));
+    if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "widoczne.png" });
+    // Stacja w cieniu Ziemi: 71,8° o 1:42 UTC. Wybrana zostaje na obrazie mimo przełącznika.
+    await p.evaluate(() => { window.czas = Date.parse("2026-12-27T01:42:31Z"); }); await p.ruch(kier(169), 160, 1300);
+    const wCieniu = await kolka(); await p.click("#droga-iss"); await p.ruch(kier(169), 160, 600); const wybrana = await kolka(); await p.click("#droga-iss");
+    await p.click("#tylkoWidoczne"); await p.ruch(kier(169), 160, 600);
+    sprawdz("Tylko widoczne: ISS w cieniu nie ma na obrazie, chyba że wybrana; wyłączenie wszystko przywraca", !wCieniu.includes("iss") && wybrana.includes("iss") && (await kolka()).includes("iss") && (await lista()).split(",").length === 10 && (await p.tekst("ukryteCiala")) === "", `${wCieniu} / ${wybrana} / ${await kolka()}`);
+    sprawdz("Tylko widoczne: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
+  },
   async planety(b) {
     // Mars, Jowisz i Księżyc są tej nocy blisko siebie: 95°, 104° i 111°, na wysokości 18°, 27° i 36°.
     const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-26T22:00Z" });
@@ -895,7 +913,7 @@ const TESTY = {
     ...(NA_ZYWO && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {})
   });
   // Grupy z kilkoma stronami naraz idą w drugiej turze: przeciążony procesor psuł pomiary czasu w pozostałych.
-  const CIEZKIE = ["sledzenieDrogi", "gwiazdyDrzenie"], wybrane = Object.entries(TESTY).filter(([n]) => !process.env.TYLKO || n === process.env.TYLKO);
+  const CIEZKIE = ["sledzenieDrogi", "gwiazdyDrzenie", "iss", "tylkoWidoczne"], wybrane = Object.entries(TESTY).filter(([n]) => !process.env.TYLKO || n === process.env.TYLKO);
   for (const tura of [false, true])
     await Promise.all(wybrane.filter(([n]) => CIEZKIE.includes(n) === tura).map(([n, f]) => f(b).catch(e => sprawdz(n, false, e.message.split("\n")[0]))));
   await b.close();

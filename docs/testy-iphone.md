@@ -8,6 +8,7 @@ Przed testami 3-11: „Kalibruj na stole”, z dala od metalu. Zamrożenie zatrz
 ## W domu
 
 - [ ] 1. **Lista „Na niebie”.** Rozwiń ją. Każde ciało ma godziny, a ISS „Widać gołym okiem:” i datę orbity najwyżej sprzed 2 dni.
+      „Tylko widoczne” zostawia to, co zobaczysz w ciągu doby, a pod listą wymienia ukryte.
 - [ ] 2. **Kąt widzenia kamery.** Bez 3× ustaw lampę przy lewej krawędzi obrazu, zamroź, zapisz stopnie. To samo przy prawej. Różnica powinna być bliska 40°.
       Potrzebne kilka metrów do lampy. Od tego zależy dokładność przy brzegach obrazu i krok 3.
 - [ ] 3. **Tekst „ok. X° na prawo”.** W bezruchu porównaj go z położeniem punktu miasta na obrazie. Różnica do 0,5° jest dobra.

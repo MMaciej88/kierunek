@@ -143,6 +143,7 @@ Jak to działa (nazwy funkcji w `index.html`):
   (`odswiezNiebo`), różowa. Bez danych lub po 5 dniach (`WAZNOSC_ORBITY_MS`) nie ma jej w `naNiebie`, a lista podaje powód. Testy mają własną, stałą orbitę (`ORBITA`).
 - Widoczne przeloty ISS: `widocznePrzeloty` (10° i pół minuty, do końca ważności danych), w wyświetlaniu `przelotyISS` (raz na godzinę). Pod horyzontem droga i wynik
   dotyczą najbliższego widocznego przelotu, a nie dowolnego (użytkownika zmylił niewidoczny przelot 3° nad horyzontem). Część drogi bez widoczności jest kropkowana.
+- „Tylko widoczne” (`tylkoWidoczne`, pomysł użytkownika): na obrazie ciała widoczne teraz (`widacTeraz`) i wybrane, na liście widoczne w ciągu doby; ukryte są wymienione pod listą.
 - Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
 - Miasta: `MIASTA` (świat od 200 tys.) i `MIASTA_LOKALNE` (Polska od 10 tys. i okolice; poniżej 200 tys.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://mmaciej88.github.io/kierunek/iss.txt; script-src 'sha256-Se3SUUsuN/9cuoGvNjYOqDbQDkDg4lQBSChf4U1ljCg=' 'sha256-gcL4hWydq56EcS9saz6lH9YE7nNw+BQHAYhy4UJ7jkU='; style-src 'sha256-EZhJHdnSp8YUkp78zGiQD328i7Gl0B+TKI8o6MRodXI='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://mmaciej88.github.io/kierunek/iss.txt; script-src 'sha256-Se3SUUsuN/9cuoGvNjYOqDbQDkDg4lQBSChf4U1ljCg=' 'sha256-at3BeHXoEQTVpaQmGgVP82evwaVnojUCdYssrmntmiE='; style-src 'sha256-EZhJHdnSp8YUkp78zGiQD328i7Gl0B+TKI8o6MRodXI='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -245,7 +245,9 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 
   <details id="sekcjaNieba" hidden>
     <summary>Na niebie: <span id="skrotNieba"></span></summary>
+    <button id="tylkoWidoczne" class="calySzer" aria-pressed="false">Tylko widoczne</button>
     <div id="cialaNieba"></div>
+    <p id="ukryteCiala" class="cichy"></p>
   </details>
   <details id="sekcjaFiltra">
     <summary>Filtr miast: <span id="opisFiltra"></span></summary>
@@ -303,6 +305,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <h3>Niebo</h3>
     <p>Kółko to miejsce obliczone. Jeśli mija się z prawdziwym, myli się głównie kompas. Blade kółko znaczy, że niebo jest za jasne, żeby zobaczyć planetę. „Widać” na liście znaczy, że niebo jest dość ciemne, a planeta co najmniej 3° nad horyzontem; godziny są przybliżone i nie uwzględniają chmur ani budynków. Kropka to Uran lub Neptun, za słabe dla gołego oka.</p>
     <p>Stuknij kółko lub kropkę, żeby zobaczyć przewidywaną drogę do zachodu z godzinami i najwyższym punktem. Przerywana linia od horyzontu pokazuje kąt co 10°. Miasta są wtedy schowane, a pod obrazem zamiast miasta jest wybrane ciało; stuknięcie obrazu przywraca miasta.</p>
+    <p>„Tylko widoczne” na liście zostawia to, co zobaczysz gołym okiem przez najbliższą dobę (ISS: przez najbliższe dni), a na obrazie tylko kółka ciał widocznych w tej chwili. Chmur strona nie zna.</p>
     <p>Patrz tylko na ekran, nigdy prosto w Słońce, i nie celuj w nie dłużej niż kilka sekund.</p>
     <p>Stopnie w lewo lub w prawo liczą się od kierunku podanego u góry. Godziny są dla płaskiego horyzontu; budynki, drzewa i góry opóźniają wschód i przyspieszają zachód.</p>
     <p>ISS przelatuje całe niebo w kilka minut. „Wschód” i „zachód” to chwile, gdy jest nad horyzontem, także w dzień i w cieniu Ziemi, kiedy jej nie widać; blade kółko i kropkowana droga znaczą właśnie to. „Widać gołym okiem” obejmuje najbliższe dni: niebo jest ciemne, a oświetlona stacja co najmniej pół minuty stoi 10° nad horyzontem lub wyżej. Pojawia się i gaśnie czasem pośrodku nieba, bo wylatuje z cienia Ziemi albo w niego wpada. „Pokaż drogę” wybiera przelot, który będzie widać, chyba że stacja jest właśnie nad horyzontem. Godziny za kilka dni mogą się jeszcze przesunąć. Dane o orbicie strona pobiera z własnego repozytorium na GitHubie, odświeżanego raz dziennie. Im starsze, tym bardziej kółko może mijać się ze stacją, a po 5 dniach strona ich nie używa.</p>
@@ -332,7 +335,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 442baa</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 c38b7a</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -3238,9 +3241,12 @@ r|Suwałki|PL|polski biegun zimna`;
     return niebo;
   }
   const cialaNaNiebie = () => odswiezNiebo().ciala;
+  let tylkoWidoczne = false; // przełącznik na liście „Na niebie”
+  /** Czy teraz da się je zobaczyć gołym okiem. */
+  const widacTeraz = c => c.wzeszlo && !c.slaba && !c.zaJasno && !c.wCieniu;
   function cialaWKadrze(u, f, szer, wys) {
     if (u.wzniesienie < NAJNIZEJ) return [];
-    return cialaNaNiebie().filter(c => c.wzeszlo).map(c => ({ ...c, p: O.naObrazie(c.azymut, c.wysokosc, u, f) }))
+    return cialaNaNiebie().filter(c => c.wzeszlo && (!tylkoWidoczne || widacTeraz(c) || c.id === wybraneCialo)).map(c => ({ ...c, p: O.naObrazie(c.azymut, c.wysokosc, u, f) }))
       .filter(c => c.p && Math.abs(c.p.x) < szer / 2 + KOLKO && Math.abs(c.p.y) < wys / 2 + KOLKO);
   }
   /**
@@ -3482,13 +3488,15 @@ r|Suwałki|PL|polski biegun zimna`;
         tytul.className = "tytulCiala"; tytul.append(h, b); b.dataset.cialo = id; b.id = `droga-${id}`; b.textContent = "Pokaż drogę";
         daleko.id = `daleko-${id}`; daleko.className = "cichy";
         h.textContent = nazwa; teraz.id = `teraz-${id}`; potem.id = `potem-${id}`; potem.className = "cichy";
-        el("cialaNieba").append(tytul, teraz);
-        if (id === "iss") for (const [typ, i] of [["p", "tytulPrzelotow"], ["ul", "przeloty"]]) { const e = document.createElement(typ); e.id = i; el("cialaNieba").append(e); }
-        el("cialaNieba").append(potem, daleko);
+        const cale = document.createElement("div"); cale.id = `cialo-${id}`;
+        cale.append(tytul, teraz);
+        if (id === "iss") for (const [typ, i] of [["p", "tytulPrzelotow"], ["ul", "przeloty"]]) { const e = document.createElement(typ); e.id = i; cale.append(e); }
+        cale.append(potem, daleko);
+        el("cialaNieba").append(cale);
       }
     }
-    const planety = ciala.filter(c => c.planeta && c.wzeszlo);
-    ustaw("skrotNieba", ciala.filter(c => !c.planeta && c.id !== "iss").map(c => `${c.nazwa} ${c.wzeszlo ? stopnie(c.wysokosc) : "pod horyzontem"}`).join(", ") + (planety.length ? `, planety: ${planety.length}` : ""));
+    const planety = ciala.filter(c => c.planeta && (tylkoWidoczne ? widacTeraz(c) : c.wzeszlo));
+    ustaw("skrotNieba", ciala.filter(c => !c.planeta && c.id !== "iss").map(c => `${c.nazwa} ${c.wzeszlo ? stopnie(c.wysokosc) : "pod horyzontem"}`).join(", ") + (planety.length ? `, ${tylkoWidoczne ? "widoczne planety" : "planety"}: ${planety.length}` : ""));
     if (!el("sekcjaNieba").open) return;
     const stacja = ciala.find(c => c.id === "iss");
     el("droga-iss").disabled = !stacja;
@@ -3510,25 +3518,34 @@ r|Suwałki|PL|polski biegun zimna`;
     const podpis = [Math.floor(czas / 60000), miejsce.lat.toFixed(2), miejsce.lon.toFixed(2), danaOrbity, stacja && stacja.wzeszlo].join();
     if (podpis === podpisGodzin) return;
     podpisGodzin = podpis;
+    const ukryte = [];
+    if (!stacja) el("cialo-iss").hidden = false; // zostaje powód braku danych
     for (const c of ciala) {
       const l = O.najblizszeZdarzenia(c.id, miejsce, new Date(czas)), jest = co => l.some(x => x.co === co);
       const opisy = l.filter(x => x.co !== "najwyzej" || x.wysokosc > 0).map(x => `${ZDARZENIA[x.co]} ${kiedy(x.czas, czas)}${x.co === "najwyzej" ? ` (${stopnie(x.wysokosc)})` : ""}`);
       if (!jest("wschod") && !jest("zachod")) opisy.push(`przez najbliższe dwie doby nie ${c.wzeszlo ? "zachodzi" : "wschodzi"}`);
       if (c.id !== "iss") ustaw(`daleko-${c.id}`, `${odlegloscCiala(c.km)}, światło leci ${czasSwiatla(c.km / O.SWIATLO_KM_S)}`);
+      let widac = !c.slaba;
       if (c.planeta && !c.slaba) {
         const w = O.kiedyWidac(c.id, miejsce, new Date(czas));
+        widac = !!w || widacTeraz(c);
         opisy.unshift(!w ? `przez dobę ${c.id === "wenus" ? "jej" : "go"} nie widać`
           : w.od === czas ? `widać teraz, do ok. ${kiedy(w.do, czas)}` : `widać ${kiedy(w.od, czas)}-${godzina.format(w.do)}`);
       }
       if (c.id === "iss") {
+        el("potem-iss").hidden = tylkoWidoczne; // najbliższy przelot bywa niewidoczny, a widoczne są wymienione wyżej
         const widoczne = przelotyISS(czas), koniec = dzienMiesiaca.format(danaOrbity + O.WAZNOSC_ORBITY_MS);
         ustaw("tytulPrzelotow", widoczne.length ? "Widać gołym okiem:" : `Do ${koniec} nie widać jej gołym okiem.`);
         el("przeloty").replaceChildren(...widoczne.map(p => { const li = document.createElement("li"), b = document.createElement("strong"); b.textContent = przedzial(p, czas); li.append(b, `, ${opisPrzelotu(p)}`); return li; }));
+        widac = widoczne.length > 0 || widacTeraz(c);
         if (!c.wzeszlo && l[0] && !widoczne.some(p => p.wschod < l[0].czas + 60000)) opisy.push("tego przelotu nie widać");
       }
       const t = opisy.join(" · ");
       ustaw(`potem-${c.id}`, t[0].toUpperCase() + t.slice(1));
+      el(`cialo-${c.id}`).hidden = tylkoWidoczne && !widac;
+      if (tylkoWidoczne && !widac) ukryte.push(c.nazwa);
     }
+    ustaw("ukryteCiala", ukryte.length ? `Ukryte: ${ukryte.join(", ")}.` : "");
   }
 
   function rysujNaObrazie() {
@@ -3836,6 +3853,12 @@ r|Suwałki|PL|polski biegun zimna`;
     if (b) { wybor[wybor.tryb] = Number(b.dataset.szer); pokazTryb(); rysuj(); }
   });
   el("wizjer").addEventListener("click", stuknietoObraz);
+  el("tylkoWidoczne").addEventListener("click", () => {
+    tylkoWidoczne = !tylkoWidoczne;
+    el("tylkoWidoczne").setAttribute("aria-pressed", tylkoWidoczne);
+    podpisGodzin = podpisObrazu = "";
+    rysuj();
+  });
   el("cialaNieba").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
