@@ -102,6 +102,8 @@ Etap 1 zakończony, opublikowany i sprawdzony na iPhonie użytkownika. Etap 2 w 
 - Krok 1: Słońce i Księżyc na obrazie. Obliczenia porównane z biblioteką `astronomy-engine` (npm, poza repozytorium):
   lata 2026-2046, pięć miejsc, błąd Słońca do 0,01°, Księżyca do 0,07°. Niesprawdzone na iPhonie: czy kierunek zachowuje się
   dobrze przy telefonie mocno zadartym i czy kółko trafia w prawdziwe ciało. Nazwy miast pod kółkiem i jego podpisem przygasają.
+- Krok 2: lista „Na niebie”, działa bez kamery. Godziny porównane z `astronomy-engine` (4 szerokości od 23° S do 60° N):
+  wschody i zachody do 1 min, najwyższe położenie Księżyca do ok. 8 min. Horyzont płaski, bez budynków, co strona pisze. Bliżej biegunów błąd może być większy (niesprawdzone).
 - ISS, dane o orbicie (sprawdzone 26.12.2026): CelesTrak działa i pozwala na odczyt ze strony; wheretheiss.at działa, dane
   starsze o dobę; tle.ivanstanojevic.me podaje prognozę z przyszłą datą, nie używać. Sposoby: A) GitHub raz dziennie zapisuje
   dane w repozytorium (polecany), B) telefon pobiera z CelesTrak, C) wklejanie ręczne. A i B wymagają wyjątku w CSP.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-av7/D2mtSE091xzm6VMMTFhboEa3ns4Kozk4VtSiphI=' 'sha256-RRhhbf4TqXB51DfL8q3snzsGSuFzMmI306bdo3tAy14='; style-src 'sha256-zn4DYozBHsSzdwLTlyE2ujY0od8XQfO3iUPRuPPxHoo='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-o/9I4KA2RjTyRSBkU2raj49CQ9iTGkLJ6uyN+qDgM4k=' 'sha256-1ifvSe81Am3r02rbADlW75xh5UpYIJVVSlmVAIDfQpw='; style-src 'sha256-vukknukRIj5GoD5fEClFMZClSbxbOFlTaYUbyrn3TWM='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -66,7 +66,9 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
 .szerokie button { padding: 0 .4rem; }
 .komunikat h2 { margin: 0 0 .4rem; }
 #kalKat { font-size: 1.6rem; font-weight: 700; min-height: 2.3rem; }
-#opisFiltra { font-weight: 700; }
+#opisFiltra, #skrotNieba { font-weight: 700; }
+#sekcjaNieba h3 { margin: .6rem 0 0; font-size: 1.1rem; }
+#sekcjaNieba p { margin: .2rem 0; }
 .calySzer { width: 100%; margin-bottom: .6rem; }
 summary { padding: .9rem 0; margin-top: 1rem; }
 #diagnostyka { white-space: pre-line; }
@@ -196,6 +198,17 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   </section>
 
   <p id="opisNieba" class="cichy" hidden></p>
+
+  <details id="sekcjaNieba" hidden>
+    <summary>Na niebie: <span id="skrotNieba"></span></summary>
+    <h3>Słońce</h3>
+    <p id="teraz-slonce"></p>
+    <p id="potem-slonce" class="cichy"></p>
+    <h3>Księżyc</h3>
+    <p id="teraz-ksiezyc"></p>
+    <p id="potem-ksiezyc" class="cichy"></p>
+    <p class="cichy">Godziny według zegara telefonu, dla płaskiego horyzontu. Budynki, drzewa i góry opóźniają wschód i przyspieszają zachód.</p>
+  </details>
   <p id="opisObrazu" class="cichy" hidden></p>
 
   <details id="sekcjaFiltra">
@@ -274,7 +287,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-26 0ca78c</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 6848e9</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -518,7 +531,33 @@ const Obliczenia = (() => {
   /** Ciała niebieskie tam, gdzie je widać, razem z tymi pod horyzontem. */
   function naNiebie(miejsce, data) {
     return [{ id: "slonce", nazwa: "Słońce", ...slonce(miejsce, data) }, { id: "ksiezyc", nazwa: "Księżyc", ...ksiezyc(miejsce, data) }]
-      .map(c => ({ ...c, wysokosc: c.wysokosc + zalamanie(c.wysokosc), wzeszlo: c.wysokosc + zalamanie(c.wysokosc) > -0.27 }));
+      .map(c => ({ ...c, wysokosc: c.wysokosc + zalamanie(c.wysokosc), wzeszlo: c.wysokosc + zalamanie(c.wysokosc) > WSCHOD }));
+  }
+  // Górny brzeg tarczy na horyzoncie: jak w kalendarzach środek jest 0,833° niżej, a wzór na załamanie robi z tego 0,215°.
+  const WSCHOD = -0.215;
+
+  /**
+   * Najbliższy wschód, zachód i najwyższe położenie po podanej chwili, w kolejności czasu.
+   * Szukamy przez dwie doby; za kołem podbiegunowym wschodu lub zachodu może nie być.
+   * Wynik: [{ co: "wschod" | "zachod" | "najwyzej", czas (ms), wysokosc }]
+   */
+  function najblizszeZdarzenia(id, miejsce, data) {
+    const KROK = 600000, od = data.getTime(), licz = id === "slonce" ? slonce : ksiezyc, wynik = [];
+    const wys = t => { const w = licz(miejsce, new Date(t)).wysokosc; return w + zalamanie(w); };
+    const dodaj = (co, czas) => { if (czas >= od && !wynik.some(x => x.co === co)) wynik.push({ co, czas, wysokosc: wys(czas) }); };
+    // Zaczynamy krok wcześniej, żeby nie zgubić szczytu wypadającego zaraz po podanej chwili.
+    let a = wys(od - KROK), b = wys(od);
+    for (let t = od - KROK; t < od + 48 * 3600000 && wynik.length < 3; t += KROK) {
+      const c = wys(t + 2 * KROK);
+      if ((a > WSCHOD) !== (b > WSCHOD)) {
+        let l = t, p = t + KROK;
+        while (p - l > 1000) { const s = (l + p) / 2; (wys(s) > WSCHOD) === (a > WSCHOD) ? l = s : p = s; }
+        dodaj(b > WSCHOD ? "wschod" : "zachod", p);
+      }
+      if (b >= a && b > c) dodaj("najwyzej", t + KROK + KROK / 2 * (a - c) / (a - 2 * b + c)); // wierzchołek paraboli
+      a = b; b = c;
+    }
+    return wynik.sort((x, y) => x.czas - y.czas);
   }
 
   /* ---- Północ magnetyczna a geograficzna: World Magnetic Model 2025 (NOAA/BGS) ----
@@ -1952,6 +1991,18 @@ r|Suwałki|PL|polski biegun zimna`;
     blisko("Księżyc: oświetlona część tarczy", ksN.swieci * 100, 88.2, 0.5, "%");
     w.push({ opis: "Księżyc: po pełni ubywa, w nocy Słońce jest pod horyzontem", ok: !ksN.przybywa && ksN.wzeszlo && !slN.wzeszlo && slD.wzeszlo, szczegoly: "26.12.2026" });
     blisko("Słońce: wysokość z załamaniem światła", slD.wysokosc, 12.32, 0.1, "°");
+    // Wschody i zachody: wzorzec z astronomy-engine.
+    const zdarzenie = (id, co, m, d) => (najblizszeZdarzenia(id, m, new Date(d)).find(x => x.co === co) || { czas: NaN }).czas;
+    const minuty = (opis, jest, ma) => blisko(opis, (jest - Date.parse(ma)) / 60000, 0, 1.5, " min");
+    minuty("Wschód Słońca: Warszawa 27.12.2026", zdarzenie("slonce", "wschod", WAW, "2026-12-27T00:00Z"), "2026-12-27T06:45:02Z");
+    minuty("Zachód Słońca", zdarzenie("slonce", "zachod", WAW, "2026-12-27T00:00Z"), "2026-12-27T14:28:58Z");
+    minuty("Wschód Księżyca", zdarzenie("ksiezyc", "wschod", WAW, "2026-12-27T00:00Z"), "2026-12-27T19:11:27Z");
+    minuty("Zachód Księżyca", zdarzenie("ksiezyc", "zachod", WAW, "2026-12-27T00:00Z"), "2026-12-27T09:04:43Z");
+    const tuz = najblizszeZdarzenia("slonce", WAW, new Date("2026-12-27T10:33Z")).find(x => x.co === "najwyzej");
+    blisko("Najwyżej: Słońce kilka minut przed południem słonecznym, ten sam dzień", (tuz.czas - Date.parse("2026-12-27T10:36:57Z")) / 60000, 0, 2, " min");
+    const polarne = najblizszeZdarzenia("slonce", { lat: 78.2, lon: 15.6 }, new Date("2026-12-27T00:00Z"));
+    w.push({ opis: "Noc polarna: Słońce nie wschodzi ani nie zachodzi, najwyżej jest pod horyzontem", ok: polarne.length === 1 && polarne[0].co === "najwyzej" && polarne[0].wysokosc < -5, szczegoly: "Spitsbergen" });
+
     // Wartości wzorcowe z niezależnej implementacji WMM2025 (pygeomag).
     blisko("Deklinacja: Warszawa 2027", deklinacja(52.2297, 21.0122, 2027), 7.06, 0.05, "°");
     blisko("Deklinacja: Rio 2028,5", deklinacja(-22.9, -43.2, 2028.5), -23.04, 0.05, "°");
@@ -1992,7 +2043,7 @@ r|Suwałki|PL|polski biegun zimna`;
     return w;
   }
 
-  return { KAT_KAMERY, ogniskowa, naObrazie, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, ksiezyc, naNiebie, deklinacja, rokDziesietny,
+  return { KAT_KAMERY, ogniskowa, naObrazie, naHoryzoncie, xPionu, ulozPodpisy, zapasoweWZasiegu, nowyCelownik, ladyWokol, obszarNaMapie, zAzymutu, wZasiegu, WMM_DO, POL_OBWODU_KM, norm360, roznica, polozenieTelefonu, nowyKompas, nowaKalibracjaNaStole, slonce, ksiezyc, naNiebie, najblizszeZdarzenia, deklinacja, rokDziesietny,
     miastaZMiejsca, miastaTutaj, wybierzMiasta, wybierzGlowne, polSzerokosciKm, nastepneMiasto, sredniKierunek, nowyStabilizator, testy };
 })();
 </script>
@@ -2302,6 +2353,7 @@ r|Suwałki|PL|polski biegun zimna`;
     pokazane = { kierunek, nrGlownego: null };
     opiszObraz();
     opiszNiebo();
+    pokazNiebo(kierunek);
     rysujTelefon(zywy, kierunek);
     const jest = kierunek !== null, pelny = jest && miasta !== null;
     const dokl = zamrozone ? zamrozone.dokladnosc : dokladnosc;
@@ -2643,6 +2695,40 @@ r|Suwałki|PL|polski biegun zimna`;
       svg("text", { x: tx.toFixed(1), y: (ty + 4.2).toFixed(1) }, tekst));
     // Prostokąty, pod którymi nazwy miast mają przygasnąć: kółko i podpis.
     return { g, zajete: [[x - KOLKO, x + KOLKO, y - KOLKO, y + KOLKO], [tx - pol, tx + pol, ty - 8.5, ty + 8.5]] };
+  }
+
+  /* Lista „Na niebie”: działa też bez kamery. Godziny liczymy raz na minutę i tylko przy otwartej liście. */
+  const godzina = new Intl.DateTimeFormat("pl-PL", { hour: "numeric", minute: "2-digit" });
+  const ZDARZENIA = { wschod: "wschód", zachod: "zachód", najwyzej: "najwyżej" };
+  let podpisGodzin = "";
+  function kiedy(czas, teraz) {
+    const dzien = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000; };
+    czas = Math.round(czas / 60000) * 60000; // formater ucina sekundy
+    return ["", "jutro ", "pojutrze "][dzien(czas) - dzien(teraz)] + godzina.format(czas);
+  }
+  function pokazNiebo(kierunek) {
+    el("sekcjaNieba").hidden = !miejsce;
+    if (!miejsce) return;
+    const ciala = cialaNaNiebie(), stopnie = x => `${Math.round(Math.max(0, x))}°`;
+    ustaw("skrotNieba", ciala.map(c => `${c.nazwa} ${c.wzeszlo ? stopnie(c.wysokosc) : "pod horyzontem"}`).join(", "));
+    if (!el("sekcjaNieba").open) return;
+    for (const c of ciala) {
+      const d = kierunek === null ? null : Math.round(O.roznica(c.azymut, kierunek));
+      const obrot = d === null ? "" : d === 0 ? ", na wprost" : `, ${Math.abs(d)}° ${strona(d)} od ${zamrozone ? "zamrożonego kierunku" : "Twojego kierunku"}`;
+      const faza = c.id === "ksiezyc" ? ` Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}.` : "";
+      ustaw(`teraz-${c.id}`, (c.wzeszlo ? `${stopnie(c.wysokosc)} nad horyzontem, ${STRONY[Math.round(c.azymut / 45) % 8]} (${Math.round(c.azymut) % 360}°)${obrot}.` : "Teraz pod horyzontem.") + faza);
+    }
+    const czas = zamrozone && zamrozone.obraz ? zamrozone.obraz.czas : Date.now();
+    const podpis = [Math.floor(czas / 60000), miejsce.lat.toFixed(2), miejsce.lon.toFixed(2)].join();
+    if (podpis === podpisGodzin) return;
+    podpisGodzin = podpis;
+    for (const c of ciala) {
+      const l = O.najblizszeZdarzenia(c.id, miejsce, new Date(czas)), jest = co => l.some(x => x.co === co);
+      const opisy = l.filter(x => x.co !== "najwyzej" || x.wysokosc > 0).map(x => `${ZDARZENIA[x.co]} ${kiedy(x.czas, czas)}${x.co === "najwyzej" ? ` (${stopnie(x.wysokosc)})` : ""}`);
+      if (!jest("wschod") && !jest("zachod")) opisy.push(`przez najbliższe dwie doby nie ${c.wzeszlo ? "zachodzi" : "wschodzi"}`);
+      const t = opisy.join(" · ");
+      ustaw(`potem-${c.id}`, t[0].toUpperCase() + t.slice(1));
+    }
   }
 
   function rysujNaObrazie() {

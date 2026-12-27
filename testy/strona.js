@@ -19,7 +19,7 @@ const roznica = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
 const liczba = t => Number(t.replace(",", ".").replace("°", "").replace("−", "-"));
 
 async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash = "", czas = BEZ_NIEBA } = {}) {
-  const c = await b.newContext({ viewport: { width: 375, height: 667 }, permissions: zgody, geolocation: WARSZAWA, locale: "pl-PL" });
+  const c = await b.newContext({ viewport: { width: 375, height: 667 }, permissions: zgody, geolocation: WARSZAWA, locale: "pl-PL", timezoneId: "Europe/Warsaw" });
   const p = await c.newPage();
   p.zadania = []; p.problemy = [];
   if (!NA_ZYWO) await c.route("**/*", r => r.fulfill({ contentType: "text/html", body: HTML }));
@@ -331,6 +331,29 @@ const TESTY = {
     sprawdz("Niebo: nazwy pod kółkiem i podpisem przygasają", przykryte.every(Boolean), `${przykryte.length}`);
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "2.png" });
     sprawdz("Niebo: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#naObrazie").outerHTML)) && !p.problemy.length, p.problemy.join("; "));
+  },
+  async naNiebie(b) {
+    const p = await strona(b, { czas: "2026-12-27T07:00Z" }); // 8:00 w Warszawie, kwadrans po wschodzie Słońca
+    await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, ...wPionie);
+    const skrot = await p.tekst("skrotNieba");
+    sprawdz("Lista nieba: bez kamery, skrót widać przed otwarciem", /^Słońce \d+°, Księżyc \d+°$/.test(skrot) && !(await p.locator("#teraz-slonce").isVisible()), skrot);
+    await p.click("#sekcjaNieba summary"); await p.ruch(180, 90, 600);
+    const [s1, s2, k1, k2] = await Promise.all(["teraz-slonce", "potem-slonce", "teraz-ksiezyc", "potem-ksiezyc"].map(p.tekst));
+    const obrot = t => { const m = /, (\d+)° w (lewo|prawo) od Twojego kierunku/.exec(t); return m ? Number(m[1]) * (m[2] === "lewo" ? -1 : 1) : NaN; };
+    sprawdz("Lista nieba: Słońce teraz", /^\d° nad horyzontem, południowy wschód \(13\d°\)/.test(s1), s1);
+    sprawdz("Lista nieba: strona obrotu zgadza się z kierunkiem", Math.abs(obrot(s1) - roznica(Number(/\((\d+)°\)/.exec(s1)[1]), await p.stopnie())) <= 2, `z ${await p.stopnie()}°`);
+    sprawdz("Lista nieba: godziny Słońca po kolei, wschód dopiero jutro", /^Najwyżej 11:3\d \(1[45]°\) · zachód 15:29 · wschód jutro 7:45$/.test(s2), s2);
+    sprawdz("Lista nieba: Księżyc", /zachód|południowy zachód/.test(k1) && /Świeci 8\d% tarczy, ubywa\.$/.test(k1) && /^Zachód 10:0[2-7] · wschód 20:(09|1[0-3]) · najwyżej jutro \d:\d\d \(\d+°\)$/.test(k2), `${k1} ${k2}`);
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "3.png", fullPage: true });
+    await p.evaluate(() => { window.czas = Date.parse("2026-12-27T16:00Z"); }); await p.waitForTimeout(400);
+    sprawdz("Lista nieba: po zachodzie godziny się odświeżają", (await p.tekst("teraz-slonce")) === "Teraz pod horyzontem." && (await p.tekst("potem-slonce")).startsWith("Wschód jutro 7:4") && (await p.tekst("skrotNieba")) === "Słońce pod horyzontem, Księżyc pod horyzontem", await p.tekst("potem-slonce"));
+    await p.click("#zamroz"); await p.waitForTimeout(200);
+    await p.evaluate(() => { window.czas = Date.parse("2026-12-27T11:00Z"); }); await p.waitForTimeout(300);
+    sprawdz("Lista nieba: po zamrożeniu liczy od zamrożonego kierunku", (await p.tekst("teraz-slonce")).includes("od zamrożonego kierunku"), await p.tekst("teraz-slonce"));
+    const bez = await strona(b, { zgody: [] });
+    await bez.click("#start"); await bez.ruch(0, 0, 900);
+    sprawdz("Lista nieba: bez lokalizacji jej nie ma", !(await bez.locator("#sekcjaNieba").isVisible()));
+    sprawdz("Lista nieba: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
   },
   async mapa(b) {
     const p = await strona(b);

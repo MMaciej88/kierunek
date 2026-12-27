@@ -96,10 +96,12 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 
 ## Stan prac
 
-Etapy 1 i 2 zakończone, opublikowane i ocenione na iPhonie jako ok. Trwa etap 3, test na iPhonie po każdym kroku:
+Etapy 1 i 2 zakończone, opublikowane i ocenione na iPhonie jako ok. Trwa etap 3 (użytkownik przesunął testy kroków 1-2
+na iPhonie na później; krok 3 zacznij dopiero po teście kroku 1):
 
-1. Słońce i Księżyc na obrazie z kamery: zrobione, czeka na test na iPhonie.
-2. Lista „Na niebie”: kierunek, wysokość, wschód i zachód.
+1. Słońce i Księżyc na obrazie z kamery: zrobione, czeka na test na iPhonie
+   (o ile kółko mija się z Księżycem lub Słońcem, czy nie skacze przy zadartym telefonie).
+2. Lista „Na niebie”: kierunek, wysokość, wschód, zachód i najwyższe położenie: zrobione, czeka na test na iPhonie.
 3. „Znajdź Słońce lub Księżyc”: użytkownik wrzuca ciało w kadr, strona sama znajduje jego środek (z poprawką na fazę),
    zaznacza, a użytkownik potwierdza albo stuka „Szukaj dalej”; bez ręcznego wskazywania. Na początku w środkowej części
    kadru. Ma też sama zmierzyć kąt kamery. „Celuję w Słońce” zostaje dla osób bez kamery.
@@ -122,6 +124,7 @@ Jak to działa (nazwy funkcji w `index.html`):
   przy obrocie), bliższe zwykle niżej, cel ok. 6 nazw. Puste miejsca wypełniają małe miasta (`dopelnienie`).
 - Niebo: `naNiebie` (azymut, wysokość z załamaniem światła), `naObrazie`, `rysujCialo`, `opiszNiebo`. Kółko działa też
   powyżej 50°, gdzie miast nie ma. Zatrzymany obraz zatrzymuje też niebo. W testach czas stoi (`window.czas`).
+- Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
 - Miasta: `MIASTA` (świat od 200 tys.) i `MIASTA_LOKALNE` (Polska od 10 tys. i okolice; poniżej 200 tys.
   tylko przy zasięgu do 1000 km), razem ok. 2800. Filtr: `filtr`, `pasuje`, litery cech w szóstym polu.
