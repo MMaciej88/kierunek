@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-9oWS4ZuzrMVQ4uZThPlfIb9tlAl/OezltXoc1C9pHio=' 'sha256-u/B1ssqWGTRLoptNsxEpNXx87vVZUS24DhISLZdFzrs='; style-src 'sha256-ivfIPP5JonAHK2qjMGnWQZrCataNOMAvirEsw7iybdE='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-9oWS4ZuzrMVQ4uZThPlfIb9tlAl/OezltXoc1C9pHio=' 'sha256-/sz2lEgy8iDkSqJrPezpCVOfK5R4shEtaYIGXIaehuQ='; style-src 'sha256-vU4IAaRBlg4kenNbFFg3hZEUTov/jGZiUch+deGkgx4='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -67,8 +67,9 @@ svg .wybrane { fill: var(--akcent); font-weight: 700; }
 .komunikat h2 { margin: 0 0 .4rem; }
 #kalKat { font-size: 1.6rem; font-weight: 700; min-height: 2.3rem; }
 #opisFiltra, #skrotNieba { font-weight: 700; }
-#sekcjaNieba h3 { margin: .6rem 0 0; font-size: 1.1rem; }
+#sekcjaNieba h3, #pomoc h3 { margin: .6rem 0 0; font-size: 1.1rem; }
 #sekcjaNieba p { margin: .2rem 0; }
+#pomoc p { margin: .3rem 0; color: var(--cichy); }
 .calySzer { width: 100%; margin-bottom: .6rem; }
 summary { padding: .9rem 0; margin-top: 1rem; }
 #diagnostyka { white-space: pre-line; }
@@ -200,15 +201,22 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     </div>
   </section>
 
-  <p id="opisNieba" class="cichy" hidden></p>
+  <section id="sekcjaMapy" hidden>
+    <svg id="mapa" viewBox="0 0 360 360" role="img" aria-label="Mapa z Tobą w środku i północą u góry. Kierunek jest linią prostą. Miasta w tę stronę są też na liście niżej.">
+      <clipPath id="wTarczy"><circle cx="180" cy="180" r="160"/></clipPath>
+      <g id="mapaTlo" clip-path="url(#wTarczy)"></g>
+      <g id="mapaObszar" clip-path="url(#wTarczy)"></g>
+      <g id="telefon" hidden><line x1="180" y1="176" x2="180" y2="20"/><circle cx="180" cy="20" r="4"/></g>
+      <g id="mapaPodpisy"></g>
+      <g id="uchwyt" hidden><circle r="28" fill="transparent"/><circle r="12" class="chwyt"/><path d="M-3 -4V4M3 -4V4"/></g>
+    </svg>
+    <p id="opisTelefonu" hidden></p>
+  </section>
 
   <details id="sekcjaNieba" hidden>
     <summary>Na niebie: <span id="skrotNieba"></span></summary>
     <div id="cialaNieba"></div>
-    <p class="cichy">Godziny według zegara telefonu, dla płaskiego horyzontu; nisko nad nim planety zwykle giną. Budynki, drzewa i góry opóźniają wschód i przyspieszają zachód. Uran i Neptun są za słabe dla gołego oka, więc ich tu nie ma.</p>
   </details>
-  <p id="opisObrazu" class="cichy" hidden></p>
-
   <details id="sekcjaFiltra">
     <summary>Filtr miast: <span id="opisFiltra"></span></summary>
     <div class="szerokie" id="rodzaje">
@@ -223,21 +231,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <label for="wielkosc">Mieszkańców: <span id="wielkoscTekst"></span></label>
     <input id="wielkosc" type="range" min="0" step="1" value="0">
     <button id="bezFiltra" class="calySzer" hidden>Wyłącz filtr</button>
-    <p class="cichy">Drugie stuknięcie wyłącza wybór. Lista obejmuje miasta od 200 tys. mieszkańców na świecie, bez dzielnic i przedmieść wielkich miast, i od 10 tys. w Polsce; mniejszych z innych krajów jest tylko część.</p>
   </details>
-
-  <section id="sekcjaMapy" hidden>
-    <svg id="mapa" viewBox="0 0 360 360" role="img" aria-label="Mapa z Tobą w środku i północą u góry. Kierunek jest linią prostą. Miasta w tę stronę są też na liście niżej.">
-      <clipPath id="wTarczy"><circle cx="180" cy="180" r="160"/></clipPath>
-      <g id="mapaTlo" clip-path="url(#wTarczy)"></g>
-      <g id="mapaObszar" clip-path="url(#wTarczy)"></g>
-      <g id="telefon" hidden><line x1="180" y1="176" x2="180" y2="20"/><circle cx="180" cy="20" r="4"/></g>
-      <g id="mapaPodpisy"></g>
-      <g id="uchwyt" hidden><circle r="28" fill="transparent"/><circle r="12" class="chwyt"/><path d="M-3 -4V4M3 -4V4"/></g>
-    </svg>
-    <p id="opisTelefonu" hidden></p>
-    <p id="opisMapy" class="cichy"></p>
-  </section>
 
   <section id="sekcjaLinii">
     <div class="szerokie" id="tryby">
@@ -248,8 +242,6 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
       <label>Od <span id="odTekst"></span><input id="od" type="range" min="0" step="1"></label>
       <label>Do <span id="doTekst"></span><input id="do" type="range" min="0" step="1"></label>
     </div>
-    <p class="cichy">Mniejsze miasta z Polski i okolic widać przy zasięgu do 1000 km.</p>
-    <p id="tutaj" class="cichy"></p>
     <svg id="wykres" viewBox="0 0 360 150" role="img" aria-label="Trasa po powierzchni Ziemi od Ciebie do 20 000 km, z miastami po drodze"></svg>
   </section>
 
@@ -264,14 +256,33 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
     <button id="kalibruj">Szybka kalibracja</button>
     <button id="zeruj">Wyzeruj korektę</button>
   </div>
-  <p id="polnoc" class="cichy"></p>
   </section>
 
   <section id="sekcjaListy" hidden>
     <h2 id="tytulListy"></h2>
-    <p class="cichy">Stuknij miasto, a linia ustawi się dokładnie na nim.</p>
     <ul id="lista"></ul>
   </section>
+
+  <details id="pomoc">
+    <summary>Jak to czytać</summary>
+    <h3>Obraz z kamery</h3>
+    <p id="opisObrazu" hidden></p>
+    <p>Stuknij nazwę miasta, a linia ustawi się na nim. Bliższe miasta są zwykle niżej, dalsze wyżej. Gdzie byłoby pusto, dochodzą mniejsze z Polski i okolic.</p>
+    <p>Pomarańczowe jest najbliżej krzyżyka lub kreski, a z kilku w prawie tym samym kierunku największe. Mniejsze wybierzesz z listy.</p>
+    <p>Przerywana linia to horyzont. Kąt widzenia kamery (<span id="katKamery"></span>°) to szacunek, więc przy brzegach nazwy mogą być przesunięte o parę stopni.</p>
+    <h3>Niebo</h3>
+    <p>Kółko to miejsce obliczone. Jeśli mija się z prawdziwym, myli się głównie kompas. Blade kółko znaczy, że niebo jest za jasne, żeby zobaczyć planetę.</p>
+    <p>Patrz tylko na ekran, nigdy prosto w Słońce, i nie celuj w nie dłużej niż kilka sekund.</p>
+    <p>Stopnie w lewo lub w prawo liczą się od kierunku podanego u góry. Godziny są dla płaskiego horyzontu; budynki, drzewa i góry opóźniają wschód i przyspieszają zachód. Uran i Neptun są za słabe dla gołego oka, więc ich nie ma.</p>
+    <h3>Mapa</h3>
+    <p id="opisMapy"></p>
+    <h3>Miasta</h3>
+    <p>Lista obejmuje miasta od 200 tys. mieszkańców na świecie, bez dzielnic i przedmieść wielkich miast, i od 10 tys. w Polsce. Mniejszych z innych krajów jest tylko część. Miasta poniżej 200 tys. widać przy zasięgu do 1000 km.</p>
+    <p id="tutaj"></p>
+    <p>Stuknięcie miasta na liście ustawia na nim linię. Drugie stuknięcie filtra go wyłącza.</p>
+    <h3>Kompas</h3>
+    <p id="polnoc"></p>
+  </details>
 
   <details>
     <summary>Dane z czujników</summary>
@@ -285,7 +296,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 eb54c9</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 4e7767</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -2366,12 +2377,14 @@ r|Suwałki|PL|polski biegun zimna`;
       ? "Kalibruję. Trzymaj telefon nieruchomo…"
       : stan.znaBlad ? "Połóż telefon płasko na sekundę. Kalibracja ze stołu jest zapamiętana, nie trzeba jej powtarzać."
       : "Połóż telefon płasko, ekranem do góry, na sekundę.";
+    if (strumien && cialaWidoczne.has("slonce")) return "Nie patrz prosto w Słońce, tylko na ekran, i nie celuj w nie długo.";
     if (strumien && stan.wzniesienie > MAKS_WZNIESIENIE) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc i planety, bez miast.";
     if (Math.abs(stan.wzniesienie) > 50) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
     if (strumien && Math.abs(ustawienieKamery().obrot) > MAKS_OBROT) return "Trzymaj telefon pionowo, wtedy pokażę miasta na obrazie.";
     if (dokladnosc > 20 && !stan.dokladny) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
     if (stan.dokladny && stan.odKalibracjiMs > 600000) return "Od kalibracji minęło ponad 10 minut. Powtórz ją, jeśli wskazania się rozjechały.";
     if (!stan.dokladny && stan.odKalibracjiMs > 120000) return "Od kalibracji minęły ponad 2 minuty. Połóż telefon płasko na sekundę, żeby ją odświeżyć.";
+    if (strumien && wKadrze && !wKadrze.wszystkie) return `W kadrze nie ma miast z wybranego zasięgu${opisFiltra() ? " i filtra" : ""}.`;
     return "";
   }
 
@@ -2401,7 +2414,6 @@ r|Suwałki|PL|polski biegun zimna`;
     const poprzednie = pokazane.nrGlownego;
     pokazane = { kierunek, nrGlownego: null };
     opiszObraz();
-    opiszNiebo();
     pokazNiebo(kierunek);
     rysujTelefon(zywy, kierunek);
     const jest = kierunek !== null, pelny = jest && miasta !== null;
@@ -2717,27 +2729,6 @@ r|Suwałki|PL|polski biegun zimna`;
     return cialaNaNiebie().filter(c => c.wzeszlo).map(c => ({ ...c, p: O.naObrazie(c.azymut, c.wysokosc, u, f) }))
       .filter(c => c.p && Math.abs(c.p.x) < szer / 2 + KOLKO && Math.abs(c.p.y) < wys / 2 + KOLKO);
   }
-  function opiszNiebo() {
-    const u = strumien && miejsce && ((zamrozone && zamrozone.obraz) || ustawienieKamery());
-    el("opisNieba").hidden = !u;
-    if (!u) return;
-    const ciala = cialaNaNiebie(), planety = ciala.filter(c => c.planeta), wzeszle = planety.filter(c => c.wzeszlo);
-    const opisy = ciala.filter(c => !c.planeta).map(c => {
-      const faza = c.id === "ksiezyc" ? `, świeci ${Math.round(c.swieci * 100)}% tarczy` : "";
-      if (!c.wzeszlo) return `${c.nazwa}: teraz pod horyzontem.`;
-      const d = Math.round(O.roznica(c.azymut, u.kierunek));
-      const gdzie = cialaWidoczne.has(c.id) ? "w kadrze" : u.wzniesienie < NAJNIZEJ ? "" : Math.abs(d) < 3 ? `na wprost, ${c.wysokosc > u.wzniesienie ? "wyżej" : "niżej"}` : `obróć się o ${Math.abs(d)}° ${strona(d)}`;
-      return `${c.nazwa}: ${Math.round(Math.max(0, c.wysokosc))}° nad horyzontem${gdzie && ", " + gdzie}${faza}.`;
-    });
-    opisy.push(!wzeszle.length ? "Planety: wszystkie pod horyzontem."
-      : `Planety nad horyzontem: ${wzeszle.map(c => c.nazwa + (cialaWidoczne.has(c.id) ? " (w kadrze)" : "")).join(", ")}. Gdzie szukać, mówi lista „Na niebie”.`);
-    const jasne = wzeszle.filter(c => c.zaJasno);
-    if (jasne.length) opisy.push(`Niebo jest za jasne, żeby zobaczyć ${jasne.length === wzeszle.length ? "je" : jasne.map(c => c.nazwa).join(", ")} gołym okiem; blade kółko pokazuje tylko miejsce.`);
-    if (ciala.some(c => c.wzeszlo)) opisy.push("Kółko to miejsce obliczone. Jeśli mija się z prawdziwym, myli się głównie kompas.");
-    if (ciala[0].wzeszlo) opisy.push("Patrz tylko na ekran, nigdy prosto w Słońce, i nie celuj w nie dłużej niż kilka sekund.");
-    ustaw("opisNieba", opisy.join(" "));
-  }
-
   /**
    * Kółka wokół miejsc ciał, puste, żeby ich nie zasłonić, i nazwy obok. Planety bywają blisko siebie i Księżyca,
    * więc nazwa bierze pierwsze wolne miejsce: nad kółkiem, pod nim, a potem o wiersz dalej.
@@ -2788,8 +2779,8 @@ r|Suwałki|PL|polski biegun zimna`;
     if (!el("sekcjaNieba").open) return;
     for (const c of ciala) {
       const d = kierunek === null ? null : Math.round(O.roznica(c.azymut, kierunek));
-      const obrot = d === null ? "" : d === 0 ? ", na wprost" : `, ${Math.abs(d)}° ${strona(d)} od ${zamrozone ? "zamrożonego kierunku" : "Twojego kierunku"}`;
-      const faza = c.id === "ksiezyc" ? ` Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}.` : c.wzeszlo && c.zaJasno ? ` Niebo jest teraz za jasne, żeby ${c.id === "wenus" ? "ją" : "go"} zobaczyć.` : "";
+      const obrot = d === null ? "" : d === 0 ? ", na wprost" : `, ${Math.abs(d)}° ${strona(d)}`;
+      const faza = c.id === "ksiezyc" ? ` Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}.` : c.wzeszlo && c.zaJasno ? " Za jasno, nie widać." : "";
       ustaw(`teraz-${c.id}`, (c.wzeszlo ? `${stopnie(c.wysokosc)} nad horyzontem, ${STRONY[Math.round(c.azymut / 45) % 8]} (${Math.round(c.azymut) % 360}°)${obrot}.` : "Teraz pod horyzontem.") + faza);
     }
     const czas = zamrozone && zamrozone.obraz ? zamrozone.obraz.czas : Date.now();
@@ -2879,9 +2870,7 @@ r|Suwałki|PL|polski biegun zimna`;
     el("opisObrazu").hidden = !strumien || !wKadrze;
     if (!strumien || !wKadrze) return;
     const n = wKadrze.podpisane;
-    ustaw("opisObrazu", (!wKadrze.wszystkie ? `W kadrze nie ma miast z wybranego zasięgu${opisFiltra() ? " i filtra" : ""}.`
-      : `Podpisane miasta: ${n} z ${wKadrze.wszystkie} w kadrze${n < wKadrze.wszystkie ? ", głównie największe" : ""}. Stuknij nazwę, żeby ustawić na niej linię. Bliższe zwykle niżej, dalsze wyżej.${dopelnienie.size ? " Gdzie byłoby pusto, dochodzą mniejsze miasta z Polski i okolic." : ""} Pomarańczowe jest najbliżej ${zamrozone ? "kreski" : "krzyżyka, a z kilku w prawie tym samym kierunku największe (mniejsze wybierzesz z listy)"}, a gdy brak mu miejsca w swoim wierszu, stoi tuż pod środkiem.`)
-      + ` Przerywana linia to horyzont. Kąt widzenia kamery (${O.KAT_KAMERY}°) to szacunek, więc nazwy przy brzegach mogą być przesunięte o parę stopni.`);
+    ustaw("opisObrazu", `Podpisane miasta: ${n} z ${wKadrze.wszystkie} w kadrze${n < wKadrze.wszystkie ? ", głównie największe" : ""}.`);
   }
 
   /* ---- Mapa: tło rysujemy przy zmianie miejsca lub zasięgu, kierunek na bieżąco ---- */
@@ -3138,6 +3127,7 @@ r|Suwałki|PL|polski biegun zimna`;
   document.addEventListener("visibilitychange", () => { if (document.hidden) { kompas.kalibrujPonownie(); stan = null; stol = null; wTle(); } });
   addEventListener("pagehide", wTle);
   addEventListener("hashchange", pokazTesty);
+  ustaw("katKamery", String(O.KAT_KAMERY));
   pokazTryb();
   pokazZasieg();
   pokazFiltr();

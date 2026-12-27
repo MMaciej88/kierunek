@@ -50,6 +50,7 @@ async function strona(b, { zgody = ["geolocation"], czujniki = "granted", hash =
   await p.goto(ADRES + hash);
   p.ruch = (...a) => p.evaluate(a => window.ruch(...a), a);
   p.tekst = id => p.locator("#" + id).innerText();
+  p.pomoc = id => p.locator("#" + id).textContent(); // tekst ze zwiniętej sekcji „Jak to czytać”
   p.stopnie = async () => liczba((await p.tekst((await p.locator("#wizjer").isVisible()) ? "stopnieKamery" : "stopnie")).split(" ")[0]);
   return p;
 }
@@ -204,7 +205,7 @@ const TESTY = {
     const reszta = n.filter(x => !x.glowne);
     sprawdz("Obraz: wyraźnie dalsze nie są niżej", reszta.every(x => reszta.every(y => x.km <= y.km * 1.6 || x.y <= y.y + 0.1)));
     sprawdz("Obraz: nazwy mieszczą się, nie zachodzą i nie zasłaniają środka", n.every((x, i) => x.l >= 0 && x.p <= x.szer && x.g >= 0 && x.d <= x.wys - 36 && n.every(y => y === x || y.d <= x.g + 0.1 || x.d <= y.g + 0.1 || y.p <= x.l || x.p <= y.l) && (x.d < x.wys / 2 - 8 || x.g > x.wys / 2 + 8)));
-    sprawdz("Obraz: opis mówi, ile miast pominięto", /Podpisane miasta: \d+ z \d+ w kadrze, głównie największe/.test(await p.tekst("opisObrazu")), (await p.tekst("opisObrazu")).split(".")[0]);
+    sprawdz("Obraz: opis mówi, ile miast pominięto", /Podpisane miasta: \d+ z \d+ w kadrze, głównie największe/.test(await p.pomoc("opisObrazu")), (await p.pomoc("opisObrazu")).split(".")[0]);
 
     // Drżenie ręki, 5 s: podpisy nie mogą znikać i wracać ani zmieniać wyróżnienia.
     await p.evaluate(() => {
@@ -281,7 +282,7 @@ const TESTY = {
     await p.ruch(180, 30, 600);
     sprawdz("Obraz: telefon pochylony do ziemi, nazw nie ma, jest wskazówka", (await nazwy()).length === 0 && (await p.tekst("wskazowka")).includes("Podnieś telefon"));
     await p.ruch(180, 90, 900); await p.locator("#do").fill("1"); await p.waitForTimeout(300);
-    sprawdz("Obraz: bez miast w zasięgu mówi o tym", (await nazwy()).length > 0 || (await p.tekst("opisObrazu")).startsWith("W kadrze nie ma miast"), (await p.tekst("opisObrazu")).split(".")[0]);
+    sprawdz("Obraz: bez miast w zasięgu mówi o tym", (await nazwy()).length > 0 || (await p.tekst("wskazowka")).startsWith("W kadrze nie ma miast"), await p.tekst("wskazowka"));
     sprawdz("Obraz: brak zepsutych kształtów i błędów", !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#naObrazie").outerHTML)) && !p.problemy.length, p.problemy.join("; "));
   },
   async niebo(b) {
@@ -299,14 +300,11 @@ const TESTY = {
     await p.click("#kalStol");
     for (const o of [0, 90, 180, 270]) await p.ruch(poziom + o, 0, 2300);
     await p.ruch(poziom, 90, 500);
-    sprawdz("Niebo: bez kamery nie ma opisu", !(await p.locator("#opisNieba").isVisible()));
     await p.click("#kamera"); await p.ruch(poziom, 90, 1200, { drzenie: 0.3 });
-    const o1 = await p.tekst("opisNieba");
-    sprawdz("Niebo: mówi, gdzie szukać Księżyca i że Słońce jest pod horyzontem", o1.includes("Słońce: teraz pod horyzontem.") && /Księżyc: 3[56]° nad horyzontem, na wprost, wyżej, świeci 88% tarczy\./.test(o1) && !o1.includes("nigdy prosto w Słońce"), o1);
     sprawdz("Niebo: poza kadrem nie ma kółka, są miasta", !(await kolko("ksiezyc")) && await miast() > 0);
     await p.ruch(poziom, 125, 1200, { drzenie: 0.2 });
-    const k1 = await kolko("ksiezyc"), o2 = await p.tekst("opisNieba");
-    sprawdz("Niebo: po wycelowaniu Księżyc jest przy krzyżyku (do 3°)", k1 && Math.hypot(k1.x, k1.y) < 30 && o2.includes("w kadrze"), JSON.stringify(k1));
+    const k1 = await kolko("ksiezyc");
+    sprawdz("Niebo: po wycelowaniu Księżyc jest przy krzyżyku (do 3°)", k1 && Math.hypot(k1.x, k1.y) < 30, JSON.stringify(k1));
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "1.png" });
     await p.ruch(poziom + 5, 125, 900); const k2 = await kolko("ksiezyc");
     sprawdz("Niebo: obrót w prawo przesuwa Księżyc w lewo", k2 && k1.x - k2.x > 15 && k1.x - k2.x < 45, JSON.stringify(k2));
@@ -322,8 +320,8 @@ const TESTY = {
     // Słońce nisko: 199,6°, 12,3° nad horyzontem, więc na tle nazw miast.
     await p.evaluate(() => { window.czas = Date.parse("2026-12-26T12:00Z"); });
     const doSlonca = 199.6 - ZYRO_DO_POLNOCY - DEKLINACJA;
-    await p.ruch(doSlonca, 95, 1500); const s1 = await kolko("slonce"), o3 = await p.tekst("opisNieba");
-    sprawdz("Niebo: nisko stojące Słońce widać razem z miastami, z ostrzeżeniem", s1 && Math.abs(s1.x) < 30 && s1.y > 30 && s1.y < 110 && await miast() > 3 && o3.includes("nigdy prosto w Słońce") && o3.includes("Księżyc: teraz pod horyzontem."), `${JSON.stringify(s1)} ${o3}`);
+    await p.ruch(doSlonca, 95, 1500); const s1 = await kolko("slonce"), o3 = await p.tekst("wskazowka");
+    sprawdz("Niebo: nisko stojące Słońce widać razem z miastami, z ostrzeżeniem", s1 && Math.abs(s1.x) < 30 && s1.y > 30 && s1.y < 110 && await miast() > 3 && o3.includes("Nie patrz prosto w Słońce") && !(await kolko("ksiezyc")), `${JSON.stringify(s1)} ${o3}`);
     const przykryte = await p.evaluate(() => {
       const r = e => e.getBoundingClientRect(), s = [...document.querySelectorAll("#naObrazie .slonce .kolko, #naObrazie .slonce rect")].map(r);
       return [...document.querySelectorAll("#naObrazie [data-nr]")].filter(g => { const a = r(g.querySelector("rect")); return s.some(b => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1); }).map(g => g.classList.contains("przygaszone"));
@@ -349,11 +347,10 @@ const TESTY = {
     const kier = az => az - ZYRO_DO_POLNOCY - DEKLINACJA;
     await p.click("#start"); await p.ruch(kier(103), 0, 1700); await p.click("#kamera");
     await p.ruch(kier(103), 117, 1200, { drzenie: 0.2 });
-    const l = await ciala(), o = await p.tekst("opisNieba"), id = l.map(c => c.id);
+    const l = await ciala(), id = l.map(c => c.id);
     sprawdz("Planety: Mars, Jowisz i Księżyc razem w kadrze", ["ksiezyc", "mars", "jowisz"].every(x => id.includes(x)), id.join());
     const [ks, ma, jo] = ["ksiezyc", "mars", "jowisz"].map(x => l.find(c => c.id === x) || {});
     sprawdz("Planety: Mars niżej i w lewo, Księżyc wyżej i w prawo od Jowisza", ma.x < jo.x && jo.x < ks.x && ma.y > jo.y && jo.y > ks.y);
-    sprawdz("Planety: opis pod obrazem", /Planety nad horyzontem: Mars \(w kadrze\), Jowisz \(w kadrze\), Saturn\./.test(o) && !o.includes("za jasne"), o);
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "4.png" });
     const zle = zderzenia(l);
     for (const [k, w] of [[95, 105], [100, 112], [108, 122], [111, 130], [118, 118], [90, 118]]) { await p.ruch(kier(k), w, 500, { drzenie: 0.2 }); zle.push(...zderzenia(await ciala())); }
@@ -373,11 +370,11 @@ const TESTY = {
 
     // Dzień: Wenus 174°, 23° nad horyzontem, ale niewidoczna.
     await p.evaluate(() => { window.czas = Date.parse("2026-12-27T07:00Z"); });
-    await p.ruch(kier(174), 113, 1200); const w = (await ciala()).find(c => c.id === "wenus"), o2 = await p.tekst("opisNieba");
-    sprawdz("Planety: w dzień Wenus jest blada i strona mówi dlaczego", w && w.blade && o2.includes("Niebo jest za jasne, żeby zobaczyć je gołym okiem"), o2);
+    await p.ruch(kier(174), 113, 1200); const w = (await ciala()).find(c => c.id === "wenus");
+    sprawdz("Planety: w dzień Wenus jest blada", w && w.blade);
     await p.click("#sekcjaNieba summary"); await p.waitForTimeout(300);
     const [we, wp, sa] = await Promise.all(["teraz-wenus", "potem-wenus", "teraz-saturn"].map(p.tekst));
-    sprawdz("Planety: na liście położenie, godziny i powód", /^23° nad horyzontem, południe \(174°\).* Niebo jest teraz za jasne, żeby ją zobaczyć\.$/.test(we) && /zachód/.test(wp) && sa === "Teraz pod horyzontem.", `${we} ${wp}`);
+    sprawdz("Planety: na liście położenie, godziny i powód", /^23° nad horyzontem, południe \(174°\).* Za jasno, nie widać\.$/.test(we) && /zachód/.test(wp) && sa === "Teraz pod horyzontem.", `${we} ${wp}`);
     if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "5.png" });
     sprawdz("Planety: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#ekranKompas").innerHTML)) && !p.problemy.length, p.problemy.join("; "));
   },
@@ -388,7 +385,7 @@ const TESTY = {
     sprawdz("Lista nieba: bez kamery, skrót widać przed otwarciem", /^Słońce \d+°, Księżyc \d+°, planety: 4$/.test(skrot) && !(await p.locator("#teraz-slonce").isVisible()), skrot);
     await p.click("#sekcjaNieba summary"); await p.ruch(180, 90, 600);
     const [s1, s2, k1, k2] = await Promise.all(["teraz-slonce", "potem-slonce", "teraz-ksiezyc", "potem-ksiezyc"].map(p.tekst));
-    const obrot = t => { const m = /, (\d+)° w (lewo|prawo) od Twojego kierunku/.exec(t); return m ? Number(m[1]) * (m[2] === "lewo" ? -1 : 1) : NaN; };
+    const obrot = t => { const m = /, (\d+)° w (lewo|prawo)\./.exec(t); return m ? Number(m[1]) * (m[2] === "lewo" ? -1 : 1) : NaN; };
     sprawdz("Lista nieba: Słońce teraz", /^\d° nad horyzontem, południowy wschód \(13\d°\)/.test(s1), s1);
     sprawdz("Lista nieba: strona obrotu zgadza się z kierunkiem", Math.abs(obrot(s1) - roznica(Number(/\((\d+)°\)/.exec(s1)[1]), await p.stopnie())) <= 2, `z ${await p.stopnie()}°`);
     sprawdz("Lista nieba: godziny Słońca po kolei, wschód dopiero jutro", /^Najwyżej 11:3\d \(1[45]°\) · zachód 15:29 · wschód jutro 7:45$/.test(s2), s2);
@@ -396,13 +393,34 @@ const TESTY = {
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "3.png", fullPage: true });
     await p.evaluate(() => { window.czas = Date.parse("2026-12-27T16:00Z"); }); await p.waitForTimeout(400);
     sprawdz("Lista nieba: po zachodzie godziny się odświeżają", (await p.tekst("teraz-slonce")) === "Teraz pod horyzontem." && (await p.tekst("potem-slonce")).startsWith("Wschód jutro 7:4") && (await p.tekst("skrotNieba")) .startsWith("Słońce pod horyzontem, Księżyc pod horyzontem"), await p.tekst("potem-slonce"));
-    await p.click("#zamroz"); await p.waitForTimeout(200);
-    await p.evaluate(() => { window.czas = Date.parse("2026-12-27T11:00Z"); }); await p.waitForTimeout(300);
-    sprawdz("Lista nieba: po zamrożeniu liczy od zamrożonego kierunku", (await p.tekst("teraz-slonce")).includes("od zamrożonego kierunku"), await p.tekst("teraz-slonce"));
+    // Po zamrożeniu stopnie liczą się od zamrożonego kierunku, a nie od telefonu.
+    await p.evaluate(() => { window.czas = Date.parse("2026-12-27T07:00Z"); });
+    await p.click("#zamroz"); await p.ruch(120, 90, 500); const o1 = obrot(await p.tekst("teraz-slonce"));
+    sprawdz("Lista nieba: po zamrożeniu liczy od zamrożonego kierunku", Math.abs(o1 - obrot(s1)) <= 1, `${o1}°`);
     const bez = await strona(b, { zgody: [] });
     await bez.click("#start"); await bez.ruch(0, 0, 900);
     sprawdz("Lista nieba: bez lokalizacji jej nie ma", !(await bez.locator("#sekcjaNieba").isVisible()));
     sprawdz("Lista nieba: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
+  },
+  async ekran(b) {
+    // Mapa ma być zaraz pod wynikiem, a objaśnienia zwinięte: użytkownik musiał przewijać całą stronę tekstu.
+    const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-27T07:00Z" });
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md);
+      md.getUserMedia = w => { delete w.video.facingMode; return gum(w); };
+    });
+    await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, ...wPionie);
+    const odstep = () => p.evaluate(() => Math.round(document.querySelector("#mapa").getBoundingClientRect().top - Math.max(...["#wynik", "#zamroz"].map(i => document.querySelector(i).getBoundingClientRect().bottom))));
+    const bez = await odstep();
+    await p.click("#kamera"); await p.ruch(180, 90, 1200); const z = await odstep();
+    sprawdz("Ekran: mapa zaraz pod wynikiem, z kamerą i bez", bez >= 0 && bez < 60 && z >= 0 && z < 60, `${bez} i ${z} px`);
+    if (process.env.ZRZUT_EKRANU) await p.screenshot({ path: process.env.ZRZUT_EKRANU, fullPage: true });
+    const dlugie = await p.evaluate(() => [...document.querySelectorAll("#ekranKompas p")].filter(x => x.checkVisibility({ contentVisibilityAuto: true }) && !x.closest("details:not([open])") && x.textContent.length > 130).map(x => x.textContent));
+    sprawdz("Ekran: bez długich objaśnień poza zwiniętymi sekcjami", dlugie.length === 0, dlugie.join(" | "));
+    await p.click("#pomoc summary"); await p.waitForTimeout(200);
+    const t = await p.tekst("pomoc");
+    sprawdz("Ekran: „Jak to czytać” mówi, co jest pominięte", ["Podpisane miasta:", "Uran i Neptun", "Warszawa", "tylko część", "druga strona Ziemi", "Poprawka magnetyczna", "(40°)"].every(x => t.includes(x)));
+    sprawdz("Ekran: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
   },
   async mapa(b) {
     const p = await strona(b);
@@ -421,7 +439,7 @@ const TESTY = {
     // Uchwyt na żywo: zamraża, linia idzie za palcem, mapa nie ucieka spod niego.
     const uchwyt = () => p.evaluate(() => { const r = document.querySelector("#uchwyt .chwyt").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
     const srodek = () => p.evaluate(() => { const r = document.querySelector("#mapa").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-    await p.locator("#opisMapy").scrollIntoViewIfNeeded();
+    await p.locator("#mapa").scrollIntoViewIfNeeded();
     const [s0, u0, k0] = [await srodek(), await uchwyt(), await kat()], promien = Math.hypot(u0[0] - s0[0], u0[1] - s0[1]);
     await p.mouse.move(...u0); await p.mouse.down();
     const s1 = await srodek();
@@ -451,7 +469,7 @@ const TESTY = {
     await p.locator("#do").fill("1"); // 50 km: zwykle bez miast na linii
     await p.click('#kroki [data-o="1"]');
     sprawdz("Mapa: linia obraca się też bez miast w zasięgu", Math.abs(roznica(await kat(), przed) - 2) < 0.02);
-    sprawdz("Mapa: przy małym zasięgu mówi, że nie ma lądów", await p.locator("#mapa .lad").count() === 0 && (await p.tekst("opisMapy")).includes("Lądów nie rysuję"));
+    sprawdz("Mapa: przy małym zasięgu mówi, że nie ma lądów", await p.locator("#mapa .lad").count() === 0 && (await p.pomoc("opisMapy")).includes("Lądów nie rysuję"));
     sprawdz("Mapa: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
   },
   async filtr(b) {

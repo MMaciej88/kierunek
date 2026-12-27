@@ -70,7 +70,9 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 - GeoNames miesza dzielnice z miastami i miewa błędne liczby mieszkańców. Nowe dane przejrzyj
   ręcznie: dzielnice, powtórzenia, małe miejsca z dużą liczbą.
 - Zrzuty użytkownika zdradzają okolicę. Nie przepisuj z nich nazw miast do repozytorium.
-- Niczego nie ukrywaj po cichu: jeśli strona coś pomija, ma to napisać.
+- Niczego nie ukrywaj po cichu: jeśli strona coś pomija, ma to napisać, ale w zwiniętej sekcji „Jak to czytać" (`#pomoc`).
+- Mało tekstu na ekranie (uwaga użytkownika: ściana objaśnień zabijała flow). Mapa jest zaraz pod wynikiem. Stałe objaśnienia
+  tylko w `#pomoc`, a `wskazowka` tylko wtedy, gdy trzeba coś zrobić. Nową funkcję dodawaj bez akapitu na głównym ekranie.
 - Podawaj użytkownikowi 2-3 konkretne rzeczy do sprawdzenia na iPhonie, z liczbą
   lub zrzutem. Pytaj o wersję ze stopki, gdy wynik nie pasuje do kodu.
 - Jedna zmiana, potem test na iPhonie, dopiero potem następna.
@@ -123,7 +125,7 @@ Jak to działa (nazwy funkcji w `index.html`):
   (`zamrozone.wybrane`) i nie zmienia trybu.
 - Obraz: `rysujNaObrazie`, `ulozPodpisy`. Każde miasto ma stały wiersz dla całego koła (nazwy nie skaczą
   przy obrocie), bliższe zwykle niżej, cel ok. 6 nazw. Puste miejsca wypełniają małe miasta (`dopelnienie`).
-- Niebo: `naNiebie` (azymut, wysokość z załamaniem światła), `naObrazie`, `rysujCiala`, `opiszNiebo`. Ciała są w `CIALA`, orbity planet w `ORBITY`. Kółko działa też
+- Niebo: `naNiebie` (azymut, wysokość z załamaniem światła), `naObrazie`, `rysujCiala`. Ciała są w `CIALA`, orbity planet w `ORBITY`. Kółko działa też
   powyżej 50°, gdzie miast nie ma. Zatrzymany obraz zatrzymuje też niebo. W testach czas stoi (`window.czas`).
 - Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
