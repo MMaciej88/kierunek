@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-o/9I4KA2RjTyRSBkU2raj49CQ9iTGkLJ6uyN+qDgM4k=' 'sha256-1ifvSe81Am3r02rbADlW75xh5UpYIJVVSlmVAIDfQpw='; style-src 'sha256-vukknukRIj5GoD5fEClFMZClSbxbOFlTaYUbyrn3TWM='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-9oWS4ZuzrMVQ4uZThPlfIb9tlAl/OezltXoc1C9pHio=' 'sha256-u/B1ssqWGTRLoptNsxEpNXx87vVZUS24DhISLZdFzrs='; style-src 'sha256-ivfIPP5JonAHK2qjMGnWQZrCataNOMAvirEsw7iybdE='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -113,7 +113,10 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 #naObrazie .ksiezyc .kolko { stroke: #a9d4ff; }
 #naObrazie .slonce .tabliczka { fill: #ffd83d; opacity: 1; }
 #naObrazie .ksiezyc .tabliczka { fill: #a9d4ff; opacity: 1; }
-#naObrazie .slonce text, #naObrazie .ksiezyc text { fill: #0c161d; }
+#naObrazie .planeta .kolko { stroke: #b9f29a; }
+#naObrazie .planeta .tabliczka { fill: #b9f29a; opacity: 1; }
+#naObrazie .slonce text, #naObrazie .ksiezyc text, #naObrazie .planeta text { fill: #0c161d; }
+#naObrazie .zaJasno { opacity: .55; }
 #naObrazie .przygaszone { opacity: .3; }
 #stopnieKamery {
   position: absolute; left: 50%; bottom: .5rem; transform: translateX(-50%); padding: .1rem .7rem; border-radius: .6rem; white-space: nowrap;
@@ -201,13 +204,8 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 
   <details id="sekcjaNieba" hidden>
     <summary>Na niebie: <span id="skrotNieba"></span></summary>
-    <h3>Słońce</h3>
-    <p id="teraz-slonce"></p>
-    <p id="potem-slonce" class="cichy"></p>
-    <h3>Księżyc</h3>
-    <p id="teraz-ksiezyc"></p>
-    <p id="potem-ksiezyc" class="cichy"></p>
-    <p class="cichy">Godziny według zegara telefonu, dla płaskiego horyzontu. Budynki, drzewa i góry opóźniają wschód i przyspieszają zachód.</p>
+    <div id="cialaNieba"></div>
+    <p class="cichy">Godziny według zegara telefonu, dla płaskiego horyzontu; nisko nad nim planety zwykle giną. Budynki, drzewa i góry opóźniają wschód i przyspieszają zachód. Uran i Neptun są za słabe dla gołego oka, więc ich tu nie ma.</p>
   </details>
   <p id="opisObrazu" class="cichy" hidden></p>
 
@@ -287,7 +285,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 6848e9</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 eb54c9</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -525,16 +523,60 @@ const Obliczenia = (() => {
     return { azymut: p.azymut, wysokosc, swieci: (1 - Math.cos(szer) * Math.cos(odSlonca)) / 2, przybywa: Math.sin(odSlonca) > 0 };
   }
 
+  // Orbity planet: NASA JPL, „Approximate Positions of the Planets” (E. M. Standish), ważne 1800-2050.
+  // Wiersz: a, e, nachylenie, długość średnia, długość peryhelium, długość węzła; potem ich zmiany na sto lat.
+  const ORBITY = {
+    ziemia: [1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0, 0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0],
+    merkury: [0.38709927, 0.20563593, 7.00497902, 252.2503235, 77.45779628, 48.33076593, 0.00000037, 0.00001906, -0.00594749, 149472.67411175, 0.16047689, -0.12534081],
+    wenus: [0.72333566, 0.00677672, 3.39467605, 181.9790995, 131.60246718, 76.67984255, 0.0000039, -0.00004107, -0.0007889, 58517.81538729, 0.00268329, -0.27769418],
+    mars: [1.52371034, 0.0933941, 1.84969142, -4.55343205, -23.94362959, 49.55953891, 0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343],
+    jowisz: [5.202887, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909, -0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106],
+    saturn: [9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448, -0.0012506, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794]
+  };
+  /** Położenie planety względem Słońca: x, y, z w jednostkach astronomicznych. */
+  function naOrbicie(id, T) {
+    const [a, e, i, L, per, wez] = [0, 1, 2, 3, 4, 5].map(k => ORBITY[id][k] + ORBITY[id][k + 6] * T);
+    const M = roznica(L, per) * RAD, w = (per - wez) * RAD, o = wez * RAD, n = i * RAD;
+    let E = M;
+    for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); // równanie Keplera
+    const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
+    const u = x * Math.cos(w) - y * Math.sin(w), v = x * Math.sin(w) + y * Math.cos(w);
+    return [u * Math.cos(o) - v * Math.cos(n) * Math.sin(o), u * Math.sin(o) + v * Math.cos(n) * Math.cos(o), v * Math.sin(n)];
+  }
+  function planeta(id, miejsce, data) {
+    const n = dniOdJ2000(data), T = n / 36525, z = naOrbicie("ziemia", T);
+    let d;
+    // Światło leci od planety minuty lub godziny, więc widać ją tam, gdzie była.
+    for (let k = 0, dni = 0; k < 2; k++) {
+      d = naOrbicie(id, (n - dni) / 36525).map((x, i) => x - z[i]);
+      dni = Math.hypot(...d) * 0.0057755;
+    }
+    // Orbity są w układzie z 2000 roku; oś Ziemi przesuwa go o 1,4° na sto lat.
+    return zEkliptyki(Math.atan2(d[1], d[0]) + 1.39697 * T * RAD, Math.atan2(d[2], Math.hypot(d[0], d[1])), miejsce, n);
+  }
+
   /** O ile powietrze podnosi obraz (stopnie): przy horyzoncie pół stopnia, wyżej prawie nic. */
   const zalamanie = w => w < -1.5 ? 0 : 1.02 / 60 / Math.tan((w + 10.3 / (w + 5.11)) * RAD);
 
-  /** Ciała niebieskie tam, gdzie je widać, razem z tymi pod horyzontem. */
-  function naNiebie(miejsce, data) {
-    return [{ id: "slonce", nazwa: "Słońce", ...slonce(miejsce, data) }, { id: "ksiezyc", nazwa: "Księżyc", ...ksiezyc(miejsce, data) }]
-      .map(c => ({ ...c, wysokosc: c.wysokosc + zalamanie(c.wysokosc), wzeszlo: c.wysokosc + zalamanie(c.wysokosc) > WSCHOD }));
+  // Tarcza Słońca i Księżyca wschodzi górnym brzegiem: jak w kalendarzach środek jest wtedy 0,833° pod horyzontem,
+  // a wzór na załamanie robi z tego 0,215°. Planeta jest punktem.
+  // ciemno: jak nisko musi być Słońce, żeby planetę było widać gołym okiem (Wenus jest najjaśniejsza).
+  const CIALA = {
+    slonce: { nazwa: "Słońce", licz: slonce, wschod: -0.215 },
+    ksiezyc: { nazwa: "Księżyc", licz: ksiezyc, wschod: -0.215 }
+  };
+  for (const [id, nazwa, ciemno] of [["merkury", "Merkury", -6], ["wenus", "Wenus", -3], ["mars", "Mars", -6], ["jowisz", "Jowisz", -6], ["saturn", "Saturn", -6]]) {
+    CIALA[id] = { nazwa, licz: (m, d) => planeta(id, m, d), wschod: 0, ciemno };
   }
-  // Górny brzeg tarczy na horyzoncie: jak w kalendarzach środek jest 0,833° niżej, a wzór na załamanie robi z tego 0,215°.
-  const WSCHOD = -0.215;
+
+  /** Ciała niebieskie tam, gdzie je widać, razem z tymi pod horyzontem. zaJasno: planeta ginie w blasku nieba. */
+  function naNiebie(miejsce, data) {
+    const l = Object.entries(CIALA).map(([id, c]) => {
+      const p = c.licz(miejsce, data), wysokosc = p.wysokosc + zalamanie(p.wysokosc);
+      return { id, nazwa: c.nazwa, planeta: c.ciemno !== undefined, ...p, wysokosc, wzeszlo: wysokosc > c.wschod };
+    });
+    return l.map(c => ({ ...c, zaJasno: c.planeta && l[0].wysokosc > CIALA[c.id].ciemno }));
+  }
 
   /**
    * Najbliższy wschód, zachód i najwyższe położenie po podanej chwili, w kolejności czasu.
@@ -542,17 +584,17 @@ const Obliczenia = (() => {
    * Wynik: [{ co: "wschod" | "zachod" | "najwyzej", czas (ms), wysokosc }]
    */
   function najblizszeZdarzenia(id, miejsce, data) {
-    const KROK = 600000, od = data.getTime(), licz = id === "slonce" ? slonce : ksiezyc, wynik = [];
+    const KROK = 600000, od = data.getTime(), { licz, wschod } = CIALA[id], wynik = [];
     const wys = t => { const w = licz(miejsce, new Date(t)).wysokosc; return w + zalamanie(w); };
     const dodaj = (co, czas) => { if (czas >= od && !wynik.some(x => x.co === co)) wynik.push({ co, czas, wysokosc: wys(czas) }); };
     // Zaczynamy krok wcześniej, żeby nie zgubić szczytu wypadającego zaraz po podanej chwili.
     let a = wys(od - KROK), b = wys(od);
     for (let t = od - KROK; t < od + 48 * 3600000 && wynik.length < 3; t += KROK) {
       const c = wys(t + 2 * KROK);
-      if ((a > WSCHOD) !== (b > WSCHOD)) {
+      if ((a > wschod) !== (b > wschod)) {
         let l = t, p = t + KROK;
-        while (p - l > 1000) { const s = (l + p) / 2; (wys(s) > WSCHOD) === (a > WSCHOD) ? l = s : p = s; }
-        dodaj(b > WSCHOD ? "wschod" : "zachod", p);
+        while (p - l > 1000) { const s = (l + p) / 2; (wys(s) > wschod) === (a > wschod) ? l = s : p = s; }
+        dodaj(b > wschod ? "wschod" : "zachod", p);
       }
       if (b >= a && b > c) dodaj("najwyzej", t + KROK + KROK / 2 * (a - c) / (a - 2 * b + c)); // wierzchołek paraboli
       a = b; b = c;
@@ -1991,6 +2033,13 @@ r|Suwałki|PL|polski biegun zimna`;
     blisko("Księżyc: oświetlona część tarczy", ksN.swieci * 100, 88.2, 0.5, "%");
     w.push({ opis: "Księżyc: po pełni ubywa, w nocy Słońce jest pod horyzontem", ok: !ksN.przybywa && ksN.wzeszlo && !slN.wzeszlo && slD.wzeszlo, szczegoly: "26.12.2026" });
     blisko("Słońce: wysokość z załamaniem światła", slD.wysokosc, 12.32, 0.1, "°");
+    // Planety: wzorzec z astronomy-engine, dwie chwile, żeby każda była choć raz nad horyzontem.
+    const noc = naNiebie(WAW, new Date("2026-12-26T22:00Z")), ranek = naNiebie(WAW, new Date("2026-12-27T07:00Z"));
+    for (const [l, id, az, wys] of [[ranek, "merkury", 135.23, 1.48], [ranek, "wenus", 174.13, 23.4], [noc, "mars", 94.65, 17.6], [noc, "jowisz", 103.55, 27.17], [noc, "saturn", 261.01, 8.22]]) {
+      const c = l.find(x => x.id === id);
+      w.push({ opis: `${c.nazwa}: miejsce na niebie`, ok: Math.abs(roznica(c.azymut, az)) < 0.15 && Math.abs(c.wysokosc - wys) < 0.15, szczegoly: `${c.azymut.toFixed(2)}° i ${c.wysokosc.toFixed(2)}°, ma być ${az}° i ${wys}°` });
+    }
+    w.push({ opis: "Planety: po wschodzie Słońca jest za jasno, w nocy nie", ok: ranek.filter(c => c.planeta).every(c => c.zaJasno) && !noc.some(c => c.zaJasno), szczegoly: "26 i 27.12.2026" });
     // Wschody i zachody: wzorzec z astronomy-engine.
     const zdarzenie = (id, co, m, d) => (najblizszeZdarzenia(id, m, new Date(d)).find(x => x.co === co) || { czas: NaN }).czas;
     const minuty = (opis, jest, ma) => blisko(opis, (jest - Date.parse(ma)) / 60000, 0, 1.5, " min");
@@ -2317,7 +2366,7 @@ r|Suwałki|PL|polski biegun zimna`;
       ? "Kalibruję. Trzymaj telefon nieruchomo…"
       : stan.znaBlad ? "Połóż telefon płasko na sekundę. Kalibracja ze stołu jest zapamiętana, nie trzeba jej powtarzać."
       : "Połóż telefon płasko, ekranem do góry, na sekundę.";
-    if (strumien && stan.wzniesienie > MAKS_WZNIESIENIE) return "Celujesz wysoko w niebo: na obrazie jest tylko Słońce i Księżyc, bez miast.";
+    if (strumien && stan.wzniesienie > MAKS_WZNIESIENIE) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc i planety, bez miast.";
     if (Math.abs(stan.wzniesienie) > 50) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
     if (strumien && Math.abs(ustawienieKamery().obrot) > MAKS_OBROT) return "Trzymaj telefon pionowo, wtedy pokażę miasta na obrazie.";
     if (dokladnosc > 20 && !stan.dokladny) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
@@ -2653,8 +2702,8 @@ r|Suwałki|PL|polski biegun zimna`;
     return w;
   }
 
-  /* Słońce i Księżyc: liczone najwyżej raz na sekundę, bo niebo przesuwa się o 1° na 4 minuty. */
-  const KOLKO = 12, NAJNIZEJ = -30; // niżej kierunek wyznacza już górna krawędź telefonu, a nie kamera
+  /* Słońce, Księżyc i planety: liczone najwyżej raz na sekundę, bo niebo przesuwa się o 1° na 4 minuty. */
+  const KOLKO = 12, KOLKO_PLANETY = 8, NAJNIZEJ = -30; // niżej kierunek wyznacza już górna krawędź telefonu, a nie kamera
   let niebo = { podpis: "", ciala: [] };
   function cialaNaNiebie() {
     // Przy zatrzymanym obrazie liczy się chwila zatrzymania.
@@ -2672,30 +2721,47 @@ r|Suwałki|PL|polski biegun zimna`;
     const u = strumien && miejsce && ((zamrozone && zamrozone.obraz) || ustawienieKamery());
     el("opisNieba").hidden = !u;
     if (!u) return;
-    const ciala = cialaNaNiebie();
-    const opisy = ciala.map(c => {
+    const ciala = cialaNaNiebie(), planety = ciala.filter(c => c.planeta), wzeszle = planety.filter(c => c.wzeszlo);
+    const opisy = ciala.filter(c => !c.planeta).map(c => {
       const faza = c.id === "ksiezyc" ? `, świeci ${Math.round(c.swieci * 100)}% tarczy` : "";
       if (!c.wzeszlo) return `${c.nazwa}: teraz pod horyzontem.`;
       const d = Math.round(O.roznica(c.azymut, u.kierunek));
       const gdzie = cialaWidoczne.has(c.id) ? "w kadrze" : u.wzniesienie < NAJNIZEJ ? "" : Math.abs(d) < 3 ? `na wprost, ${c.wysokosc > u.wzniesienie ? "wyżej" : "niżej"}` : `obróć się o ${Math.abs(d)}° ${strona(d)}`;
       return `${c.nazwa}: ${Math.round(Math.max(0, c.wysokosc))}° nad horyzontem${gdzie && ", " + gdzie}${faza}.`;
     });
+    opisy.push(!wzeszle.length ? "Planety: wszystkie pod horyzontem."
+      : `Planety nad horyzontem: ${wzeszle.map(c => c.nazwa + (cialaWidoczne.has(c.id) ? " (w kadrze)" : "")).join(", ")}. Gdzie szukać, mówi lista „Na niebie”.`);
+    const jasne = wzeszle.filter(c => c.zaJasno);
+    if (jasne.length) opisy.push(`Niebo jest za jasne, żeby zobaczyć ${jasne.length === wzeszle.length ? "je" : jasne.map(c => c.nazwa).join(", ")} gołym okiem; blade kółko pokazuje tylko miejsce.`);
     if (ciala.some(c => c.wzeszlo)) opisy.push("Kółko to miejsce obliczone. Jeśli mija się z prawdziwym, myli się głównie kompas.");
     if (ciala[0].wzeszlo) opisy.push("Patrz tylko na ekran, nigdy prosto w Słońce, i nie celuj w nie dłużej niż kilka sekund.");
     ustaw("opisNieba", opisy.join(" "));
   }
 
-  /** Kółko wokół miejsca ciała, puste, żeby go nie zasłonić, i nazwa nad nim (przy górnym brzegu pod nim). */
-  function rysujCialo(c, x, y, szer) {
-    const tekst = `${c.nazwa} ${Math.round(Math.max(0, c.wysokosc))}°`, pol = szerokoscNapisu(tekst) / 2 + 5;
-    const tx = Math.max(pol + 2, Math.min(szer - pol - 2, x)), ty = y - KOLKO - 13 < 11 ? y + KOLKO + 13 : y - KOLKO - 13;
-    const g = svg("g", { class: c.id });
-    for (const klasa of ["obwodka", "kolko"]) g.append(svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: KOLKO, class: klasa }));
-    g.append(svg("rect", { x: (tx - pol).toFixed(1), y: (ty - 8.5).toFixed(1), width: (2 * pol).toFixed(1), height: 17, rx: 4, class: "tabliczka" }),
-      svg("text", { x: tx.toFixed(1), y: (ty + 4.2).toFixed(1) }, tekst));
-    // Prostokąty, pod którymi nazwy miast mają przygasnąć: kółko i podpis.
-    return { g, zajete: [[x - KOLKO, x + KOLKO, y - KOLKO, y + KOLKO], [tx - pol, tx + pol, ty - 8.5, ty + 8.5]] };
+  /**
+   * Kółka wokół miejsc ciał, puste, żeby ich nie zasłonić, i nazwy obok. Planety bywają blisko siebie i Księżyca,
+   * więc nazwa bierze pierwsze wolne miejsce: nad kółkiem, pod nim, a potem o wiersz dalej.
+   * zajete: prostokąty [lewa, prawa, góra, dół], pod którymi nazwy miast mają przygasnąć.
+   */
+  function rysujCiala(ciala, szer, wys) {
+    const wszystkie = ciala.map(c => ({ c, x: szer / 2 + c.p.x, y: wys / 2 - c.p.y, r: c.planeta ? KOLKO_PLANETY : KOLKO }));
+    const zajete = wszystkie.map(({ x, y, r }) => [x - r, x + r, y - r, y + r]);
+    const g = wszystkie.map(({ c, x, y, r }) => {
+      const tekst = `${c.nazwa} ${Math.round(Math.max(0, c.wysokosc))}°`, pol = szerokoscNapisu(tekst) / 2 + 5;
+      const tx = Math.max(pol + 2, Math.min(szer - pol - 2, x));
+      const ramka = ty => [tx - pol, tx + pol, ty - 8.5, ty + 8.5];
+      const miejsca = [-r - 13, r + 13, -r - 32, r + 32, -r - 51, r + 51].map(o => y + o).filter(ty => ty >= 11 && ty <= wys - 11);
+      const ty = miejsca.find(ty => !zajete.some(z => nachodzi(ramka(ty), z))) ?? miejsca[0] ?? y;
+      zajete.push(ramka(ty));
+      const g = svg("g", { class: `${c.id}${c.planeta ? " planeta" : ""}${c.zaJasno ? " zaJasno" : ""}` });
+      for (const klasa of ["obwodka", "kolko"]) g.append(svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r, class: klasa }));
+      g.append(svg("rect", { x: (tx - pol).toFixed(1), y: (ty - 8.5).toFixed(1), width: (2 * pol).toFixed(1), height: 17, rx: 4, class: "tabliczka" }),
+        svg("text", { x: tx.toFixed(1), y: (ty + 4.2).toFixed(1) }, tekst));
+      return g;
+    });
+    return { g, zajete };
   }
+  const nachodzi = (a, b) => a[0] < b[1] && a[1] > b[0] && a[2] < b[3] && a[3] > b[2];
 
   /* Lista „Na niebie”: działa też bez kamery. Godziny liczymy raz na minutę i tylko przy otwartej liście. */
   const godzina = new Intl.DateTimeFormat("pl-PL", { hour: "numeric", minute: "2-digit" });
@@ -2710,12 +2776,20 @@ r|Suwałki|PL|polski biegun zimna`;
     el("sekcjaNieba").hidden = !miejsce;
     if (!miejsce) return;
     const ciala = cialaNaNiebie(), stopnie = x => `${Math.round(Math.max(0, x))}°`;
-    ustaw("skrotNieba", ciala.map(c => `${c.nazwa} ${c.wzeszlo ? stopnie(c.wysokosc) : "pod horyzontem"}`).join(", "));
+    if (!el("cialaNieba").childElementCount) {
+      for (const c of ciala) {
+        const [h, teraz, potem] = ["h3", "p", "p"].map(t => document.createElement(t));
+        h.textContent = c.nazwa; teraz.id = `teraz-${c.id}`; potem.id = `potem-${c.id}`; potem.className = "cichy";
+        el("cialaNieba").append(h, teraz, potem);
+      }
+    }
+    const planety = ciala.filter(c => c.planeta && c.wzeszlo);
+    ustaw("skrotNieba", ciala.filter(c => !c.planeta).map(c => `${c.nazwa} ${c.wzeszlo ? stopnie(c.wysokosc) : "pod horyzontem"}`).join(", ") + (planety.length ? `, planety: ${planety.length}` : ""));
     if (!el("sekcjaNieba").open) return;
     for (const c of ciala) {
       const d = kierunek === null ? null : Math.round(O.roznica(c.azymut, kierunek));
       const obrot = d === null ? "" : d === 0 ? ", na wprost" : `, ${Math.abs(d)}° ${strona(d)} od ${zamrozone ? "zamrożonego kierunku" : "Twojego kierunku"}`;
-      const faza = c.id === "ksiezyc" ? ` Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}.` : "";
+      const faza = c.id === "ksiezyc" ? ` Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}.` : c.wzeszlo && c.zaJasno ? ` Niebo jest teraz za jasne, żeby ${c.id === "wenus" ? "ją" : "go"} zobaczyć.` : "";
       ustaw(`teraz-${c.id}`, (c.wzeszlo ? `${stopnie(c.wysokosc)} nad horyzontem, ${STRONY[Math.round(c.azymut / 45) % 8]} (${Math.round(c.azymut) % 360}°)${obrot}.` : "Teraz pod horyzontem.") + faza);
     }
     const czas = zamrozone && zamrozone.obraz ? zamrozone.obraz.czas : Date.now();
@@ -2742,8 +2816,8 @@ r|Suwałki|PL|polski biegun zimna`;
     if (!jestObraz || Math.abs(u.wzniesienie) > MAKS_WZNIESIENIE || Math.abs(u.obrot) > MAKS_OBROT) {
       // Miasta tu nie mają sensu, ale Słońce i Księżyc bywają wysoko.
       wKadrze = null; naEkranie = new Set();
-      const podpis = ciala.map(c => `${c.id} ${c.p.x.toFixed(1)} ${c.p.y.toFixed(1)} ${szer}`).join();
-      if (podpis !== podpisObrazu) { podpisObrazu = podpis; el("naObrazie").replaceChildren(...ciala.map(c => rysujCialo(c, X(c.p.x), Y(c.p.y), szer).g)); }
+      const podpis = ciala.map(c => `${c.id} ${c.p.x.toFixed(1)} ${c.p.y.toFixed(1)} ${szer} ${wys} ${niebo.podpis}`).join();
+      if (podpis !== podpisObrazu) { podpisObrazu = podpis; el("naObrazie").replaceChildren(...rysujCiala(ciala, szer, wys).g); }
       return;
     }
     // Wiersz tuż pod krzyżykiem jest zarezerwowany dla głównego miasta, które nie ma stałego miejsca.
@@ -2772,11 +2846,10 @@ r|Suwałki|PL|polski biegun zimna`;
     if (podpis === podpisObrazu) return;
     podpisObrazu = podpis;
 
-    const tlo = [], tabliczki = [], rysowane = ciala.map(c => rysujCialo(c, X(c.p.x), Y(c.p.y), szer));
-    const zajete = rysowane.flatMap(r => r.zajete);
+    const tlo = [], tabliczki = [], { g: kolka, zajete } = rysujCiala(ciala, szer, wys);
     const tabliczka = (x, y, tekst, klasa, nr) => {
       const pol = szerokoscNapisu(tekst) / 2 + 5, tx = Math.max(pol + 2, Math.min(szer - pol - 2, x));
-      const zaslania = zajete.some(([l, p, g, d]) => tx + pol > l && tx - pol < p && y + 8.5 > g && y - 8.5 < d);
+      const zaslania = zajete.some(z => nachodzi([tx - pol, tx + pol, y - 8.5, y + 8.5], z));
       const g = svg("g", { class: zaslania ? klasa + " przygaszone" : klasa, ...(nr === undefined ? {} : { "data-nr": nr }) });
       g.append(svg("rect", { x: (tx - pol).toFixed(1), y: (y - 8.5).toFixed(1), width: (2 * pol).toFixed(1), height: 17, rx: 4, class: "tabliczka" }),
         svg("text", { x: tx.toFixed(1), y: (y + 4.2).toFixed(1) }, tekst));
@@ -2799,7 +2872,7 @@ r|Suwałki|PL|polski biegun zimna`;
         }
       } else tabliczka(d < 0 ? 0 : szer, wys / 2, d < 0 ? `← ${Math.round(-d)}°` : `${Math.round(d)}° →`, "poza");
     }
-    el("naObrazie").replaceChildren(...tlo, ...tabliczki, ...rysowane.map(r => r.g));
+    el("naObrazie").replaceChildren(...tlo, ...tabliczki, ...kolka);
   }
 
   function opiszObraz() {

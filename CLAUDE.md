@@ -96,7 +96,7 @@ otwierając stronę z `#test`. Kompas i okna zgody sprawdza tylko prawdziwy iPho
 
 ## Stan prac
 
-Etapy 1 i 2 zakończone, opublikowane i ocenione na iPhonie jako ok. Trwa etap 3 (użytkownik przesunął testy kroków 1-2
+Etapy 1 i 2 zakończone, opublikowane i ocenione na iPhonie jako ok. Trwa etap 3 (użytkownik przesunął testy kroków 1, 2 i 4
 na iPhonie na później; krok 3 zacznij dopiero po teście kroku 1):
 
 1. Słońce i Księżyc na obrazie z kamery: zrobione, czeka na test na iPhonie
@@ -105,7 +105,8 @@ na iPhonie na później; krok 3 zacznij dopiero po teście kroku 1):
 3. „Znajdź Słońce lub Księżyc”: użytkownik wrzuca ciało w kadr, strona sama znajduje jego środek (z poprawką na fazę),
    zaznacza, a użytkownik potwierdza albo stuka „Szukaj dalej”; bez ręcznego wskazywania. Na początku w środkowej części
    kadru. Ma też sama zmierzyć kąt kamery. „Celuję w Słońce” zostaje dla osób bez kamery.
-4. Planety widoczne gołym okiem. 5. Ok. 300 jasnych gwiazd, też widok nieba bez kamery. 6. Konstelacje (sprawdzić licencje).
+4. Planety widoczne gołym okiem, na obrazie i liście: zrobione, czeka na test na iPhonie.
+5. Ok. 300 jasnych gwiazd, też widok nieba bez kamery. 6. Konstelacje (sprawdzić licencje).
 7. ISS teraz. 8. Widoczne przeloty ISS. Skąd dane, użytkownik jeszcze nie wybrał: `docs/historia.md`.
 
 Szczegóły i uzasadnienia decyzji: `docs/historia.md` (przeczytaj, zanim zmienisz daną część).
@@ -122,7 +123,7 @@ Jak to działa (nazwy funkcji w `index.html`):
   (`zamrozone.wybrane`) i nie zmienia trybu.
 - Obraz: `rysujNaObrazie`, `ulozPodpisy`. Każde miasto ma stały wiersz dla całego koła (nazwy nie skaczą
   przy obrocie), bliższe zwykle niżej, cel ok. 6 nazw. Puste miejsca wypełniają małe miasta (`dopelnienie`).
-- Niebo: `naNiebie` (azymut, wysokość z załamaniem światła), `naObrazie`, `rysujCialo`, `opiszNiebo`. Kółko działa też
+- Niebo: `naNiebie` (azymut, wysokość z załamaniem światła), `naObrazie`, `rysujCiala`, `opiszNiebo`. Ciała są w `CIALA`, orbity planet w `ORBITY`. Kółko działa też
   powyżej 50°, gdzie miast nie ma. Zatrzymany obraz zatrzymuje też niebo. W testach czas stoi (`window.czas`).
 - Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.

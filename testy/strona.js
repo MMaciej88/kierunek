@@ -12,7 +12,7 @@ const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const WARSZAWA = { latitude: 52.23, longitude: 21.01 };
 const DEKLINACJA = 7.1;      // Warszawa, przełom 2026 i 2027
 const ZYRO_DO_POLNOCY = 40;  // przypadkowy układ żyroskopu
-const BEZ_NIEBA = "2027-01-07T23:00Z"; // w Warszawie Słońce i Księżyc są pod horyzontem, więc nie mieszają się do testów miast
+const BEZ_NIEBA = "2027-06-08T00:00Z"; // w Warszawie Słońce, Księżyc i planety są pod horyzontem, więc nie mieszają się do testów miast
 let bledy = 0;
 const sprawdz = (opis, ok, szczegoly = "") => { if (!ok) bledy++; console.log(`${ok ? "✓" : "✗ BŁĄD"} ${opis}${szczegoly ? ` (${szczegoly})` : ""}`); };
 const roznica = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
@@ -332,11 +332,60 @@ const TESTY = {
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "2.png" });
     sprawdz("Niebo: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#naObrazie").outerHTML)) && !p.problemy.length, p.problemy.join("; "));
   },
+  async planety(b) {
+    // Mars, Jowisz i Księżyc są tej nocy blisko siebie: 95°, 104° i 111°, na wysokości 18°, 27° i 36°.
+    const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-26T22:00Z" });
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md);
+      md.getUserMedia = w => { delete w.video.facingMode; return gum(w); };
+    });
+    const ciala = () => p.evaluate(() => [...document.querySelectorAll("#naObrazie .kolko")].map(k => {
+      const g = k.parentNode, r = g.querySelector("rect"), n = a => Number(r.getAttribute(a)), l = a => Number(k.getAttribute(a));
+      return { id: g.classList[0], blade: g.classList.contains("zaJasno"), x: l("cx"), y: l("cy"), r: l("r"), l: n("x"), g: n("y"), p: n("x") + n("width"), d: n("y") + 17 };
+    }));
+    // Napisy nie mogą zachodzić na siebie ani na żadne kółko.
+    const zderzenia = l => l.flatMap((a, i) => l.filter((c, j) => i !== j && (a.l < c.p - 0.2 && a.p > c.l + 0.2 && a.g < c.d - 0.2 && a.d > c.g + 0.2
+      || a.l < c.x + c.r - 0.2 && a.p > c.x - c.r + 0.2 && a.g < c.y + c.r - 0.2 && a.d > c.y - c.r + 0.2)).map(c => `${a.id}/${c.id}`));
+    const kier = az => az - ZYRO_DO_POLNOCY - DEKLINACJA;
+    await p.click("#start"); await p.ruch(kier(103), 0, 1700); await p.click("#kamera");
+    await p.ruch(kier(103), 117, 1200, { drzenie: 0.2 });
+    const l = await ciala(), o = await p.tekst("opisNieba"), id = l.map(c => c.id);
+    sprawdz("Planety: Mars, Jowisz i Księżyc razem w kadrze", ["ksiezyc", "mars", "jowisz"].every(x => id.includes(x)), id.join());
+    const [ks, ma, jo] = ["ksiezyc", "mars", "jowisz"].map(x => l.find(c => c.id === x) || {});
+    sprawdz("Planety: Mars niżej i w lewo, Księżyc wyżej i w prawo od Jowisza", ma.x < jo.x && jo.x < ks.x && ma.y > jo.y && jo.y > ks.y);
+    sprawdz("Planety: opis pod obrazem", /Planety nad horyzontem: Mars \(w kadrze\), Jowisz \(w kadrze\), Saturn\./.test(o) && !o.includes("za jasne"), o);
+    if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "4.png" });
+    const zle = zderzenia(l);
+    for (const [k, w] of [[95, 105], [100, 112], [108, 122], [111, 130], [118, 118], [90, 118]]) { await p.ruch(kier(k), w, 500, { drzenie: 0.2 }); zle.push(...zderzenia(await ciala())); }
+    sprawdz("Planety: napisy nie zachodzą na siebie ani na kółka", zle.length === 0, zle.join());
+    // Napis nie może przeskakiwać od drżenia ręki.
+    await p.evaluate(() => {
+      window.skoki = 0; const byly = {};
+      new MutationObserver(() => { for (const k of document.querySelectorAll("#naObrazie .kolko")) {
+        const g = k.parentNode, o = Math.round(Number(g.querySelector("rect").getAttribute("y")) - Number(k.getAttribute("cy"))), id = g.classList[0];
+        if (byly[id] !== undefined && Math.abs(byly[id] - o) > 2) window.skoki++;
+        byly[id] = o;
+      } }).observe(document.querySelector("#naObrazie"), { childList: true });
+    });
+    await p.ruch(kier(103), 117, 700); await p.evaluate(() => { window.skoki = 0; }); await p.ruch(kier(103), 117, 3000, { drzenie: 0.6 });
+    const skoki = await p.evaluate(() => window.skoki);
+    sprawdz("Planety: napisy nie przeskakują od drżenia ręki", skoki === 0, `${skoki} w 3 s`);
+
+    // Dzień: Wenus 174°, 23° nad horyzontem, ale niewidoczna.
+    await p.evaluate(() => { window.czas = Date.parse("2026-12-27T07:00Z"); });
+    await p.ruch(kier(174), 113, 1200); const w = (await ciala()).find(c => c.id === "wenus"), o2 = await p.tekst("opisNieba");
+    sprawdz("Planety: w dzień Wenus jest blada i strona mówi dlaczego", w && w.blade && o2.includes("Niebo jest za jasne, żeby zobaczyć je gołym okiem"), o2);
+    await p.click("#sekcjaNieba summary"); await p.waitForTimeout(300);
+    const [we, wp, sa] = await Promise.all(["teraz-wenus", "potem-wenus", "teraz-saturn"].map(p.tekst));
+    sprawdz("Planety: na liście położenie, godziny i powód", /^23° nad horyzontem, południe \(174°\).* Niebo jest teraz za jasne, żeby ją zobaczyć\.$/.test(we) && /zachód/.test(wp) && sa === "Teraz pod horyzontem.", `${we} ${wp}`);
+    if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "5.png" });
+    sprawdz("Planety: szerokość, kształty i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.querySelector("#ekranKompas").innerHTML)) && !p.problemy.length, p.problemy.join("; "));
+  },
   async naNiebie(b) {
     const p = await strona(b, { czas: "2026-12-27T07:00Z" }); // 8:00 w Warszawie, kwadrans po wschodzie Słońca
     await p.click("#start"); await p.ruch(180, 0, 1700); await p.ruch(180, ...wPionie);
     const skrot = await p.tekst("skrotNieba");
-    sprawdz("Lista nieba: bez kamery, skrót widać przed otwarciem", /^Słońce \d+°, Księżyc \d+°$/.test(skrot) && !(await p.locator("#teraz-slonce").isVisible()), skrot);
+    sprawdz("Lista nieba: bez kamery, skrót widać przed otwarciem", /^Słońce \d+°, Księżyc \d+°, planety: 4$/.test(skrot) && !(await p.locator("#teraz-slonce").isVisible()), skrot);
     await p.click("#sekcjaNieba summary"); await p.ruch(180, 90, 600);
     const [s1, s2, k1, k2] = await Promise.all(["teraz-slonce", "potem-slonce", "teraz-ksiezyc", "potem-ksiezyc"].map(p.tekst));
     const obrot = t => { const m = /, (\d+)° w (lewo|prawo) od Twojego kierunku/.exec(t); return m ? Number(m[1]) * (m[2] === "lewo" ? -1 : 1) : NaN; };
@@ -346,7 +395,7 @@ const TESTY = {
     sprawdz("Lista nieba: Księżyc", /zachód|południowy zachód/.test(k1) && /Świeci 8\d% tarczy, ubywa\.$/.test(k1) && /^Zachód 10:0[2-7] · wschód 20:(09|1[0-3]) · najwyżej jutro \d:\d\d \(\d+°\)$/.test(k2), `${k1} ${k2}`);
     if (process.env.ZRZUT_NIEBA) await p.screenshot({ path: process.env.ZRZUT_NIEBA + "3.png", fullPage: true });
     await p.evaluate(() => { window.czas = Date.parse("2026-12-27T16:00Z"); }); await p.waitForTimeout(400);
-    sprawdz("Lista nieba: po zachodzie godziny się odświeżają", (await p.tekst("teraz-slonce")) === "Teraz pod horyzontem." && (await p.tekst("potem-slonce")).startsWith("Wschód jutro 7:4") && (await p.tekst("skrotNieba")) === "Słońce pod horyzontem, Księżyc pod horyzontem", await p.tekst("potem-slonce"));
+    sprawdz("Lista nieba: po zachodzie godziny się odświeżają", (await p.tekst("teraz-slonce")) === "Teraz pod horyzontem." && (await p.tekst("potem-slonce")).startsWith("Wschód jutro 7:4") && (await p.tekst("skrotNieba")) .startsWith("Słońce pod horyzontem, Księżyc pod horyzontem"), await p.tekst("potem-slonce"));
     await p.click("#zamroz"); await p.waitForTimeout(200);
     await p.evaluate(() => { window.czas = Date.parse("2026-12-27T11:00Z"); }); await p.waitForTimeout(300);
     sprawdz("Lista nieba: po zamrożeniu liczy od zamrożonego kierunku", (await p.tekst("teraz-slonce")).includes("od zamrożonego kierunku"), await p.tekst("teraz-slonce"));
