@@ -47,7 +47,7 @@ Pracuj tylko nad etapem, o który prosi użytkownik.
 Po każdej zmianie `index.html`, przed publikacją:
 
     node testy/przygotuj.js   # numer wersji i sumy CSP; bez tego strona nie ruszy
-    node testy/strona.js      # strona w przeglądarce, ok. 35 s
+    node testy/strona.js      # strona w przeglądarce, ok. 60 s
     sh testy/repo.sh          # wersja, sekrety, adresy e-mail
 
 Po zmianie liczby miast lub rysowania porównaj ze starą wersją: `node narzedzia/plynnosc.js`
@@ -129,6 +129,7 @@ Jak to działa (nazwy funkcji w `index.html`):
   powyżej 50°, gdzie miast nie ma. Zatrzymany obraz zatrzymuje też niebo. W testach czas stoi (`window.czas`).
 - Droga ciała: `drogaNaNiebie`, `rysujDroge`, `wybraneCialo` (stuknięcie kółka albo „Pokaż drogę” na liście). Tylko dla wybranego, miasta są wtedy
   schowane; do zachodu, z godzinami, najwyższym punktem i podziałką kąta. `kiedyWidac`: godziny, gdy jest ciemno i planeta ma co najmniej 3°. Stuknięcie obrazu wraca do miast.
+  Wybór ciała odmraża obraz, bo drogę śledzi się, ruszając kamerą (uwaga użytkownika). Zamrozić można potem.
 - Gwiazdy (przycisk `#gwiazdy`): `gwiazdyNaNiebie` (raz na sekundę), `rzut`, `gwiazdozbioryWKadrze`, `wybierzGwiazdozbior`, `rysujGwiazdy`. Dane: `GWIAZDY`,
   `GWIAZDOZBIORY` z `narzedzia/gwiazdy.js`, licencja w `docs/licencje.md`. Bez kamery kadr ma `KAT_NIEBA` = 75°. „Czy jest obraz” sprawdza `jestWidok()`,
   a `strumien` znaczy tylko, że działa kamera; włączanie i wyłączanie widoku: `pokazWidok`.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-6NZhBW5EBLiHqUT6XctlYTIG2wijN3S80NtYmwSqZ/Y=' 'sha256-ZTB3XMuLEO3hhCAd9+S+1ubu2sQmnrtV6iXhwHKYwnE='; style-src 'sha256-rBQsZdtnODTnF3wTA+tYSuKOMGNHJMOVVNlHadPqHJc='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-6NZhBW5EBLiHqUT6XctlYTIG2wijN3S80NtYmwSqZ/Y=' 'sha256-fUzJHqcK3atRdg4Vg6IqlgqdwZEmcWyE9PG+ju4qndw='; style-src 'sha256-rBQsZdtnODTnF3wTA+tYSuKOMGNHJMOVVNlHadPqHJc='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -322,7 +322,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 40b914</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 bb8f5e</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -2666,12 +2666,13 @@ r|Suwałki|PL|polski biegun zimna`;
     if (jestWidok() && cialaWidoczne.has("slonce")) return "Nie patrz prosto w Słońce, tylko na ekran, i nie celuj w nie długo.";
     if (opisDrogi()) return opisDrogi();
     if (gwiazdy && stan.wzniesienie < NAJNIZEJ) return "Podnieś telefon i wyceluj tylną kamerą w niebo.";
-    if (strumien && !gwiazdy && stan.wzniesienie > MAKS_WZNIESIENIE) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc i planety, bez miast.";
-    if (!gwiazdy && Math.abs(stan.wzniesienie) > 50) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
-    if (strumien && !gwiazdy && Math.abs(ustawienieKamery().obrot) > MAKS_OBROT) return "Trzymaj telefon pionowo, wtedy pokażę miasta na obrazie.";
+    if (strumien && !gwiazdy && stan.wzniesienie > MAKS_WZNIESIENIE && (znaDroge || !cialaWidoczne.size)) return "Celujesz wysoko w niebo: na obrazie są tylko Słońce, Księżyc i planety, bez miast.";
+    if (!gwiazdy && Math.abs(stan.wzniesienie) > 50 && !(strumien && stan.wzniesienie > 0)) return "Podnieś telefon do pionu i wyceluj tylną kamerą.";
+    if (strumien && !gwiazdy && stan.wzniesienie <= MAKS_WZNIESIENIE && Math.abs(ustawienieKamery().obrot) > MAKS_OBROT) return "Trzymaj telefon pionowo, wtedy pokażę miasta na obrazie.";
     if (dokladnosc > 20 && !stan.dokladny) return "Kompas jest niedokładny. Odsuń telefon od metalu i zakreśl nim ósemkę.";
     if (stan.dokladny && stan.odKalibracjiMs > 600000) return "Od kalibracji minęło ponad 10 minut. Powtórz ją, jeśli wskazania się rozjechały.";
     if (!stan.dokladny && stan.odKalibracjiMs > 120000) return "Od kalibracji minęły ponad 2 minuty. Połóż telefon płasko na sekundę, żeby ją odświeżyć.";
+    if (jestWidok() && !znaDroge && cialaWidoczne.size) return "Stuknij kółko na niebie, żeby śledzić jego drogę.";
     if (strumien && wKadrze && !wKadrze.wszystkie) return `W kadrze nie ma miast z wybranego zasięgu${opisFiltra() ? " i filtra" : ""}.`;
     return "";
   }
@@ -3053,10 +3054,16 @@ r|Suwałki|PL|polski biegun zimna`;
   const nachodzi = (a, b) => a[0] < b[1] && a[1] > b[0] && a[2] < b[3] && a[3] > b[2];
 
   /* Wybrane ciało: przewidywana droga i kąt nad horyzontem zamiast miast. */
+  let znaDroge = false; // czy użytkownik już raz wybrał ciało; do tego czasu podpowiadamy stuknięcie
   let wybraneCialo = null, droga = { podpis: "", punkty: [] };
   function wybierzCialo(id) {
     wybraneCialo = wybraneCialo === id ? null : id;
     podpisObrazu = "";
+    if (wybraneCialo) {
+      znaDroge = true;
+      // Drogę śledzi się, ruszając kamerą, więc zatrzymany obraz musi ruszyć. Zamrozić można potem.
+      if (zamrozone) return przelaczZamrozenie();
+    }
     rysuj();
   }
   function drogaWybranego() {

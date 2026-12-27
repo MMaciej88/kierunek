@@ -627,6 +627,42 @@ const TESTY = {
     }
     sprawdz("Lista: szerokość i konsola", await p.evaluate(() => document.documentElement.scrollWidth) <= 375 && !p.problemy.length, p.problemy.join("; "));
   },
+  async sledzenieDrogi(b) {
+    // Zamrożenie, wybór planety, ruch telefonu: droga ma zostać na obrazie. Z gwiazdami i bez, z kamerą i bez.
+    await Promise.all([["kamera", true, false], ["gwiazdy z kamerą", true, true], ["gwiazdy bez kamery", false, true]].map(async ([opis, kamera, gwiazdy]) => {
+      const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-26T22:00Z" });
+      await p.evaluate(() => { const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md); md.getUserMedia = w => { delete w.video.facingMode; return gum(w); }; });
+      const na = (az, wys, ms = 700) => p.ruch(az - ZYRO_DO_POLNOCY - DEKLINACJA, 90 + wys, ms, { drzenie: 0.2, kiwanie: 0.2 });
+      const obraz = () => p.evaluate(() => {
+        const o = document.querySelector("#naObrazie"), d = o.querySelector(".droga path:not(.cien)"), k = o.querySelector(".jowisz .kolko");
+        const w = document.querySelector("#wizjer"), xy = d ? d.getAttribute("d").slice(1).split(/[ML]/).map(t => t.split(" ").map(Number)) : [];
+        return { linia: xy.filter(([x, y]) => x > 0 && y > 0 && x < w.clientWidth && y < w.clientHeight).length, d: d && d.getAttribute("d"), k: k && [Number(k.getAttribute("cx")), Number(k.getAttribute("cy"))], gwiazdy: o.querySelectorAll("path.gwiazdy").length, stoi: document.querySelector("#obraz").paused };
+      });
+      const stuknij = async () => { const w = await p.locator("#wizjer").boundingBox(), { k } = await obraz(); await p.mouse.click(w.x + k[0], w.y + k[1]); await p.waitForTimeout(150); };
+      const PODPOWIEDZ = "Stuknij kółko na niebie, żeby śledzić jego drogę.", zywy = async () => (await p.tekst("zamroz")) === "Zamroź kierunek" && (!kamera || !(await obraz()).stoi);
+      await p.click("#start"); await na(104, -90, 1700); await na(104, 27);
+      if (gwiazdy) await p.click("#gwiazdy");
+      if (kamera) await p.click("#kamera");
+      await na(104, 27, 1200);
+      sprawdz(`Śledzenie, ${opis}: podpowiedź o stuknięciu kółka`, (await p.tekst("wskazowka")) === PODPOWIEDZ, await p.tekst("wskazowka"));
+      await na(104, -20); const bez = await p.tekst("wskazowka");
+      sprawdz(`Śledzenie, ${opis}: bez kółka w kadrze nie ma podpowiedzi`, !(await obraz()).k && bez !== PODPOWIEDZ, bez);
+      await na(104, 27);
+      await p.click("#zamroz"); await p.waitForTimeout(200); const z = await obraz();
+      await stuknij(); const zaraz = await zywy();
+      await na(120, 33); const o = await obraz();
+      sprawdz(`Śledzenie, ${opis}: wybór planety odmraża, a po ruchu linia nadal jest w kadrze`, zaraz && await zywy() && o.linia > 3 && z.k && o.k && z.k[0] - o.k[0] > 30 && (o.gwiazdy > 0) === gwiazdy, `${o.linia} punktów linii`);
+      await p.click("#zamroz"); await p.waitForTimeout(200); const s1 = await obraz();
+      await na(135, 20, 400); const s2 = await obraz();
+      sprawdz(`Śledzenie, ${opis}: zamrożenie po wybraniu zatrzymuje obraz i drogę`, !(await zywy()) && s1.linia > 3 && JSON.stringify(s1) === JSON.stringify(s2) && (!kamera || s2.stoi));
+      await p.locator("#wizjer").click({ position: { x: 8, y: 8 } }); await p.waitForTimeout(150);
+      sprawdz(`Śledzenie, ${opis}: schowanie drogi niczego nie odmraża`, !(await obraz()).d && !(await zywy()));
+      await p.click("#sekcjaNieba summary"); await p.waitForTimeout(200); await p.click("#droga-jowisz"); await na(120, 33); const l = await obraz();
+      sprawdz(`Śledzenie, ${opis}: „Pokaż drogę” z listy też odmraża`, await zywy() && l.linia > 3);
+      await p.locator("#wizjer").click({ position: { x: 8, y: 8 } }); await na(104, 27, 400); const po = await obraz();
+      sprawdz(`Śledzenie, ${opis}: po pierwszym wybraniu podpowiedź nie wraca`, po.k && !po.d && (await p.tekst("wskazowka")) !== PODPOWIEDZ && !p.problemy.length, `${await p.tekst("wskazowka")} ${p.problemy.join("; ")}`);
+    }));
+  },
   async gwiazdy(b) {
     // 26.12.2026, 23:00 w Warszawie: Orion na południu, Wielki Wóz na północnym wschodzie.
     const p = await strona(b, { zgody: ["geolocation", "camera"], czas: "2026-12-26T22:00Z" });
@@ -646,7 +682,8 @@ const TESTY = {
     const o = await napisy(), jest = (x, t) => x.t.some(y => y.t === t);
     sprawdz("Gwiazdy: bez kamery ciemny widok, bez pytania o zgodę", await p.locator("#wizjer").isVisible() && !(await p.locator("#obraz").isVisible()) && !(await p.evaluate(() => window.pytano)) && o.kropki > 4 && await miast() === 0);
     sprawdz("Gwiazdy: wycelowany Orion jest wyróżniony, z nazwami gwiazd", o.glowny === "Orion" && o.linie === 1 && ["Rigel", "Betelgeza", "Syriusz"].every(t => jest(o, t)), `${o.glowny}; ${o.t.map(x => x.t).join(", ")}`);
-    sprawdz("Gwiazdy: na głównym ekranie nie przybyło opisów", (await akapity()) === przedGwiazdami && (await p.tekst("wskazowka")) === "", await akapity());
+    // W kadrze jest Uran, więc wolno się pokazać tylko podpowiedzi o stuknięciu kółka.
+    sprawdz("Gwiazdy: na głównym ekranie nie przybyło opisów poza podpowiedzią", (await akapity()).replace(/,?wskazowka/, "") === przedGwiazdami.replace(/,?wskazowka/, "") && ["", "Stuknij kółko na niebie, żeby śledzić jego drogę."].includes(await p.tekst("wskazowka")), await p.tekst("wskazowka"));
     const dol = await p.evaluate(() => ["zamroz", "odleglosc"].map(id => Math.round(document.getElementById(id).getBoundingClientRect().bottom)));
     sprawdz("Gwiazdy: zamrożenie, miasto i odległość są nad paskiem Safari", dol.every(y => y <= 585), dol.join(" i "));
     const zle = [];
@@ -746,7 +783,10 @@ const TESTY = {
     args: ["--use-fake-device-for-media-stream"],
     ...(NA_ZYWO && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {})
   });
-  await Promise.all(Object.entries(TESTY).filter(([n]) => !process.env.TYLKO || n === process.env.TYLKO).map(([n, f]) => f(b).catch(e => sprawdz(n, false, e.message.split("\n")[0]))));
+  // Grupy z kilkoma stronami naraz idą w drugiej turze: przeciążony procesor psuł pomiary czasu w pozostałych.
+  const CIEZKIE = ["sledzenieDrogi", "gwiazdyDrzenie"], wybrane = Object.entries(TESTY).filter(([n]) => !process.env.TYLKO || n === process.env.TYLKO);
+  for (const tura of [false, true])
+    await Promise.all(wybrane.filter(([n]) => CIEZKIE.includes(n) === tura).map(([n, f]) => f(b).catch(e => sprawdz(n, false, e.message.split("\n")[0]))));
   await b.close();
   console.log(bledy ? `Błędów: ${bledy}` : "Wszystko w porządku");
   process.exit(bledy ? 1 : 0);
