@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Strona nie może się z niczym łączyć ani niczego doczytać. Działają tylko skrypty i style
      o podanych sumach. Po każdej zmianie uruchom: node testy/przygotuj.js -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-6NZhBW5EBLiHqUT6XctlYTIG2wijN3S80NtYmwSqZ/Y=' 'sha256-fUzJHqcK3atRdg4Vg6IqlgqdwZEmcWyE9PG+ju4qndw='; style-src 'sha256-rBQsZdtnODTnF3wTA+tYSuKOMGNHJMOVVNlHadPqHJc='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ksVM3RygIo0BQxufSOzdjSDw/HXgwNW6XEOnI3CMoco=' 'sha256-E13r+/KZHIHIRQt5AgJlkgRgNfB8O51lb/Ar3sqXryg='; style-src 'sha256-g+io7GacdnMYpqxcV6nNO2FjsxHSPGY4YPRIHcIFWVg='; img-src data:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kierunek</title>
@@ -117,8 +117,8 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
 #naObrazie .planeta .kolko { stroke: #b9f29a; }
 #naObrazie .planeta .tabliczka { fill: #b9f29a; opacity: 1; }
 #naObrazie .slonce text, #naObrazie .ksiezyc text, #naObrazie .planeta text { fill: #0c161d; }
-#naObrazie .zaJasno { opacity: .55; }
 #naObrazie .slaba { opacity: .8; }
+#naObrazie .zaJasno { opacity: .55; } /* po .slaba: w dzień Uran i Neptun bledną jak inne planety */
 #naObrazie .droga path { fill: none; stroke: #ffe08a; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 #naObrazie .droga path.cien { stroke: #000; stroke-width: 5; opacity: .45; }
 #naObrazie .droga circle { fill: #ffe08a; stroke: #000; }
@@ -322,7 +322,7 @@ svg .obszar { fill: var(--akcent); opacity: .22; }
   <ul id="testy"></ul>
 </main>
 
-<footer class="cichy">Wersja <span id="wersja">2026-12-27 bb8f5e</span></footer>
+<footer class="cichy">Wersja <span id="wersja">2026-12-27 a2bdf3</span></footer>
 
 <!-- ===================== OBLICZENIA: bez ekranu, czujników i pamięci ===================== -->
 <script>
@@ -616,7 +616,7 @@ const Obliczenia = (() => {
       const p = c.licz(miejsce, data), wysokosc = p.wysokosc + zalamanie(p.wysokosc);
       return { id, nazwa: c.nazwa, planeta: c.ciemno !== undefined, ...p, wysokosc, wzeszlo: wysokosc > c.wschod };
     });
-    return l.map(c => ({ ...c, slaba: CIALA[c.id].ciemno === null, zaJasno: c.planeta && CIALA[c.id].ciemno !== null && l[0].wysokosc > CIALA[c.id].ciemno }));
+    return l.map(c => ({ ...c, slaba: CIALA[c.id].ciemno === null, zaJasno: c.planeta && l[0].wysokosc > (CIALA[c.id].ciemno ?? -6) }));
   }
 
   /**
@@ -2296,7 +2296,7 @@ r|Suwałki|PL|polski biegun zimna`;
       const c = l.find(x => x.id === id);
       w.push({ opis: `${c.nazwa}: miejsce na niebie`, ok: Math.abs(roznica(c.azymut, az)) < 0.15 && Math.abs(c.wysokosc - wys) < 0.15, szczegoly: `${c.azymut.toFixed(2)}° i ${c.wysokosc.toFixed(2)}°, ma być ${az}° i ${wys}°` });
     }
-    w.push({ opis: "Planety: po wschodzie Słońca jest za jasno, w nocy nie", ok: ranek.filter(c => c.planeta && !c.slaba).every(c => c.zaJasno) && !noc.some(c => c.zaJasno), szczegoly: "26 i 27.12.2026" });
+    w.push({ opis: "Planety: po wschodzie Słońca jest za jasno, w nocy nie", ok: ranek.filter(c => c.planeta).every(c => c.zaJasno) && !noc.some(c => c.zaJasno), szczegoly: "26 i 27.12.2026" });
     // Gwiazdy: wzorzec z astronomy-engine, z precesją i załamaniem światła.
     const kat = gwiazdozbiory(), RIO2 = { lat: -22.91, lon: -43.18 };
     for (const [nazwa, m, d, az, wys] of [["Syriusz", WAW, "2026-12-26T22:00Z", 164.55, 19.82], ["Gwiazda Polarna", WAW, "2026-12-26T22:00Z", 359.35, 52.72], ["Wega", WAW, "2046-06-26T22:00Z", 139.94, 73.68], ["Akruks", RIO2, "2027-05-04T01:30Z", 189.47, 48.59]]) {
@@ -3242,7 +3242,7 @@ r|Suwałki|PL|polski biegun zimna`;
       ustaw(`droga-${c.id}`, wybraneCialo === c.id ? "Schowaj drogę" : "Pokaż drogę");
       const d = kierunek === null ? null : Math.round(O.roznica(c.azymut, kierunek));
       const obrot = d === null ? "" : d === 0 ? ", na wprost" : `, ${Math.abs(d)}° ${strona(d)}`;
-      const faza = c.id === "ksiezyc" ? ` Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}.` : c.wzeszlo && c.slaba ? " Widać najwyżej przez lornetkę." : c.wzeszlo && c.zaJasno ? " Za jasno, nie widać." : "";
+      const faza = c.id === "ksiezyc" ? ` Świeci ${Math.round(c.swieci * 100)}% tarczy, ${c.przybywa ? "przybywa" : "ubywa"}.` : c.wzeszlo && c.zaJasno ? " Za jasno, nie widać." : c.wzeszlo && c.slaba ? " Widać najwyżej przez lornetkę." : "";
       ustaw(`teraz-${c.id}`, (c.wzeszlo ? `${stopnie(c.wysokosc)} nad horyzontem, ${STRONY[Math.round(c.azymut / 45) % 8]} (${Math.round(c.azymut) % 360}°)${obrot}.` : "Teraz pod horyzontem.") + faza);
     }
     const czas = zamrozone && zamrozone.obraz ? zamrozone.obraz.czas : Date.now();

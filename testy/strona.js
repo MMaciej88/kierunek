@@ -376,6 +376,12 @@ const TESTY = {
     const [we, wp, sa] = await Promise.all(["teraz-wenus", "potem-wenus", "teraz-saturn"].map(p.tekst));
     sprawdz("Planety: na liście położenie, godziny i powód", /^23° nad horyzontem, południe \(174°\).* Za jasno, nie widać\.$/.test(we) && /zachód/.test(wp) && sa === "Teraz pod horyzontem.", `${we} ${wp}`);
     if (process.env.ZRZUT_NIEBA) await p.locator("#sekcjaNieba").screenshot({ path: process.env.ZRZUT_NIEBA + "5.png" });
+    // Dzień: Saturn i Neptun obok siebie. Neptun jest słabszy, więc nie może być wyraźniejszy (uwaga użytkownika).
+    await p.evaluate(() => { window.czas = Date.parse("2026-12-27T12:00Z"); }); await p.waitForTimeout(400);
+    const [ns, nu] = await Promise.all(["teraz-neptun", "teraz-uran"].map(p.tekst)), [, nWys, nAz] = /^(\d+)° .*\((\d+)°\)/.exec(ns).map(Number);
+    await p.ruch(kier(nAz), 90 + nWys, 900);
+    const krycie = await p.evaluate(() => ["neptun", "saturn"].map(id => { const g = document.querySelector(`#naObrazie .${id}`); return g && Number(getComputedStyle(g).opacity); }));
+    sprawdz("Planety: w dzień Neptun jest tak samo blady jak Saturn, a lista mówi, że za jasno", krycie[0] > 0 && krycie[0] === krycie[1] && ns.endsWith("Za jasno, nie widać.") && !nu.includes("lornetkę"), `${krycie.join(" i ")}; ${ns}`);
     // Wieczór: Neptun 193°, 37° i Saturn 185°, 39° obok siebie. Neptun jest kropką, Saturn kółkiem.
     await p.evaluate(() => { scrollTo(0, 0); window.czas = Date.parse("2026-12-27T17:00Z"); });
     await p.ruch(kier(189), 128, 1200, { drzenie: 0.2 });
