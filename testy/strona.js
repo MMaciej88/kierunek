@@ -408,6 +408,13 @@ const TESTY = {
     for (const o of [0, 90, 180, 270]) await p.ruch(kier(104) + o, 0, 2300);
     await p.ruch(kier(104), 90, 500); await p.click("#kamera");
     await p.ruch(kier(104), 113, 1200, { drzenie: 0.2 });
+    sprawdz("Droga: strona podpowiada stuknięcie kółka", (await p.tekst("wskazowka")).startsWith("Stuknij kółko na niebie"), await p.tekst("wskazowka"));
+    // Najpierw zamrożenie, potem planeta: obraz rusza, a droga zostaje mimo ruchu telefonu.
+    await p.click("#zamroz"); await p.waitForTimeout(200); await stuknij("jowisz");
+    await p.ruch(kier(116), 122, 700); const sl = await obraz();
+    sprawdz("Droga: wybór planety na zamrożonym obrazie puszcza kamerę i linia zostaje", (await p.tekst("zamroz")) === "Zamroź kierunek" && !(await p.evaluate(() => document.querySelector("#obraz").paused)) && sl.xy && await miast() === 0);
+    await stuknij("jowisz"); await p.ruch(kier(104), 113, 900);
+    sprawdz("Droga: po pierwszym użyciu podpowiedź znika", !(await p.tekst("wskazowka")).startsWith("Stuknij kółko"));
     const przed = await obraz(); await stuknij("jowisz"); const o = await obraz();
     sprawdz("Droga: jest dopiero po stuknięciu planety, a miasta znikają", !przed.xy && o.xy && await miast() === 0);
     sprawdz("Droga: zaczyna się w planecie i idzie w prawo w górę", o.xy && Math.hypot(o.xy[0][0] - o.jowisz[0], o.xy[0][1] - o.jowisz[1]) < 1.5 && o.xy.at(-1)[0] > o.xy[0][0] + 50 && o.xy.at(-1)[1] < o.xy[0][1] - 50, `${o.xy && o.xy.length} punktów`);

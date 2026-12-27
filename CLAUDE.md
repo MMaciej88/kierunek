@@ -129,6 +129,7 @@ Jak to działa (nazwy funkcji w `index.html`):
   powyżej 50°, gdzie miast nie ma. Zatrzymany obraz zatrzymuje też niebo. W testach czas stoi (`window.czas`).
 - Droga ciała: `drogaNaNiebie`, `rysujDroge`, `wybraneCialo` (stuknięcie kółka albo „Pokaż drogę” na liście). Tylko dla wybranego, miasta są wtedy
   schowane; do zachodu, z godzinami, najwyższym punktem i podziałką kąta. `kiedyWidac`: godziny, gdy jest ciemno i planeta ma co najmniej 3°. Stuknięcie obrazu wraca do miast.
+  Wybór ciała odmraża obraz, bo drogę śledzi się, ruszając kamerą (uwaga użytkownika).
 - Lista „Na niebie”: `pokazNiebo`, godziny z `najblizszeZdarzenia` (najbliższe dwie doby), liczone raz na minutę przy otwartej liście.
 - Mapa: `rysujMape`, `ladyWokol`; lądy od zasięgu 500 km, uchwyt na brzegu obraca linię.
 - Miasta: `MIASTA` (świat od 200 tys.) i `MIASTA_LOKALNE` (Polska od 10 tys. i okolice; poniżej 200 tys.
